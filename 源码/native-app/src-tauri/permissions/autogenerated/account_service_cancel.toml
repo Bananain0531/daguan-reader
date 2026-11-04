@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-account-service-cancel"
+description = "Enables the account_service_cancel command without any pre-configured scope."
+commands.allow = ["account_service_cancel"]
+
+[[permission]]
+identifier = "deny-account-service-cancel"
+description = "Denies the account_service_cancel command without any pre-configured scope."
+commands.deny = ["account_service_cancel"]

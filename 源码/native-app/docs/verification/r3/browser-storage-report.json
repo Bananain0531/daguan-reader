@@ -1,0 +1,100 @@
+{
+  "status": "PASS",
+  "scope": "Shared reader source bundled as a test-only IIFE in fresh Edge; real IndexedDB/OPFS and React hook lifecycle, injected storage faults; not installed-App, real-device or user data",
+  "checks": [
+    {
+      "name": "English new import quota failure publishes no records and leaves no staged OPFS orphan",
+      "status": "PASS",
+      "evidence": {
+        "quotaHits": 1,
+        "publishedRecords": 0,
+        "opfsFilesUnchanged": true
+      }
+    },
+    {
+      "name": "English overwrite quota failure preserves the original file, book, entry and reading position",
+      "status": "PASS",
+      "evidence": {
+        "quotaHits": 1,
+        "trueOpfsPointer": true,
+        "oldPositionPreserved": true,
+        "allThreeRowsUnchanged": true
+      }
+    },
+    {
+      "name": "Chinese new import state quota failure rolls back all metadata and staged original bytes",
+      "status": "PASS",
+      "evidence": {
+        "quotaHits": 1,
+        "publishedRecords": 0,
+        "opfsFilesUnchanged": true
+      }
+    },
+    {
+      "name": "Chinese overwrite failure preserves annotations, position, metadata and the original OPFS file",
+      "status": "PASS",
+      "evidence": {
+        "quotaHits": 1,
+        "trueOpfsPointer": true,
+        "annotationsRetained": 1,
+        "allFourRowsUnchanged": true
+      }
+    },
+    {
+      "name": "reading an original detects same-sized OPFS byte tampering rather than trusting its length",
+      "status": "PASS",
+      "evidence": {
+        "sameLength": 23,
+        "checksumMismatchRejected": true,
+        "originalRestored": true
+      }
+    },
+    {
+      "name": "position tracked immediately before owner switch commits only to the original owner",
+      "status": "PASS",
+      "evidence": {
+        "ownerA": {
+          "chapter": 1,
+          "page": 2
+        },
+        "ownerB": {
+          "chapter": 0,
+          "page": 0
+        },
+        "journalCleared": true
+      }
+    },
+    {
+      "name": "failed progress survives unmount in the journal and remount recovers A without modifying B",
+      "status": "PASS",
+      "evidence": {
+        "failedWritesObserved": 2,
+        "recoveredAfterRemount": true,
+        "ownerBUnchanged": true,
+        "journalClearedAfterCommit": true
+      }
+    },
+    {
+      "name": "reader-session flush retains already-settled failures until the same owner and paper genuinely save",
+      "status": "PASS",
+      "evidence": {
+        "settledFailureRemembered": true,
+        "otherOwnerCannotClear": true,
+        "otherPaperCannotClear": true,
+        "sameScopeRetryClears": true
+      }
+    },
+    {
+      "name": "DiskRecords preserves a fully committed value when commit close acknowledges with a late error",
+      "status": "PASS",
+      "evidence": {
+        "realOpfsCommitClosed": true,
+        "lateErrorInjected": 1,
+        "valueReadableOnFreshInstance": true,
+        "attachmentRetained": true
+      }
+    }
+  ],
+  "apiRequests": 0,
+  "pageErrors": []
+}

@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows delivery-candidate WebView2/Tauri with account origin intentionally unconfigured; separate temporary WebView profile",
+  "checks": [
+    {
+      "name": "delivery candidate has no fixture endpoint or default online service",
+      "status": "PASS"
+    },
+    {
+      "name": "separate device administrator initialization is not exposed by the shipped App",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured account service disables real credential entry",
+      "status": "PASS"
+    },
+    {
+      "name": "bundled original three-mode reading navigation works without the old website",
+      "status": "PASS"
+    }
+  ],
+  "executable": "TransightPreview.exe",
+  "accountOrigin": null
+}

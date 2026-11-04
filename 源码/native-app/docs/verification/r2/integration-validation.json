@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "scope": "Post-sync validation in original B project; no production service used",
+  "project": "E:\\B项目\\english-reader-demo",
+  "recordedAtUtc": "2026-11-03T15:37:37.6067150Z",
+  "deliveredCandidateFiles": 76,
+  "matchingPrechangeBackups": 17,
+  "syncJournalMatches": true,
+  "originalProjectTypecheck": {
+    "command": "npm run typecheck -- --incremental false",
+    "exitCode": 0
+  },
+  "nativeTypecheck": {
+    "command": "npm run typecheck",
+    "exitCode": 0
+  },
+  "nativeFrontendBuild": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "transformedModules": 4377,
+    "warnings": "Existing mixed static/dynamic imports and bundler timing warnings; no build failures"
+  },
+  "independentReadOnlyAudit": "76/76 candidate SHA256 and lengths, 17/17 old backup hashes, and R2 executable manifest matched",
+  "desktopShortcut": {
+    "status": "PASS",
+    "desktopShortcut": "C:\\Users\\aige\\Desktop\\Transight App预览版.lnk",
+    "target": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r2\\TransightPreview.exe",
+    "workingDirectory": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r2",
+    "action": "updated-owned-r1-to-r2",
+    "priorTarget": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview\\TransightPreview.exe",
+    "priorWorkingDirectory": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview",
+    "priorShortcutBackup": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\Transight-preview-r1-shortcut-backup.lnk",
+    "userProfileLaunched": false
+  },
+  "activeOwnedViteProcessCount": 1,
+  "realDatabaseModified": false,
+  "realAdministratorCreated": false,
+  "realBillingEnabled": false,
+  "realProviderCalled": false,
+  "deployed": false,
+  "androidSdkOrNdkInstalled": false,
+  "androidApkBuilt": false
+}

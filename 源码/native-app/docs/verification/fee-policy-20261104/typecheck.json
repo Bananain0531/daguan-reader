@@ -1,0 +1,16 @@
+{
+  "createdUtc": "2026-11-03T18:34:23.9906973Z",
+  "checks": [
+    {
+      "exitCode": 0,
+      "project": "native-app",
+      "command": "npm run typecheck"
+    },
+    {
+      "exitCode": 0,
+      "detail": "after equivalent BigInt divisor compatibility fix; see bigint-compatibility.json",
+      "project": "reader-source",
+      "command": "npm run typecheck"
+    }
+  ]
+}

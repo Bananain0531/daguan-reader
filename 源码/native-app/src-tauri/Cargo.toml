@@ -1,0 +1,38 @@
+[package]
+name = "transight-native"
+version = "0.2.7"
+description = "Transight offline native reader"
+authors = ["Transight"]
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "transight_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[workspace]
+members = ["identity-core", "account-service", "file-service", "update-service", "update-installer"]
+resolver = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+transight-account-service = { path = "account-service" }
+transight-file-service = { path = "file-service" }
+transight-update-service = { path = "update-service" }
+transight-update-installer = { path = "update-installer" }
+tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-fs = "=2.7.1"
+tauri-plugin-opener = "2"
+zeroize = "1.8"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Com"] }

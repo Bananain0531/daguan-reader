@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "scope": "Synthetic ephemeral key in memory only; no installer, production key or upload",
+  "checks": [
+    {
+      "name": "signed exact bytes verify",
+      "status": "PASS"
+    },
+    {
+      "name": "tamper rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "expired signed manifest rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "rollback rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "platform mismatch rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "origin mismatch rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy page only schema supported",
+      "status": "PASS"
+    },
+    {
+      "name": "identity mismatch rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "invalid semver rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "UTF8 notes byte bound enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "filename byte bound enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown artifact field rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown manifest field rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "u32 data version enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "stable prerelease rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "URL whitespace rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "file signing computes exact streaming hash and size",
+      "status": "PASS"
+    },
+    {
+      "name": "existing output cannot be overwritten",
+      "status": "PASS"
+    },
+    {
+      "name": "artifact filename mismatch rejected",
+      "status": "PASS"
+    }
+  ]
+}

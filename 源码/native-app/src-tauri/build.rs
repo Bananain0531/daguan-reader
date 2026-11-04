@@ -1,0 +1,46 @@
+fn main() {
+    tauri_build::try_build(
+        tauri_build::Attributes::new().app_manifest(
+            tauri_build::AppManifest::new().commands(&[
+                "account_service_status",
+                "account_service_clear_local_session",
+                "account_service_request",
+                "account_service_cancel",
+                "account_service_stream_open",
+                "account_service_stream_read",
+                "native_update_status",
+                "native_update_check",
+                "native_update_open_release",
+                "native_update_download",
+                "native_update_download_status",
+                "native_update_cancel",
+                "native_update_prepare_install",
+                "native_update_cancel_prepare",
+                "native_update_install",
+
+                "native_close_ready",
+                "native_close_finish",
+                "native_files_save_begin",
+                "native_files_save_write",
+                "native_files_save_finish",
+                "native_files_save_abort",
+                "native_files_pick_imports",
+                "native_files_read_import",
+                "native_files_release_import",
+                "native_folder_pick",
+                "native_folder_restore",
+                "native_folder_remember",
+                "native_folder_open_location",
+                "native_folder_child",
+                "native_folder_list",
+                "native_folder_read_begin",
+                "native_folder_write_begin",
+                "native_folder_write",
+                "native_folder_write_finish",
+                "native_folder_write_abort",
+                "native_folder_remove",
+            ]),
+        ),
+    )
+    .expect("Unable to build the native application manifest");
+}

@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "scope": "Original public pricing helper, Better Auth, billing HTTP routes, reserve/settle and SQLite triggers; synthetic in-memory data only",
+  "checks": [
+    {
+      "name": "missing configured price publishes no defaults and genuine reserve fails closed without any ledger change",
+      "status": "PASS"
+    },
+    {
+      "name": "real configured versions are deduplicated and nano-CNY/token maps exactly to CNY per million tokens",
+      "status": "PASS"
+    },
+    {
+      "name": "unchanged original settlement converts 20000 nano-CNY into 20 micro-CNY (CNY 0.000020) exactly once",
+      "status": "PASS"
+    },
+    {
+      "name": "non-parity conversion publishes exact rational balance rates and real SQL deducts 30 micro-CNY",
+      "status": "PASS"
+    },
+    {
+      "name": "repeating rates remain exact fractions; rounding applies to total request cost rather than token categories",
+      "status": "PASS"
+    },
+    {
+      "name": "invalid JSON, duplicate models, bad units/limits and empty prices never publish rates or mutate real reserve state",
+      "status": "PASS"
+    },
+    {
+      "name": "price configuration and billing-enabled switch remain independent without activating real billing",
+      "status": "PASS"
+    },
+    {
+      "name": "public tariff and historical read responses whitelist fields without leaking extra config or env keys; stored unknown hold is unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary users can read public wallet prices while original admin and unauthenticated permission checks remain intact",
+      "status": "PASS"
+    }
+  ],
+  "realPayment": false,
+  "realUserDatabase": false,
+  "providerCalls": 0,
+  "storedLedgerRows": 4
+}

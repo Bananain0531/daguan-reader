@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const {chromium}=await import(process.env.TRANSIGHT_PLAYWRIGHT_MODULE||'file:///C:/Users/aige/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const origin=process.env.TRANSIGHT_TEST_ORIGIN||'http://127.0.0.1:5173';
+const results=[];
+try{
+  await fs.mkdir('output/local-data-tests',{recursive:true});
+  const context=await browser.newContext(),page=await context.newPage(),writes=[];
+  await context.route('**/api/**',route=>{if(route.request().method()!=='GET')writes.push(route.request().url());return route.fulfill({status:401,contentType:'application/json',body:'{"error":"Test API disabled"}'});});
+  await page.goto(origin+'/research');await page.locator('.research-shelf').waitFor({timeout:45000});
+  const setup=await page.evaluate(async()=>{
+    const research=await import('/lib/research-storage.ts'),chinese=await import('/lib/local-data/chinese.ts'),database=await import('/lib/local-data/database.ts');
+    const owner='local-test-A',book={id:'same-source',title:'本地章节',author:'Test',format:'TXT',chapters:[{id:'chapter-1',title:'第 1 章',paragraphs:['他走进超市，推着购物车。','离开后，他想起读书会快开始了。']}]};
+    await database.localSet(owner,'english:book:'+book.id,book);await database.localSet(owner,'english:entry:'+book.id,{id:book.id,title:book.title});
+    const saved=await chinese.saveLocalChineseBook(owner,book),state=await chinese.getLocalChineseState(owner,saved.book.id);
+    const annotation={id:'note-a',kind:'note',contentRevision:state.contentRevision,range:{start:{chapter:0,paragraph:0,offset:0},end:{chapter:0,paragraph:0,offset:4},text:'他走进超'},color:'yellow',note:'跨设备通过备份迁移',createdAt:1,updatedAt:1};
+    await chinese.patchLocalChineseState(owner,book.id,{contentRevision:state.contentRevision,expectedVersion:state.version,annotations:[annotation]});
+    let conflict=false;try{await chinese.patchLocalChineseState(owner,book.id,{contentRevision:state.contentRevision,expectedVersion:state.version,annotations:[]});}catch(error){conflict=error.status===409;}
+    const file=new File(['%PDF-1.7\nlocal research original\n%%EOF'],'local-paper.pdf',{type:'application/pdf'}),paper=await research.importResearchPaper(owner,file);
+    await research.updateResearchPaper(owner,paper.id,{pageCount:4,page:2,notes:[{id:'cross',page:2,pages:[2,3],quote:'Two pages',content:'跨页科研笔记',createdAt:1}],highlights:[{id:'highlight',color:'green',quote:'Two pages',createdAt:1,segments:[{page:2,text:'Two',rects:[{x:.1,y:.2,width:.2,height:.03}]},{page:3,text:'pages',rects:[{x:.1,y:.2,width:.3,height:.03}]}]}]});
+    const sessions=await import('/lib/local-data/reader-session.ts');await sessions.saveLocalReaderSession(owner,'chinese',saved.book.id,state.contentRevision,{question:'保留追问',messages:[],stopped:{question:'已暂停',text:'部分答案'}});await sessions.saveLocalReaderSession(owner,'research',paper.id,paper.id,{question:'比较图表',messages:[],imageMemory:[{page:2,dataUrl:'data:image/png;base64,dGVzdA==',width:20,height:20,region:{x:0,y:0,width:1,height:1},kind:'region'}]});
+    return {paperId:paper.id,chineseId:saved.book.id,conflict,englishStillPresent:!!await database.localGet(owner,'english:book:'+book.id),otherResearch:await research.listResearchPapers('local-test-B'),otherChinese:await chinese.listLocalChineseBooks('local-test-B')};
+  });
+  assert.equal(setup.conflict,true);assert.equal(setup.englishStillPresent,true);assert.deepEqual(setup.otherResearch,[]);assert.deepEqual(setup.otherChinese,[]);results.push('mode/workspace isolation and stale Chinese annotation CAS');
+  await page.reload();
+  const restored=await page.evaluate(async({paperId,chineseId})=>{const r=await import('/lib/research-storage.ts'),c=await import('/lib/local-data/chinese.ts');return {paper:await r.getResearchPaper('local-test-A',paperId),file:await(await r.readResearchFile('local-test-A',paperId)).text(),state:await c.getLocalChineseState('local-test-A',chineseId)};},setup);
+  assert.equal(restored.paper.notes[0].content,'跨页科研笔记');assert.deepEqual(restored.paper.notes[0].pages,[2,3]);assert.equal(restored.paper.highlights[0].segments.length,2);assert.equal(restored.state.annotations.length,1);assert.match(restored.file,/local research original/);results.push('PDF bytes, Chinese notes, research cross-page highlights survive reload');
+  const sessions=await page.evaluate(async({paperId,chineseId})=>{const s=await import('/lib/local-data/reader-session.ts'),c=await import('/lib/local-data/chinese.ts');const state=await c.getLocalChineseState('local-test-A',chineseId);return {chinese:await s.loadLocalReaderSession('local-test-A','chinese',chineseId,state.contentRevision),research:await s.loadLocalReaderSession('local-test-A','research',paperId,paperId)};},setup);assert.equal(sessions.chinese.question,'保留追问');assert.equal(sessions.chinese.stopped.text,'部分答案');assert.equal(sessions.research.imageMemory[0].dataUrl,'data:image/png;base64,dGVzdA==');results.push('versioned conversation drafts and independently stored image attachments survive reload');
+  const second=await context.newPage();await second.goto(origin+'/research');
+  const snapshot=await page.evaluate(async id=>(await import('/lib/research-storage.ts')).getResearchPaper('local-test-A',id),setup.paperId);
+  await second.evaluate(async({id,base})=>{const r=await import('/lib/research-storage.ts');await r.applyResearchPaperUpdate('local-test-A',id,r.prepareResearchPaperUpdate(base,{notes:base.notes.map(note=>({...note,content:'另一标签页更新'}))}));},{id:setup.paperId,base:snapshot});
+  const concurrency=await page.evaluate(async({id,base})=>{const r=await import('/lib/research-storage.ts');let conflict=false;try{await r.applyResearchPaperUpdate('local-test-A',id,r.prepareResearchPaperUpdate(base,{notes:base.notes.map(note=>({...note,content:'过期覆盖'}))}));}catch(error){conflict=error.status===409;}return {conflict,current:await r.getResearchPaper('local-test-A',id)};},{id:setup.paperId,base:snapshot});
+  assert.equal(concurrency.conflict,true);assert.equal(concurrency.current.notes[0].content,'另一标签页更新');results.push('independent tabs reject stale same-note overwrite');
+  const {localFileAvailable:availability,...remotePaper}=concurrency.current;void availability;remotePaper.notes=remotePaper.notes.map(note=>({...note,content:'旧账号的不同笔记'}));remotePaper.fileAvailable=false;
+  await page.route('**/api/research/library',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({papers:[remotePaper]})}));
+  const migration=await page.evaluate(async id=>{const r=await import('/lib/research-storage.ts');await r.migrateResearchFromCloud('local-test-A');const first=await r.getResearchPaper('local-test-A',id);await r.migrateResearchFromCloud('local-test-A');return {first,second:await r.getResearchPaper('local-test-A',id)};},setup.paperId);
+  assert.equal(migration.first.notes.length,2);assert.equal(migration.second.notes.length,2);assert.ok(migration.second.notes.some(note=>note.content==='另一标签页更新'));assert.ok(migration.second.notes.some(note=>note.content==='旧账号的不同笔记'));results.push('explicit GET-only legacy migration preserves conflicting note copies and is idempotent');
+  await context.setOffline(true);
+  const offline=await page.evaluate(async({paperId,chineseId})=>{const r=await import('/lib/research-storage.ts'),c=await import('/lib/local-data/chinese.ts');await r.updateResearchPaper('local-test-A',paperId,{page:3});const state=await c.getLocalChineseState('local-test-A',chineseId);await c.patchLocalChineseState('local-test-A',chineseId,{contentRevision:state.contentRevision,expectedVersion:state.version,position:{chapter:0,paragraph:1,offset:2}});return {page:(await r.getResearchPaper('local-test-A',paperId)).page,position:(await c.getLocalChineseState('local-test-A',chineseId)).position};},setup);
+  assert.equal(offline.page,3);assert.equal(offline.position.paragraph,1);assert.deepEqual(writes,[]);results.push('offline progress writes and no cloud/model POST/PUT/PATCH/DELETE');
+  await context.setOffline(false);
+  const stream='BT /F1 18 Tf 72 720 Td (Local research document) Tj ET',objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let pdf='%PDF-1.4\n';const offsets=[0];for(let index=0;index<objects.length;index++){offsets.push(Buffer.byteLength(pdf));pdf+=`${index+1} 0 obj\n${objects[index]}\nendobj\n`;}const xref=Buffer.byteLength(pdf);pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`+offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  await page.goto(origin+'/research');await page.locator('.research-shelf').waitFor();
+  await page.waitForFunction(()=>{const input=document.querySelector('input[aria-label="导入科研PDF"]');if(!input)return false;const props=Object.keys(input).find(key=>key.startsWith('__reactProps'));return !!props&&input[props].ref?.current===input;});
+  await page.getByRole('button',{name:'阅读设置',exact:true}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+  const chooserPromise=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入 PDF',exact:true}).click();const chooser=await chooserPromise;await chooser.setFiles({name:'local-rendered-paper.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+  try{await page.locator('.rpv-paper-wrap').waitFor({timeout:20000});await page.waitForFunction(()=>!!document.querySelector('.rpv-paper-wrap canvas')?.width);}catch(error){console.error(await page.locator('body').innerText());await page.screenshot({path:'output/local-data-tests/research-import-error.png',fullPage:true});throw error;}
+  await page.screenshot({path:'output/local-data-tests/research-original-ui.png',fullPage:true});
+  await page.reload();await page.locator('.rpv-paper-wrap').waitFor({timeout:45000});assert.deepEqual(writes,[]);results.push('real PDF import through UI and PDF.js rendering survive reload without login or API writes');
+  await fs.mkdir('output/local-data-tests',{recursive:true});await fs.writeFile('output/local-data-tests/research-chinese.json',JSON.stringify({passed:true,checks:results},null,2));console.log('PASS',results);
+}finally{await browser.close();}

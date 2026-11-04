@@ -1,0 +1,369 @@
+{
+  "createdUtc": "2026-11-03T18:38:15.1902475Z",
+  "status": "PASS",
+  "planSHA256": "B48B89B06C628ADB05962143563FF6F2491A1052909B2B960955CFC621AC79E9",
+  "deliveredCount": 42,
+  "files": [
+    {
+      "path": "components\\billing-reconciliation.tsx",
+      "sha256": "4B0FB70D61F00280061C2E18AF27EBA0904AA5BB58EDE697EE8429391D198EFE",
+      "matches": true
+    },
+    {
+      "path": "components\\wallet-screen.tsx",
+      "sha256": "8D0F215E7D8A8A5BBDF2644370254E9F31C15004695A29275C2B7ACDD77105F9",
+      "matches": true
+    },
+    {
+      "path": "db\\schema.ts",
+      "sha256": "373DA855F66B7BFBFE45EBF880B5F093EA57BF014522F70545448F99FA5E5724",
+      "matches": true
+    },
+    {
+      "path": "drizzle\\0026_billing_recharge_fee.sql",
+      "sha256": "9F5D40E848A23E5364DCA9ED69B8585DBA77DBEAE3CF022446CBA4716762163B",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\index.ts",
+      "sha256": "2D94CAB08B9A68848F709AF10613684C3AA05875B66A60EF8A330CAD608D1DBA",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\pricing.ts",
+      "sha256": "DC7A1744AEF2FD0259197218898C938B774E414DB8E60BC987960DD1588AA029",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\recharge.ts",
+      "sha256": "CC916412599C6BC70229B7DF48327386DCF4CBE9B013A0DD962CB7083BF9808E",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\reconciliation.ts",
+      "sha256": "697565D368A4024F63D0D35A91ED0B9E32F5D26BDE28D42E7DCFA8B2DF0C5CBC",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\routes.ts",
+      "sha256": "A4E339B470B9613FEEFB917A3AE239C91C737BA5E9262C19E9A10EC724B1A605",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\fee-policy-integration-20261104.md",
+      "sha256": "5B968CF3CDB93F28E0768D403EE6F23BB75F8F6DC1C2A445783B659D5DED3A18",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\100-preview.png",
+      "sha256": "95C367A0B54CCCB090626E7E21F67D8037D7F02F71B9EC076EA2E2CCC4A87D6A",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\bigint-compatibility.json",
+      "sha256": "DCA3FA26F71D3794F99DEA89B1F17A87E0876D1F17DFD188A6E947924C4F3866",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\final-wallet-api-tests.json",
+      "sha256": "0042E6C68359BB5ACD1826BAFB870AB3B9298F8CF80A229A738A8C4B86087CD8",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\local-db-rehearsal.json",
+      "sha256": "0A0DD9F8C8765C5AADEC0AA8EDE8B2946C58DAF9A640DEB9832FDA4711C98892",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\native-bridge-summary.json",
+      "sha256": "01517ECBAFB6FB186F418228D305BA7E2989744C3E97A1AA6205D2104414E583",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\native-bridge-tests.json",
+      "sha256": "5997761E1DC72D5BF6FE3CD42CC5552E1173476BEF65118DF532842F4CDC0FEA",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\native-ui.json",
+      "sha256": "D514D61DCED1547559BE433CE3BB0B76404D5C0C4B0A4E2BBE5D1CE1D08BDEB2",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\scheduled-reconciliation.png",
+      "sha256": "4D11204AC01C360A28651CB86FD322B336C3719649ACCFF1E4CF9B7D2FA500E4",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\synthetic-tests.json",
+      "sha256": "DB36AF62A41C1E0BFBE28E53AF477C950CEF01353FCA8256796427A44708E89B",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\typecheck.json",
+      "sha256": "6AA063F765830B78CC2AD5FA80F3630D331BDBDE27B39A66D040EE08E91F8440",
+      "matches": true
+    },
+    {
+      "path": "native-app\\docs\\verification\\fee-policy-20261104\\wallet-browser.json",
+      "sha256": "47C5319B4090D98FD7383A04F459524D2A475059F39A5F91A4F0803C6DFEC69B",
+      "matches": true
+    },
+    {
+      "path": "native-app\\scripts\\test-native-ui.mjs",
+      "sha256": "89223EEDE5D697FB5080CC9BA516D9D69B5D0E6894C855350A381F4CDAA43375",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\lib.rs",
+      "sha256": "50EC7D63BCF54A87E43FA5D43C1CAF06A7911E32C8021CB1983C79EFC9F83514",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\tests.rs",
+      "sha256": "AAE676AFAA17AFE39A8AD1558C3A088568DA637AEF76EF9FD3890E837697D46D",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src\\native-api.ts",
+      "sha256": "AA0DD75E42FFC774D20B5C7E555C772EA6911745467B818DD050F1EFA45E672A",
+      "matches": true
+    },
+    {
+      "path": "package.json",
+      "sha256": "8C3D2BC5240ACC52B9B1C19C73711F85BD26D7FC447E2E66BA136A1A308B947D",
+      "matches": true
+    },
+    {
+      "path": "scripts\\billing-deployment-config.mjs",
+      "sha256": "3D168661B24A09DF936A8FB210A40169DFB0C01B69BD7E59C6C582EC23385034",
+      "matches": true
+    },
+    {
+      "path": "scripts\\BILLING-PRICE-CONFIG.md",
+      "sha256": "FC3CDBC5C25D81014AA125071C53B7979DA281F74C39B0AEE2BCB5A4A4565403",
+      "matches": true
+    },
+    {
+      "path": "scripts\\bootstrap-billing-admin.mjs",
+      "sha256": "1739872DB4C4DB83CF569EA44D788B39394B477EE0736420128C93738EF6A9E6",
+      "matches": true
+    },
+    {
+      "path": "scripts\\deepseek-prices.public.example.json",
+      "sha256": "F6A707ACCC18FDF169E8C55251A7120F6D943DFF5AC3705FBB6C5FD808A0C888",
+      "matches": true
+    },
+    {
+      "path": "scripts\\service-readiness.mjs",
+      "sha256": "07C19BA641A5E8034432A8A93B9954912D3697E7E8F001B4AB33171FF37F887A",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-admin-bootstrap.mjs",
+      "sha256": "13C5FD4D4D49DBC8130773AB8DD58134502478474CC29E58D1FAAF555623E688",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-api.mjs",
+      "sha256": "D271FE079104780F783AEEBCFE71FC010033ADC639F27DC57105BDEC4D432B63",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-core.mjs",
+      "sha256": "D2204DA699AD2364F6823EA62F6F3918EBACC9911C0298ED0AFB098B9A2C2CC0",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-deployment-config.mjs",
+      "sha256": "2CD69133F9C519CB0E0E2535183C8D07D560ECD4D0FCD3518F5476AA42BDCB1C",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-migration-recovery.mjs",
+      "sha256": "650D89B9F19511845A683AF333CCBFA69A2DB9131931D85FBEDBD7B3E75ED17A",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-pricing.mjs",
+      "sha256": "D4F1C85F870A91FCFBA1BFA062744B091EFCCE1217E32F7468D401C409ED5AAF",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-recharge-fee.mjs",
+      "sha256": "EB678D580D06581E290C362B28B20C6CB517F5792B5C682C19D90A4471A68D31",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-fee-wallet-browser.mjs",
+      "sha256": "5A41966645F653F03015FEB5F6BB7CD5E4E89D69BD5193D46B6D0685A38C7D51",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-fee-wallet-source.mjs",
+      "sha256": "F3F1BE9F681068E8663927C4991D5709C38F61B03959BF6CD1041D8ABA6DA34F",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-service-readiness.mjs",
+      "sha256": "1539326927122260DBB8E53AC91AC39BDF319239B68D51EF5875CF2417858AE1",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-wallet-ui.mjs",
+      "sha256": "D96E2F5558072B9F1B46C1C2F257CB0C0A2EBCCEA2432EE00F70BF9C5D398E14",
+      "matches": true
+    }
+  ],
+  "backupCount": 21,
+  "backups": [
+    {
+      "path": "components\\billing-reconciliation.tsx",
+      "sha256": "752A42C9E2B32EF6BD591A70BA4CD56010A854D135942AC88E37CA16C6A16D51",
+      "matches": true
+    },
+    {
+      "path": "components\\wallet-screen.tsx",
+      "sha256": "51B77526C82E6D150165B40C4406C55693A60BD6E0702C1D471FBFC1E8038A5D",
+      "matches": true
+    },
+    {
+      "path": "db\\schema.ts",
+      "sha256": "A68D2575D464A84C2D979EC7731C8EC03966A7EBBAF1BB31486590C67760D81E",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\index.ts",
+      "sha256": "7312E68463CAB464AE0899CD319F59DCE26D7E6157F1F45D107218C0172F9E3D",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\reconciliation.ts",
+      "sha256": "8BFEFECCA2AE19B79D5C9CE16DD1B1949E7523DCF3680D0082E3C8F599A4A8F9",
+      "matches": true
+    },
+    {
+      "path": "lib\\billing\\routes.ts",
+      "sha256": "B1414059E2CDF6A1F107724B3BB388D1E6C69D21B46849E8C8214241404BFE8F",
+      "matches": true
+    },
+    {
+      "path": "native-app\\scripts\\test-native-ui.mjs",
+      "sha256": "F30FDC074D34843716CA2C8E7C6F252E6FB514BFF9B052B8F8BF99F54649C5D9",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\lib.rs",
+      "sha256": "D4FF66557C43987BB898250F0246AAD851E42137BB7C2230C1E6DFF1D8675026",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\tests.rs",
+      "sha256": "2B124221319997AC32EAF418A69D15704B30CB098865EEAAC5856419455D67EE",
+      "matches": true
+    },
+    {
+      "path": "native-app\\src\\native-api.ts",
+      "sha256": "77C5258D48D957BF8E8555F00E42E63BE7C810EA2556EE6880C159FCEE4907C8",
+      "matches": true
+    },
+    {
+      "path": "package.json",
+      "sha256": "FA971CFEA0A9CA8E8B9949BA127C78AC599B528BB906AFFFC117DA3517D33EF1",
+      "matches": true
+    },
+    {
+      "path": "scripts\\billing-deployment-config.mjs",
+      "sha256": "AF37210DFFBCE6D0F06CB64B5292FF47F4608AA768F6FE0E28A77F4D7E458080",
+      "matches": true
+    },
+    {
+      "path": "scripts\\bootstrap-billing-admin.mjs",
+      "sha256": "A52CB0723756223C4D3B3F45BA5C41C38CFC6E605756A4A956023B4B16411C0B",
+      "matches": true
+    },
+    {
+      "path": "scripts\\service-readiness.mjs",
+      "sha256": "8D6411AD282AE9613CA49F0054EA927DAF268D4103CCE58D3E3C5FB7CDE1F6BF",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-admin-bootstrap.mjs",
+      "sha256": "E0FC5646F6C09C00C5C11CAB7AFA657C3493FF9C87221162455D9BAED13C9CE7",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-api.mjs",
+      "sha256": "D62B069D843B6604BF106DD287CC8A856129032244B499AAF1B1B9107225EF59",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-core.mjs",
+      "sha256": "F0F92B15B393BD696B729C29BC647D75EF199A622A5770823E82E0D4DA307F0D",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-deployment-config.mjs",
+      "sha256": "ECE4305B5916EFED316D837BC5B41E5E3D5989ADE80D124484D66797E401E7E4",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-billing-migration-recovery.mjs",
+      "sha256": "CA0C3B7E840BA06FF338D3F1C842DF164D9FAD4D57BFFA4489F7BB519E596DC7",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-service-readiness.mjs",
+      "sha256": "57C7F2F499D356B71403D8FB459D47C23439172CD2E1B583B45932E3C154F125",
+      "matches": true
+    },
+    {
+      "path": "scripts\\test-wallet-ui.mjs",
+      "sha256": "AB332B54381BD0233D2FF6909AD46706EE4EC36B4CFFD8B20FD70C0388E064A5",
+      "matches": true
+    }
+  ],
+  "core": [
+    {
+      "path": "components\\reader.tsx",
+      "sha256": "BCAF4A9C64E042DDFD289FCB8F8BAB55853D9E694FA6160DD04150FA241F3B9A",
+      "matches": true
+    },
+    {
+      "path": "components\\chinese-reader.tsx",
+      "sha256": "F46DC6D97CD6CECA044AEA34D4B83EAE13B85C9D08266B3CC34E1753DCED7048",
+      "matches": true
+    },
+    {
+      "path": "components\\research-reader.tsx",
+      "sha256": "35ED1E99C047E95CF1817E1B46A501A8F4F2F5A36ECD781062F7260DC20A0992",
+      "matches": true
+    },
+    {
+      "path": "app\\globals.css",
+      "sha256": "E2E3EF55A9BAA7FA300FB53736FD9A74BD2EBFD0B7E5EF7F635E206B569937C8",
+      "matches": true
+    }
+  ],
+  "oldR3Exe": {
+    "sha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33",
+    "matches": true
+  },
+  "shortcut": {
+    "sha256": "DCE80A669B055EAFBDCEB07DB2F1D4D1A03BEE05B168F36FC3814C2C2662088E",
+    "matches": true,
+    "comparison": "exact bytes against phase5 final verification"
+  },
+  "remainingTestPreviewProcesses": [],
+  "preview1420Listening": 0,
+  "actionsExcluded": [
+    "real database migration/write",
+    "real administrator bootstrap",
+    "service start/deployment",
+    "real provider/payment",
+    "package/build",
+    "SDK install",
+    "real installer"
+  ],
+  "realDbRehearsal": "isolated temporary copy only; original unchanged and private copy removed; see local-db-rehearsal.json"
+}

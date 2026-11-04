@@ -1,0 +1,142 @@
+/* Color only. Shelf geometry belongs to the shared reading-shelf layout. */
+:root[data-app-skin="jiangnan-mist"] {
+  --app-bg: #f4f0e7;
+  --app-surface: #fffdf8;
+  --app-soft: #eaf0e7;
+  --app-ink: #283b36;
+  --app-muted: #50635a;
+  --app-line: #d0dcd0;
+  --app-accent: #356858;
+  --app-selected: #dce8de;
+  --app-reading-paper: #fffaf0;
+  --app-cover-blue: #405963;
+  --app-cover-clay: #6b5948;
+  --app-progress: #527d68;
+  --app-brand-surface: #315c50;
+  --skin-scene-wash: linear-gradient(180deg, #f4f0e7e8 0%, #f4f0e7b3 25%, #f4f0e724 78%);
+  --skin-mist: radial-gradient(ellipse at 38% 66%, #fafdf0a8, #e6ece13c 38%, transparent 72%);
+  --skin-mist-duration: 50s;
+  --skin-mist-travel: 18px;
+  --skin-mobile-position: 73% bottom;
+}
+
+:root[data-app-skin="qinglv-mountains"] {
+  --app-bg: #eeebdd;
+  --app-surface: #fffaf0;
+  --app-soft: #e8ede2;
+  --app-ink: #243f37;
+  --app-muted: #50625a;
+  --app-line: #d2d9ca;
+  --app-accent: #326d63;
+  --app-selected: #d9e7db;
+  --app-reading-paper: #fdf7e9;
+  --app-cover-blue: #426873;
+  --app-cover-clay: #725438;
+  --app-progress: #477f70;
+  --app-brand-surface: #2f6359;
+  --skin-scene-wash: linear-gradient(180deg, #eeebdde8 0%, #eeebdda6 25%, #eeebdd14 78%);
+  --skin-mist: radial-gradient(ellipse at 73% 55%, #f6efd7bc, #f6efd737 39%, transparent 71%);
+  --skin-mist-duration: 65s;
+  --skin-mist-travel: 28px;
+  --skin-mobile-position: 80% bottom;
+}
+
+:root:is([data-app-skin="jiangnan-mist"], [data-app-skin="qinglv-mountains"]) {
+  --app-action: var(--app-accent);
+  --app-action-ink: #fffdf8;
+  --primary: var(--app-action);
+  --primary-foreground: var(--app-action-ink);
+  --ring: var(--app-accent);
+}
+
+:root:is([data-app-skin="jiangnan-mist"], [data-app-skin="qinglv-mountains"])[data-app-theme="light"] {
+  --app-surface: #fff;
+  --app-reading-paper: #fff;
+}
+
+:root[data-app-skin="jiangnan-mist"][data-app-theme="dark"] {
+  --app-bg: #172521;
+  --app-surface: #21322b;
+  --app-soft: #2a3d34;
+  --app-ink: #e9eee4;
+  --app-muted: #bdc9bc;
+  --app-line: #41594e;
+  --app-accent: #acd0bd;
+  --app-selected: #344d41;
+  --app-reading-paper: #1d2d26;
+  --app-action-ink: #1a3528;
+  --skin-scene-wash: linear-gradient(180deg, #172521f5, #172521d9 40%, #172521a6);
+  --skin-mist: radial-gradient(ellipse at 38% 66%, #728e80a8, #728e8030 38%, transparent 72%);
+}
+
+:root[data-app-skin="qinglv-mountains"][data-app-theme="dark"] {
+  --app-bg: #142724;
+  --app-surface: #203631;
+  --app-soft: #29433b;
+  --app-ink: #edf0e4;
+  --app-muted: #bdcabb;
+  --app-line: #415c53;
+  --app-accent: #a6d3c7;
+  --app-selected: #334e46;
+  --app-reading-paper: #1b302a;
+  --app-action-ink: #15342c;
+  --skin-scene-wash: linear-gradient(180deg, #142724f5, #142724db 40%, #142724a6);
+  --skin-mist: radial-gradient(ellipse at 73% 55%, #78918493, #7891842d 39%, transparent 71%);
+}
+
+/* A scenery layer only exists while an actual bookshelf is mounted. */
+:root[data-shelf-landscape] .reading-shelf {
+  position: relative;
+  isolation: isolate;
+  background: var(--skin-scene-wash), var(--shelf-landscape-image) center bottom / cover no-repeat var(--app-bg);
+}
+
+:root[data-shelf-landscape] .reading-shelf-content {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-shelf-landscape][data-shelf-motion="on"] .reading-shelf::before {
+  content: '';
+}
+
+:root[data-shelf-landscape] .reading-shelf::before {
+  position: absolute;
+  inset: 20% 5% 3%;
+  pointer-events: none;
+  background: var(--skin-mist);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  animation: shelf-mist var(--skin-mist-duration) ease-in-out infinite;
+}
+
+:root[data-shelf-paused] .reading-shelf::before {
+  animation-play-state: paused;
+}
+
+@keyframes shelf-mist {
+  0%, 100% { transform: translateX(0); opacity: .22; }
+  50% { transform: translateX(var(--skin-mist-travel)); opacity: .55; }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  :root[data-shelf-landscape][data-shelf-motion="auto"] .reading-shelf::before { content: ''; }
+}
+
+@media (max-width: 767px) {
+  :root[data-shelf-landscape] .reading-shelf { background-position: center, var(--skin-mobile-position); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shelf-landscape][data-shelf-motion] .reading-shelf::before { content: none; animation: none; }
+}
+
+/* All reader views are static. Existing text and progress updates still render. */
+:root:is(:has(main.reader-app:not(.bookshelf-app), main.chinese-app.is-reading), :has(main.research-app):not(:has(main.research-app > .reading-shelf)))
+  :is(main, [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) *,
+:root:is(:has(main.reader-app:not(.bookshelf-app), main.chinese-app.is-reading), :has(main.research-app):not(:has(main.research-app > .reading-shelf)))
+  :is(main, [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

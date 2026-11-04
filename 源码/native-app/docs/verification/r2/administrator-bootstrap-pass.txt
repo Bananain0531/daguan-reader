@@ -1,0 +1,11 @@
+PASS read-only preflight and target confirmation preserve every existing table/value
+PASS foreign, incomplete and known migration-test targets are refused without migration
+PASS SQL keywords inside an original trigger string cannot share the reference fingerprint
+PASS whitespace inside an original quoted literal remains semantically distinct
+PASS password confirmation, Unicode bounds and mismatches fail before any writes
+PASS redirected and multiply-linked paths are refused before credential entry
+PASS initialization uses original Better Auth credential/role/audit and refuses repeats
+PASS an existing administrator or changed target/schema cannot be silently promoted/reused
+PASS an injected audit failure rolls back user, credential, role and all legacy values
+PASS two independent connections can create at most one complete administrator
+PASS 10 synthetic administrator-bootstrap groups; original user databases were not opened.

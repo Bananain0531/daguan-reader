@@ -1,0 +1,64 @@
+/* The same geometry applies to all three shelves and every appearance. */
+.reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf){--shelf-cover-height:240px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:44px 28px 35px;background:var(--app-bg);color:var(--app-ink);scrollbar-width:thin;scrollbar-gutter:stable both-edges}
+.reading-shelf-content{width:100%;max-width:1120px;margin-inline:auto}
+.reading-shelf .reading-shelf-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:100px;margin:0 0 28px}
+.reading-shelf .reading-shelf-heading>div{flex:1;min-width:0}
+.reading-shelf .reading-shelf-eyebrow{font-size:10px;line-height:1.5;letter-spacing:2.3px;color:var(--app-muted);margin:0 0 10px}
+.reading-shelf .reading-shelf-heading h1{font:600 30px/1.35 Arial,"Microsoft YaHei",sans-serif;letter-spacing:0;margin:0}
+.reading-shelf .reading-shelf-heading p:last-child{font-size:13px;line-height:1.8;color:var(--app-muted);margin:11px 0 0}
+.reading-shelf .reading-shelf-count{display:flex;align-items:center;gap:8px;align-self:center;margin:0;color:var(--app-muted);font-size:12px;white-space:nowrap}
+.reading-shelf .reading-shelf-count svg{width:17px;height:17px}
+.reading-shelf .reading-shelf-continue{display:flex;align-items:center;gap:23px;width:100%;height:126px;padding:24px 28px;border:1px solid var(--app-line);border-radius:12px;background:var(--app-surface);color:var(--app-ink);text-align:left;margin:0 0 26px}
+.reading-shelf .reading-shelf-continue-icon{display:grid;place-items:center;flex:0 0 60px;width:60px;height:76px;margin:0;border-radius:4px 9px 9px 4px;background:#31584a;color:#e8edd5;box-shadow:none}
+.reading-shelf .reading-shelf-continue-icon svg{width:29px;height:29px}
+.reading-shelf .reading-shelf-continue>span:nth-child(2){display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.reading-shelf .reading-shelf-continue small{font-size:10px;line-height:1.4;letter-spacing:0;color:var(--app-muted)}
+.reading-shelf .reading-shelf-continue strong{font-family:Georgia,"Songti SC",SimSun,serif;font-size:19px;line-height:1.45;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reading-shelf .reading-shelf-continue>span:nth-child(2)>span{font-size:11px;line-height:1.5;color:var(--app-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reading-shelf .reading-shelf-continue>span:last-child{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;line-height:1.5;color:var(--app-accent);white-space:nowrap;flex-shrink:0}
+.reading-shelf .reading-shelf-continue>span:last-child svg{width:16px;height:16px}
+.reading-shelf .reading-shelf-tools{display:grid;grid-template-columns:minmax(0,310px) 114px minmax(0,1fr);align-items:center;gap:12px;min-height:42px;margin:0 0 25px}
+.reading-shelf .reading-shelf-tools>label:first-child{display:flex;align-items:center;gap:9px;flex:0 1 310px;min-width:0;width:310px;max-width:100%;height:42px;padding:10px 13px;border:1px solid var(--app-line);border-radius:7px;background:var(--app-surface);color:var(--app-muted)}
+.reading-shelf .reading-shelf-tools>label:first-child svg{width:16px;height:16px;flex-shrink:0}
+.reading-shelf .reading-shelf-tools input:not([type=checkbox]){border:0;outline:none;width:100%;min-width:0;background:transparent;color:var(--app-ink);font-size:12px;line-height:1.5}
+.reading-shelf .reading-shelf-tools>select{height:42px;padding:9px 10px;border:1px solid var(--app-line);border-radius:7px;background:var(--app-surface);color:var(--app-ink);font-size:12px}
+.reading-shelf .reading-shelf-tools>div{display:flex;gap:4px;justify-content:flex-end;min-width:0}
+.reading-shelf .reading-shelf-tools>div button{height:38px;font-size:12px;color:var(--app-accent)}
+.reading-shelf .zh-preview-option{font-size:11px;color:var(--app-muted);margin-left:auto;height:38px;display:flex;align-items:center;gap:6px}
+.reading-shelf .reading-shelf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:24px;margin:0}
+.reading-shelf .reading-shelf-card{display:flex;flex-direction:column;min-width:0;text-align:left;padding:0;background:var(--app-surface);color:var(--app-ink);border:1px solid var(--app-line);border-radius:9px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.reading-shelf .reading-shelf-card:hover{border-color:#819c8b;box-shadow:0 8px 24px #254e4612}
+.reading-shelf .reading-shelf-open{display:flex;flex-direction:column;align-items:stretch;flex:1;width:100%;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;text-align:left;box-shadow:none;transform:none;transition:none}
+.reading-shelf .reading-shelf-open:hover{transform:none}
+.reading-shelf .reading-shelf-open:focus-visible{outline-offset:-4px}
+.reading-shelf .reading-shelf-cover{display:flex;flex-direction:column;flex-shrink:0;width:100%;height:var(--shelf-cover-height);min-height:var(--shelf-cover-height);padding:23px 23px 22px;background:#284f46;color:#f0f3e6;border:0;border-radius:0;text-align:left}
+.reading-shelf .reading-shelf-cover.tone-1{background:#425268;color:#f0f3e6}
+.reading-shelf .reading-shelf-cover.tone-2{background:#745746;color:#f0f3e6}
+.reading-shelf .reading-shelf-format{display:block;flex:none;font-size:10px;line-height:1.5;letter-spacing:1px;opacity:.75;padding:0;margin:0;border:0}
+.reading-shelf .reading-shelf-cover h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-family:Georgia,"Songti SC",SimSun,serif;font-size:24px;line-height:1.4;font-weight:400;letter-spacing:0;margin:26px 0 18px;color:inherit}
+.reading-shelf .reading-shelf-author{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-family:Georgia,"Songti SC",SimSun,serif;font-size:12px;line-height:1.5;letter-spacing:0;opacity:.8;margin-top:auto}
+.reading-shelf .reading-shelf-detail{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:47px;padding:17px 16px 10px;font-size:11px;line-height:1.5;color:var(--app-muted)}
+.reading-shelf .reading-shelf-detail>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reading-shelf .reading-shelf-detail strong{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.5;font-weight:500;color:var(--app-accent);white-space:nowrap;flex-shrink:0}
+.reading-shelf .reading-shelf-detail svg{width:16px;height:16px;flex-shrink:0}
+.reading-shelf .reading-shelf-position{display:flex;justify-content:space-between;gap:8px;padding:0 16px 12px;font-size:10px;line-height:1.5;color:var(--app-muted);margin:0}
+.reading-shelf .reading-shelf-position>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reading-shelf .reading-shelf-progress{height:3px;margin:0 16px 14px;background:var(--app-line);border-radius:3px;overflow:hidden}
+.reading-shelf .reading-shelf-progress>div,.reading-shelf .reading-shelf-progress>span{display:block;height:100%;background:#8ca074}
+.reading-shelf .reading-shelf-card-actions{display:flex;justify-content:flex-end;align-items:center;min-height:39px;padding:0 12px 9px;margin:0}
+.reading-shelf .reading-shelf-card-actions button{display:flex;align-items:center;gap:4px;height:30px;min-height:30px;margin:0;padding:5px 7px;border:0;border-radius:4px;background:none;color:var(--app-muted);font-size:10px;line-height:1.4}
+.reading-shelf .reading-shelf-card-actions button:hover{background:var(--app-soft);color:var(--app-ink)}
+.reading-shelf .reading-shelf-card-actions svg{width:15px;height:15px}
+.reading-shelf .shelf-import{height:372px;min-height:372px;font-size:12px;background:var(--app-soft);border-color:var(--app-line);color:var(--app-accent)}
+.reading-shelf .shelf-import>svg{width:26px;height:26px}
+.reading-shelf .reading-shelf-empty{display:flex;min-height:182px;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 0 25px;padding:20px 12px;border:1px dashed var(--app-line);border-radius:var(--app-radius-card,12px);background:var(--app-surface);color:var(--app-muted);text-align:center}
+.reading-shelf .reading-shelf-empty h2{margin:0;color:var(--app-ink);font-size:18px}
+.reading-shelf .reading-shelf-empty p{margin:0;font-size:13px;line-height:1.6}
+@media(max-width:1100px) and (min-width:768px){.reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf){padding:36px 28px 30px}.reading-shelf .reading-shelf-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+@media(max-width:900px){.reading-shelf .reading-shelf-tools{grid-template-columns:minmax(0,1fr) 104px}.reading-shelf .reading-shelf-tools>label:first-child{width:100%}.reading-shelf .reading-shelf-tools>div{grid-column:1/-1;justify-content:flex-start;min-height:38px}}
+@media(max-width:767px){.reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf){--shelf-cover-height:210px;padding:28px 20px 30px}.reading-shelf .reading-shelf-heading{min-height:93px;margin-bottom:23px;gap:12px}.reading-shelf .reading-shelf-heading h1{font-size:27px}.reading-shelf .reading-shelf-eyebrow{font-size:8px}.reading-shelf .reading-shelf-heading p:last-child{font-size:11px;line-height:1.8;max-width:260px;margin-top:10px}.reading-shelf .reading-shelf-count{font-size:10px;display:flex;gap:5px}.reading-shelf .reading-shelf-count svg{width:15px;height:15px}.reading-shelf .reading-shelf-continue{height:98px;padding:18px 15px;gap:13px;margin-bottom:22px}.reading-shelf .reading-shelf-continue-icon{width:43px;height:60px;flex-basis:43px}.reading-shelf .reading-shelf-continue-icon svg{width:25px;height:25px}.reading-shelf .reading-shelf-continue strong{font-size:16px;line-height:1.4}.reading-shelf .reading-shelf-continue small{font-size:9px}.reading-shelf .reading-shelf-continue>span:nth-child(2)>span{font-size:10px}.reading-shelf .reading-shelf-continue>span:last-child{font-size:0;gap:0}.reading-shelf .reading-shelf-continue>span:last-child svg{width:18px;height:18px}.reading-shelf .reading-shelf-tools{gap:8px;margin-bottom:20px}.reading-shelf .reading-shelf-tools>label:first-child{height:42px}.reading-shelf .reading-shelf-tools>select{height:42px;font-size:10px;padding-inline:7px}.reading-shelf .reading-shelf-tools>div{min-height:38px}.reading-shelf .reading-shelf-tools>div button{padding-inline:8px;min-height:38px}.reading-shelf .zh-preview-option{margin:0;min-height:38px}.reading-shelf .reading-shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.reading-shelf .reading-shelf-cover{padding:18px 14px}.reading-shelf .reading-shelf-cover h2{font-size:20px;line-height:1.4;margin:24px 0 14px}.reading-shelf .reading-shelf-format{font-size:9px}.reading-shelf .reading-shelf-author{font-size:10px}.reading-shelf .reading-shelf-detail{padding:14px 10px 9px;font-size:9px;gap:5px;min-height:41px}.reading-shelf .reading-shelf-detail strong{font-size:10px;gap:3px}.reading-shelf .reading-shelf-detail svg{width:14px;height:14px}.reading-shelf .reading-shelf-position{padding:0 10px 10px;font-size:9px}.reading-shelf .reading-shelf-progress{margin:0 10px 11px}.reading-shelf .reading-shelf-card-actions{padding-inline:7px;min-height:37px}.reading-shelf .shelf-import{height:327px;min-height:327px}.reading-shelf .shelf-import strong{font-size:14px}.reading-shelf .shelf-import span{font-size:11px}.reading-shelf .shelf-import small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.reading-shelf .reading-shelf-card{transition:none}}
+:root[data-app-theme=dark] .reading-shelf .reading-shelf-cover{background:#294b3e;color:#edf2e8}
+:root[data-app-theme=dark] .reading-shelf .reading-shelf-cover.tone-1{background:#344252}
+:root[data-app-theme=dark] .reading-shelf .reading-shelf-cover.tone-2{background:#574337}
+:root[data-app-theme=dark] .reading-shelf .reading-shelf-detail strong{color:var(--app-accent)}

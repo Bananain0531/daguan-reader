@@ -1,0 +1,187 @@
+{
+  "status": "SYNCED",
+  "changes": [
+    {
+      "path": "native-app\\src\\App.tsx",
+      "source": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\src\\App.tsx",
+      "sourceSha256": "99C2173085BD9BE17B1D6556A91E3777E242CB6D4ECB2C0643557F65AF02580D",
+      "oldSha256": "9AD847048CD82532D7ECF5A4F87B925251D042EF477E7F568A3EE5F590D14A96",
+      "newSha256": "99C2173085BD9BE17B1D6556A91E3777E242CB6D4ECB2C0643557F65AF02580D",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\native-app\\src\\App.tsx"
+    },
+    {
+      "path": "native-app\\src\\native.css",
+      "source": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\src\\native.css",
+      "sourceSha256": "A2E7A64F6EB550EA18DAABF98790DD60F07F1A6796873A6AF33AD0122CCE2F5E",
+      "oldSha256": "27B3C2F51B042B23F8D22563D3635E9876B5CBC0F3048B924B2BB925F60B500A",
+      "newSha256": "A2E7A64F6EB550EA18DAABF98790DD60F07F1A6796873A6AF33AD0122CCE2F5E",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\native-app\\src\\native.css"
+    },
+    {
+      "path": "components\\reader-app-header.tsx",
+      "source": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\reader-source\\components\\reader-app-header.tsx",
+      "sourceSha256": "6B3D72354DBEECF1E08A8238E4B45A02D9A6BFF64D87866A179507F55F4A3AF8",
+      "oldSha256": "5083AF61F49847355D97912CEA8DA8EFBF159E9AEAAE8ACAF726BBBD6D5CE771",
+      "newSha256": "6B3D72354DBEECF1E08A8238E4B45A02D9A6BFF64D87866A179507F55F4A3AF8",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\components\\reader-app-header.tsx"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-ui.mjs",
+      "source": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\scripts\\test-native-ui.mjs",
+      "sourceSha256": "F30FDC074D34843716CA2C8E7C6F252E6FB514BFF9B052B8F8BF99F54649C5D9",
+      "oldSha256": "1A557F04E23E4E6857803CB61CF4131B3E11C64E911D18A7D3456D4AD96A7966",
+      "newSha256": "F30FDC074D34843716CA2C8E7C6F252E6FB514BFF9B052B8F8BF99F54649C5D9",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\native-app\\scripts\\test-native-ui.mjs"
+    }
+  ],
+  "typecheck": "PASS",
+  "ui": {
+    "status": "PASS",
+    "scope": "Browser UI with original account/wallet components and synthetic account-service IPC; not native/remote/payment integration",
+    "checks": [
+      {
+        "name": "startup opens the original bookshelf without a custom home or another administrator",
+        "status": "PASS"
+      },
+      {
+        "name": "unconfigured account screen reuses original UI but disables real credentials",
+        "status": "PASS"
+      },
+      {
+        "name": "unconfigured or unsupported APIs never leave the renderer",
+        "status": "PASS"
+      },
+      {
+        "name": "three original reading modes remain SPA routes while offline",
+        "status": "PASS"
+      },
+      {
+        "name": "unconfigured native bridge makes no account request or device identity call",
+        "status": "PASS"
+      },
+      {
+        "name": "native offline preparation never registers the old website service worker",
+        "status": "PASS"
+      },
+      {
+        "name": "original sign-in rejects errors, clears the password and prevents duplicate posts",
+        "status": "PASS"
+      },
+      {
+        "name": "existing service account identity is reused without username-based admin access",
+        "status": "PASS"
+      },
+      {
+        "name": "original admin screen displays backend 403 without a local permission grant",
+        "status": "PASS"
+      },
+      {
+        "name": "original wallet uses service balance and does not substitute the local QR asset",
+        "status": "PASS"
+      },
+      {
+        "name": "server-authorized admin and wallet share the same synthetic balance",
+        "status": "PASS"
+      },
+      {
+        "name": "AbortSignal cancels the pending native request and suppresses its response",
+        "status": "PASS"
+      },
+      {
+        "name": "original account menu logout uses the same service session",
+        "status": "PASS"
+      },
+      {
+        "name": "logout cancels an inflight sign-in and blocks new authentication until it finishes",
+        "status": "PASS"
+      },
+      {
+        "name": "logout pre-cancels a sign-in queued on body decoding before any native request",
+        "status": "PASS"
+      },
+      {
+        "name": "AI connection metadata is forwarded from the existing service unchanged",
+        "status": "PASS"
+      },
+      {
+        "name": "AI profile settings preserve exact approved methods and deletion scope",
+        "status": "PASS"
+      },
+      {
+        "name": "App update entry identifies the actual runtime and fails closed without release configuration",
+        "status": "PASS"
+      },
+      {
+        "name": "stream headers and progressive bytes preserve split UTF-8 with consumer backpressure",
+        "status": "PASS"
+      },
+      {
+        "name": "401 and insufficient-balance 402 bodies keep their status with no paid retry",
+        "status": "PASS"
+      },
+      {
+        "name": "original NDJSON error payload passes through without a successful-result substitute",
+        "status": "PASS"
+      },
+      {
+        "name": "stream AbortSignal and dropping an unread body both cancel the native body",
+        "status": "PASS"
+      },
+      {
+        "name": "native read errors fail the stream and cancel it without retrying the paid open",
+        "status": "PASS"
+      },
+      {
+        "name": "logout retains and cancels an active response across the whole stream lifetime",
+        "status": "PASS"
+      },
+      {
+        "name": "logout cancels a native stream read that is already pending",
+        "status": "PASS"
+      },
+      {
+        "name": "logout cancels a pending stream open before any chunk can be read",
+        "status": "PASS"
+      },
+      {
+        "name": "logout pre-cancels a stream request still waiting for its original JSON body",
+        "status": "PASS"
+      },
+      {
+        "name": "original bookshelf and reused login fit a 360px mobile viewport",
+        "status": "PASS"
+      }
+    ],
+    "apiNetworkAttempts": 0,
+    "errors": []
+  },
+  "built": false,
+  "realDatabaseChanged": false,
+  "desktopChanged": false,
+  "coreFiles": [
+    {
+      "path": "components\\chinese-reader.tsx",
+      "sha256": "F46DC6D97CD6CECA044AEA34D4B83EAE13B85C9D08266B3CC34E1753DCED7048",
+      "originalSha256": "F46DC6D97CD6CECA044AEA34D4B83EAE13B85C9D08266B3CC34E1753DCED7048",
+      "unchanged": true
+    },
+    {
+      "path": "components\\reader.tsx",
+      "sha256": "BCAF4A9C64E042DDFD289FCB8F8BAB55853D9E694FA6160DD04150FA241F3B9A",
+      "originalSha256": "BCAF4A9C64E042DDFD289FCB8F8BAB55853D9E694FA6160DD04150FA241F3B9A",
+      "unchanged": true
+    },
+    {
+      "path": "components\\research-reader.tsx",
+      "sha256": "35ED1E99C047E95CF1817E1B46A501A8F4F2F5A36ECD781062F7260DC20A0992",
+      "originalSha256": "35ED1E99C047E95CF1817E1B46A501A8F4F2F5A36ECD781062F7260DC20A0992",
+      "unchanged": true
+    },
+    {
+      "path": "app\\globals.css",
+      "sha256": "E2E3EF55A9BAA7FA300FB53736FD9A74BD2EBFD0B7E5EF7F635E206B569937C8",
+      "originalSha256": "E2E3EF55A9BAA7FA300FB53736FD9A74BD2EBFD0B7E5EF7F635E206B569937C8",
+      "unchanged": true
+    }
+  ]
+}

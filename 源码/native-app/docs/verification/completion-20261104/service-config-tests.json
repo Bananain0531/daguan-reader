@@ -1,0 +1,45 @@
+{
+  "createdUtc": "2026-11-03T18:11:34.5096360Z",
+  "checks": [
+    {
+      "command": "node scripts/test-service-readiness.mjs",
+      "exitCode": 0,
+      "name": "readiness",
+      "output": [
+        "PASS configuration success never claims live readiness",
+        "PASS exact production origins and placeholders",
+        "PASS original account origin parity and original DB binding",
+        "PASS secrets are required and never returned",
+        "PASS billing requires matching original validated price",
+        "PASS disabled is explicit and no invented price supplied",
+        "PASS QR public image path only",
+        "PASS update configuration is optional but complete when provided",
+        "PASS reject arrays and prototype-bearing objects",
+        "PASS CLI is read-only, redacts values and requires explicit config",
+        "PASS CLI rejects oversized and prototype-key JSON without echo",
+        "PASS 11 service-readiness synthetic checks; no env, service, administrator bootstrap or database accessed.",
+        "(node:60668) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time",
+        "(Use `node --trace-warnings ...` to show where the warning was created)"
+      ]
+    },
+    {
+      "command": "node scripts/test-billing-deployment-config.mjs",
+      "exitCode": 0,
+      "name": "billing-deployment",
+      "output": [
+        "PASS billing generation defaults disabled with no prices",
+        "PASS reject unknown settings and strip unknown price properties",
+        "PASS enabled billing rejects mismatch and invalid prices",
+        "PASS public key canonical valid point and weak key rejection",
+        "PASS manifest rejects native-incompatible URLs and placeholder secrets",
+        "PASS original check path uses disabled synthetic vars without secrets",
+        "PASS original apply generation carries public billing to foreground/background",
+        "PASS invalid billing refuses generation before existing files change",
+        "PASS 8 deployment configuration synthetic checks; no real environment or database accessed.",
+        "(node:45952) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time",
+        "(Use `node --trace-warnings ...` to show where the warning was created)"
+      ]
+    }
+  ],
+  "scope": "synthetic config and temporary fake generator project only"
+}

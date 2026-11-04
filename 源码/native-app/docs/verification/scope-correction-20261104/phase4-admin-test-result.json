@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "command": "node scripts/test-billing-admin-bootstrap.mjs",
+  "cwd": "reader-source",
+  "syntheticTestGroups": 10,
+  "passwordBounds": [9, 10, 128, 129],
+  "unicodeCounting": "JavaScript String.length (UTF-16 code units); emoji lower and upper boundaries checked",
+  "installedBetterAuthVersion": "1.7.7",
+  "implementationEvidence": "better-auth/dist/utils/password.mjs compares password.length with configured bounds",
+  "originalAuthConfiguration": "lib/auth.ts minPasswordLength 10 maxPasswordLength 128 (unchanged)",
+  "originalUI": "components/account-screen.tsx registration minLength 10/maxLength 128; login maxLength 128",
+  "realDatabaseOpened": false,
+  "realAdministratorCreated": false,
+  "realPasswordUsed": false
+}

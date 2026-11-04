@@ -1,0 +1,11 @@
+{
+  "checkedAtUtc": "2026-11-03T16:59:27.9311704Z",
+  "ANDROID_HOME": null,
+  "ANDROID_SDK_ROOT": null,
+  "NDK_HOME": null,
+  "JAVA_HOME": "C:\\Program Files\\Java\\jdk1.8.0_441",
+  "commonSdkPathsFound": [],
+  "installedByThisTask": false,
+  "apkBuilt": false,
+  "previousDetailedReport": "../../android-toolchain-readonly-20261103.md"
+}

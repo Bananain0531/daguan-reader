@@ -1,0 +1,1 @@
+ALTER TABLE `library_books` ADD `deleted` integer DEFAULT false NOT NULL;

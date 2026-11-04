@@ -1,0 +1,358 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows WebView2/Tauri pull stream to original assist/v2, provider parser and one original billing ledger; synthetic provider, credentials and in-memory SQLite only",
+  "checks": [
+    {
+      "name": "real native paid-stream binary builds against a synthetic service only",
+      "status": "PASS"
+    },
+    {
+      "name": "original account cookie and safe platform connection metadata reach the native AI path",
+      "status": "PASS"
+    },
+    {
+      "name": "original NDJSON preview precedes completion and exact provider usage charges the one original ledger once",
+      "status": "PASS"
+    },
+    {
+      "name": "missingUsage never invents usage, releases unknown funds or creates a usage ledger row",
+      "status": "PASS"
+    },
+    {
+      "name": "providerInterrupted never invents usage, releases unknown funds or creates a usage ledger row",
+      "status": "PASS"
+    },
+    {
+      "name": "consumerCancel crosses real native HTTP and original AbortSignal chain while retaining the unknown hold",
+      "status": "PASS"
+    },
+    {
+      "name": "abortSignal crosses real native HTTP and original AbortSignal chain while retaining the unknown hold",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient original wallet returns native HTTP 402 before any provider call or reservation",
+      "status": "PASS"
+    },
+    {
+      "name": "concurrent native attempts cannot overspend: one provider, one HTTP 402 and one exact settlement",
+      "status": "PASS"
+    },
+    {
+      "name": "unauthenticated original assist requests preserve HTTP 401 without provider calls",
+      "status": "PASS"
+    },
+    {
+      "name": "original assist CSRF rejection preserves HTTP 403 without leaking an unknown server error",
+      "status": "PASS"
+    }
+  ],
+  "snapshot": {
+    "scope": "Original assist/v2, deepSeekJSON, billedProviderFetch and billing SQL; synthetic provider and in-memory SQLite only",
+    "adminUserId": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+    "users": [
+      {
+        "id": "f474908c-047c-487e-8232-77873315c443",
+        "username": "paid_native_fd3abe22ae",
+        "name": "paid_native_fd3abe22ae"
+      },
+      {
+        "id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+        "username": "3116776691",
+        "name": "3116776691"
+      }
+    ],
+    "adminRoles": [
+      {
+        "user_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+        "granted_by": "offline-bootstrap"
+      }
+    ],
+    "wallets": [
+      {
+        "owner_id": "f474908c-047c-487e-8232-77873315c443",
+        "balance": 10680,
+        "reserved": 0
+      },
+      {
+        "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+        "balance": 1199980,
+        "reserved": 42800
+      }
+    ],
+    "ledgerRows": 4,
+    "auditRows": 3,
+    "sessionCount": 1,
+    "trace": [
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-in/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/analysis/provider",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-in/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-out",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 402
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/f474908c-047c-487e-8232-77873315c443/credit",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 402
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-out",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 403
+      }
+    ],
+    "extension": {
+      "scenario": "success",
+      "providerCalls": 6,
+      "providerCancelled": 2,
+      "providerInterrupted": 1,
+      "providerCompleted": 3,
+      "activeProviderStreams": 0,
+      "reservationMicros": 10700,
+      "actualChargeMicros": 20,
+      "reservations": [
+        {
+          "id": "cb209bca-f363-445c-b52f-093bce200423",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        },
+        {
+          "id": "55f5a46e-6dd0-4921-8f54-0349eeafe2ed",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: missing_stream_usage"
+        },
+        {
+          "id": "1c67045f-c86a-4ebd-a61d-399f3e4608c9",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "f30ebe8a-5248-4532-81ec-4b30f641d869",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "f98cd109-44f8-4513-a5ab-322c116fb15d",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "0e0222d9-afbb-43c1-b517-9461416db907",
+          "owner_id": "f474908c-047c-487e-8232-77873315c443",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        }
+      ],
+      "usageRows": [
+        {
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "cb209bca-f363-445c-b52f-093bce200423"
+        },
+        {
+          "owner_id": "f474908c-047c-487e-8232-77873315c443",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "0e0222d9-afbb-43c1-b517-9461416db907"
+        }
+      ]
+    },
+    "ai": {
+      "scenario": "success",
+      "providerCalls": 6,
+      "providerCancelled": 2,
+      "providerInterrupted": 1,
+      "providerCompleted": 3,
+      "activeProviderStreams": 0,
+      "reservationMicros": 10700,
+      "actualChargeMicros": 20,
+      "reservations": [
+        {
+          "id": "cb209bca-f363-445c-b52f-093bce200423",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        },
+        {
+          "id": "55f5a46e-6dd0-4921-8f54-0349eeafe2ed",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: missing_stream_usage"
+        },
+        {
+          "id": "1c67045f-c86a-4ebd-a61d-399f3e4608c9",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "f30ebe8a-5248-4532-81ec-4b30f641d869",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "f98cd109-44f8-4513-a5ab-322c116fb15d",
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "0e0222d9-afbb-43c1-b517-9461416db907",
+          "owner_id": "f474908c-047c-487e-8232-77873315c443",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        }
+      ],
+      "usageRows": [
+        {
+          "owner_id": "fe10eb96-983a-40fb-a3ec-74496f90bd6b",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "cb209bca-f363-445c-b52f-093bce200423"
+        },
+        {
+          "owner_id": "f474908c-047c-487e-8232-77873315c443",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "0e0222d9-afbb-43c1-b517-9461416db907"
+        }
+      ]
+    }
+  },
+  "realUserDatabase": false,
+  "realPayment": false,
+  "realProvider": false,
+  "deliveryBinary": false
+}

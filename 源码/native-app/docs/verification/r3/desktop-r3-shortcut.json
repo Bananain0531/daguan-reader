@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "desktopShortcut": "C:\\Users\\aige\\Desktop\\Transight App预览版.lnk",
+  "target": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3\\TransightPreview.exe",
+  "workingDirectory": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3",
+  "action": "updated-owned-r2-to-r3",
+  "priorTarget": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r2\\TransightPreview.exe",
+  "priorShortcutBackup": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\Transight-preview-r2-shortcut-backup.lnk",
+  "userProfileLaunched": false
+}

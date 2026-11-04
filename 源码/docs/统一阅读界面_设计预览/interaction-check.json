@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "beforeScroll": 100,
+  "afterScroll": 100,
+  "scrollPreserved": true,
+  "backdropInert": true,
+  "focusTrapped": true,
+  "escPreservesPanel": true,
+  "focusRestored": true,
+  "fontPreserved": true,
+  "englishTabs": "单词\n短语与句子\n内容梳理",
+  "englishNoHighlight": true,
+  "globalMenu": "AI 接口\n导入文献\n账号与退出",
+  "readerMenu": "目录\n识别本页文字\n框选识别\n框选图表\n缩放与适宽\n笔记",
+  "mobileReaderOverflow": false,
+  "mobileMenuOverflow": false
+}

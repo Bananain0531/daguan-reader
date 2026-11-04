@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync} from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {signRelease,verifyRelease,validateRelease,signReleaseFiles} from './sign-release-manifest.mjs';
+const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+const pem=privateKey.export({format:'pem',type:'pkcs8'}),now=1800000000;
+const manifest={schemaVersion:1,appId:'com.transight.reader.app',version:'0.2.0',channel:'stable',notes:'Synthetic only',minDataVersion:1,maxDataVersion:1,publishedAt:now-60,expiresAt:now+3600,platforms:{'windows-x86_64':{releasePageUrl:'https://synthetic.invalid/releases',downloadUrl:'https://synthetic.invalid/pkg/SYNTHETIC.exe',installerType:'exe',fileName:'SYNTHETIC.exe',sha256:'a'.repeat(64),sizeBytes:42}}};
+const checks=[],clone=()=>structuredClone(manifest);
+const check=(name,run)=>{run();checks.push({name,status:'PASS'});console.log('PASS '+name);};
+check('signed exact bytes verify',()=>assert.equal(verifyRelease(signRelease(manifest,pem,{now}),publicKey,{now}).version,'0.2.0'));
+check('tamper rejected',()=>{const e=signRelease(manifest,pem,{now}),v=clone();v.notes='altered';e.payload=Buffer.from(JSON.stringify(v)).toString('base64');assert.throws(()=>verifyRelease(e,publicKey,{now}),/Signature/);});
+check('expired signed manifest rejected',()=>assert.throws(()=>verifyRelease(signRelease(manifest,pem,{now}),publicKey,{now:now+4000}),/Expired/));
+check('rollback rejected',()=>assert.throws(()=>validateRelease(manifest,{now,highestVersion:'0.3.0'}),/Rollback/));
+check('platform mismatch rejected',()=>{const v=clone();v.platforms['android-aarch64']=v.platforms['windows-x86_64'];assert.throws(()=>validateRelease(v,{now}),/mismatch/);});
+check('origin mismatch rejected',()=>{const v=clone();v.platforms['windows-x86_64'].downloadUrl='https://other.invalid/SYNTHETIC.exe';assert.throws(()=>validateRelease(v,{now}),/mismatch/);});
+check('legacy page only schema supported',()=>{const v=clone();delete v.platforms['windows-x86_64'].downloadUrl;delete v.platforms['windows-x86_64'].installerType;validateRelease(v,{now});});
+check('identity mismatch rejected',()=>{const v=clone();v.appId='other';assert.throws(()=>validateRelease(v,{now}),/identity/);});
+check('invalid semver rejected',()=>{const v=clone();v.version='0.2.0-01';assert.throws(()=>validateRelease(v,{now}),/prerelease/);});
+check('UTF8 notes byte bound enforced',()=>{const v=clone();v.notes='中'.repeat(6667);assert.throws(()=>validateRelease(v,{now}),/notes/);});
+check('filename byte bound enforced',()=>{const v=clone();v.platforms['windows-x86_64'].fileName='a'.repeat(157)+'.exe';assert.throws(()=>validateRelease(v,{now}),/artifact/);});
+check('unknown artifact field rejected',()=>{const v=clone();v.platforms['windows-x86_64'].unknown=true;assert.throws(()=>validateRelease(v,{now}),/Unknown/);});
+check('unknown manifest field rejected',()=>{const v=clone();v.unknown=true;assert.throws(()=>validateRelease(v,{now}),/Unknown/);});
+check('u32 data version enforced',()=>{const v=clone();v.maxDataVersion=4294967296;assert.throws(()=>validateRelease(v,{now}),/data/);});
+check('stable prerelease rejected',()=>{const v=clone();v.version='0.2.0-beta.1';assert.throws(()=>validateRelease(v,{now}),/Stable/);});
+check('URL whitespace rejected',()=>{const v=clone();v.platforms['windows-x86_64'].releasePageUrl+=' ';assert.throws(()=>validateRelease(v,{now}),/URL/);});
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'transight-synthetic-signing-'));
+try {
+ const v=clone(),current=Math.floor(Date.now()/1000);v.publishedAt=current-1;v.expiresAt=current+3600;v.artifactFiles={'windows-x86_64':'SYNTHETIC.exe'};
+ const bytes=Buffer.from('SYNTHETIC ONLY; NOT EXECUTABLE');
+ fs.writeFileSync(path.join(temp,'SYNTHETIC.exe'),bytes);fs.writeFileSync(path.join(temp,'key.pem'),pem,{mode:0o600});fs.writeFileSync(path.join(temp,'input.json'),JSON.stringify(v));
+ check('file signing computes exact streaming hash and size',()=>{const e=signReleaseFiles(path.join(temp,'input.json'),path.join(temp,'key.pem'),path.join(temp,'output.json'));const a=verifyRelease(e,publicKey).platforms['windows-x86_64'];assert.equal(a.sizeBytes,bytes.length);assert.equal(a.sha256,createHash('sha256').update(bytes).digest('hex'));});
+ check('existing output cannot be overwritten',()=>assert.throws(()=>signReleaseFiles(path.join(temp,'input.json'),path.join(temp,'key.pem'),path.join(temp,'output.json')),/EEXIST/));
+ check('artifact filename mismatch rejected',()=>{v.platforms['windows-x86_64'].fileName='other.exe';fs.writeFileSync(path.join(temp,'input.json'),JSON.stringify(v));assert.throws(()=>signReleaseFiles(path.join(temp,'input.json'),path.join(temp,'key.pem'),path.join(temp,'never-created.json')),/filename/);});
+} finally {for(const entry of fs.readdirSync(temp))fs.unlinkSync(path.join(temp,entry));fs.rmdirSync(temp);}
+fs.mkdirSync('test-results/release-signing',{recursive:true});fs.writeFileSync('test-results/release-signing/report.json',JSON.stringify({status:'PASS',scope:'Synthetic ephemeral key in memory only; no installer, production key or upload',checks},null,2));

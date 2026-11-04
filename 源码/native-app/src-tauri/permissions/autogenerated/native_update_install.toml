@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-update-install"
+description = "Enables the native_update_install command without any pre-configured scope."
+commands.allow = ["native_update_install"]
+
+[[permission]]
+identifier = "deny-native-update-install"
+description = "Denies the native_update_install command without any pre-configured scope."
+commands.deny = ["native_update_install"]

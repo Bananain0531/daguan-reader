@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {compareVersions,validateManifest} from '../lib/app-update/manifest.ts';
+assert.equal(compareVersions('1.10.0','1.2.0'),1);
+assert.equal(compareVersions('1.0.0-beta.2','1.0.0-beta.11'),-1);
+assert.equal(compareVersions('1.0.0','1.0.0-beta'),1);
+assert.throws(()=>compareVersions('invalid','1.0.0'));
+const base={version:'0.2.0',channel:'stable',notes:'Release notes',minDataVersion:1,maxDataVersion:1};
+assert.equal(validateManifest(base).available,true);
+assert.equal(validateManifest({...base,channel:'beta'}).available,false);
+assert.equal(validateManifest({...base,minDataVersion:2}).compatible,false);
+console.log('App update manifest tests passed');

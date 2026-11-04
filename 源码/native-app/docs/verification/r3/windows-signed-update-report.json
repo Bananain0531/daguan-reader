@@ -1,0 +1,94 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows Tauri/WebView2 signed release checks; ephemeral in-memory Ed25519 private key, loopback notices and isolated trust state only; no installer or external browser opened",
+  "checks": [
+    {
+      "name": "isolated native update binary builds with an ephemeral test public key only",
+      "status": "PASS"
+    },
+    {
+      "name": "actual runtime version/platform reaches the original App settings update entry without automatic checking",
+      "status": "PASS"
+    },
+    {
+      "name": "real native HTTP and pinned Ed25519 key verify the signed platform release notice without claiming installer verification",
+      "status": "PASS"
+    },
+    {
+      "name": "UI cancellation, missing confirmation and forged tokens cannot open any browser or installer",
+      "status": "PASS"
+    },
+    {
+      "name": "tampered signed payload is rejected in the actual native verifier and invalidates old opening tokens",
+      "status": "PASS"
+    },
+    {
+      "name": "incompatible data and expired notices retain local data and expose no update-opening action",
+      "status": "PASS"
+    },
+    {
+      "name": "persisted verified-version watermark rejects a replayed lower signed release through actual native IPC",
+      "status": "PASS"
+    }
+  ],
+  "snapshot": {
+    "variant": "available",
+    "trace": [
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      },
+      {
+        "method": "GET",
+        "path": "/manifest.json",
+        "cookieReceived": false,
+        "authorizationReceived": false
+      }
+    ],
+    "releasePageVisits": 0
+  },
+  "nativePageOrigin": "http://tauri.localhost",
+  "installerDownloaded": false,
+  "externalBrowserOpened": false,
+  "realSigningKey": false,
+  "productionEndpoint": false,
+  "deliveryBinary": false
+}

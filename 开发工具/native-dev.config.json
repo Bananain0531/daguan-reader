@@ -1,0 +1,13 @@
+{
+  "productName": "Transight Local Dev",
+  "identifier": "com.transight.reader.local.dev",
+  "build": {
+    "devUrl": "http://127.0.0.1:1427",
+    "beforeDevCommand": "npm run dev -- --port 1427"
+  },
+  "app": {
+    "security": {
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://transight-app-api.transight-reader-bf889fbe.workers.dev; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:1427 ws://127.0.0.1:1427; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'"
+    }
+  }
+}

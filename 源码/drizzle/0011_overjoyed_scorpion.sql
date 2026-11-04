@@ -1,0 +1,1 @@
+ALTER TABLE `reading_favorites` ADD `details_json` text DEFAULT '{}' NOT NULL;

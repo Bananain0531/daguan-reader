@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+const {chromium}=await import(process.env.TRANSIGHT_PLAYWRIGHT_MODULE||'file:///C:/Users/aige/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const origin=process.env.TRANSIGHT_TEST_ORIGIN||'http://127.0.0.1:5173',output=path.resolve('tmp/local-reading-ui');fs.mkdirSync(output,{recursive:true});
+const browser=await chromium.launch({channel:'msedge',headless:true}),context=await browser.newContext({viewport:{width:1395,height:884}}),writes=[],models=[],errors=[],timings=[];
+await context.route('**/*',route=>{const request=route.request(),u=new URL(request.url());if(u.origin!==origin&&/^https?:/.test(u.protocol))return route.abort();if(u.pathname==='/api/assist/v2'){models.push(u.pathname);return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'请先登录'})});}if(/\/api\/(library|favorites|reviews|reading-preferences|chinese\/|research\/library)/.test(u.pathname)&&!['GET','HEAD'].includes(request.method())){writes.push(request.method()+' '+u.pathname);return route.abort();}return route.continue();});
+const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+try{
+ await page.goto(origin+'/login',{waitUntil:'domcontentloaded'});
+ await page.evaluate(async()=>{const db=await import('/lib/local-data/database.ts'),library=await import('/lib/local-data/library.ts'),chinese=await import('/lib/local-data/chinese.ts'),{sampleBook}=await import('/lib/sample-book.ts');db.setActiveLocalWorkspace('qa-local-reading-ui');await library.saveLocalBook('qa-local-reading-ui',{...sampleBook,id:'qa-english-book',title:'本地英语测试书'});await chinese.saveLocalChineseBook('qa-local-reading-ui',{...sampleBook,id:'qa-chinese-book',title:'本地中文测试书'});});
+ await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'英语书架',exact:true}).waitFor();await page.locator('[data-book-id="qa-english-book"] .shelf-book-open').waitFor();
+ await page.locator('[data-book-id="qa-english-book"] .shelf-book-open').click();await page.locator('.reader-text').waitFor({timeout:5000}).catch(()=>{});await page.screenshot({path:path.join(output,'english-local.png')});
+ for(const mode of ['中文阅读','科研阅读','英语阅读','科研阅读','中文阅读','英语阅读']){const started=Date.now();await page.getByRole('link',{name:'切换到'+mode,exact:true}).click();await page.getByRole('heading',{name:mode==='中文阅读'?'中文书架':mode==='科研阅读'?/^科研文献库/:'英语书架',exact:mode!=='科研阅读'}).waitFor({timeout:15000});timings.push({mode,ms:Date.now()-started});}
+ await page.getByRole('button',{name:'更多操作'}).click();await page.getByRole('menuitem',{name:'本机资料与备份'}).click();await page.getByRole('heading',{name:'本机资料',exact:true}).waitFor();await page.getByLabel('预处理书籍').waitFor();assert.ok(await page.getByLabel('预处理书籍').locator('option').count()>=2);await page.waitForTimeout(650);await page.screenshot({path:path.join(output,'local-data-manager.png')});await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'导入书籍',exact:true}).click();await page.getByRole('heading',{name:'选择导入方式'}).waitFor();await page.waitForTimeout(650);await page.screenshot({path:path.join(output,'optional-preprocessing.png')});await page.keyboard.press('Escape');
+ assert.deepEqual(writes,[],'Reading actions must not write cloud content');assert.deepEqual(models,[],'Browsing must not launch paid preprocessing');assert.deepEqual(errors,[]);
+ fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,writes,models,errors,timings},null,2));console.log('PASS local reading UI, optional preprocessing, six mode switches: '+JSON.stringify(timings));
+}catch(error){await page.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}

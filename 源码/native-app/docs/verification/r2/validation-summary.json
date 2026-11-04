@@ -1,0 +1,15 @@
+{
+  "rustTcpTests": 23,
+  "uiAndStreamTests": 26,
+  "originalAiFixtureChecks": 7,
+  "actualWindowsAiE2E": 11,
+  "adminBootstrapGroups": 10,
+  "candidateRuntimeChecks": 5,
+  "originalAccounts": "PASS",
+  "originalBillingFiveScripts": "PASS",
+  "originalFullTypecheck": "PASS",
+  "androidSdkInstalled": false,
+  "androidApkBuilt": false,
+  "realUserDatabaseModified": false,
+  "realProviderCalled": false
+}

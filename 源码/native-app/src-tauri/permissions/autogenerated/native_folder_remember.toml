@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-folder-remember"
+description = "Enables the native_folder_remember command without any pre-configured scope."
+commands.allow = ["native_folder_remember"]
+
+[[permission]]
+identifier = "deny-native-folder-remember"
+description = "Denies the native_folder_remember command without any pre-configured scope."
+commands.deny = ["native_folder_remember"]

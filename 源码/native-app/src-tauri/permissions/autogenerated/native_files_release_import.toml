@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-files-release-import"
+description = "Enables the native_files_release_import command without any pre-configured scope."
+commands.allow = ["native_files_release_import"]
+
+[[permission]]
+identifier = "deny-native-files-release-import"
+description = "Denies the native_files_release_import command without any pre-configured scope."
+commands.deny = ["native_files_release_import"]

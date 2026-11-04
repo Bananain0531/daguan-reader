@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+const {chromium}=await import(process.env.TRANSIGHT_PLAYWRIGHT_MODULE||'file:///C:/Users/aige/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const origin=process.env.TRANSIGHT_TEST_ORIGIN||'http://127.0.0.1:5173',output=path.resolve('tmp/local-backup-volumes');fs.mkdirSync(output,{recursive:true});
+const browser=await chromium.launch({channel:'msedge',headless:true}),context=await browser.newContext(),page=await context.newPage();
+try{
+ await page.goto(origin+'/login',{waitUntil:'domcontentloaded'});
+ const result=await page.evaluate(async()=>{
+  const db=await import('/lib/local-data/database.ts'),backup=await import('/lib/local-data/backup.ts'),files=await import('/lib/local-data/file-store.ts'),translations=await import('/lib/research-translation-cache.ts'),visual=await import('/lib/research-document-cache.ts');
+  const owner='qa-volumes-'+crypto.randomUUID(),target=owner+'-target',partial=owner+'-partial',paperId='pdf-'+'a'.repeat(64),cacheKey='research-translation-v1:'+'b'.repeat(64),translation={id:'p1-b0-'+'c'.repeat(16),page:1,index:0,sourceHash:'d'.repeat(64),translation:'已付费生成的完整译文'};
+  const data=new Uint8Array(200000);for(let i=0;i<data.length;i++)data[i]=(i*17)%251;const blob=new Blob([data],{type:'application/pdf'});
+  await files.writeLocalFile(owner,'research:file:large',blob);await db.localSet(owner,'notes:nested',{text:'nested',attachment:blob});await db.localSet(owner,'preprocess:batch:paid',{scenes:[{summary:'paid index'}]});await db.localSet(owner,'ai:profile:secret',{apiKey:'DO-NOT-EXPORT'});
+  await translations.saveResearchTranslationCache(owner,paperId,cacheKey,[translation]);await translations.saveResearchTranslationIdentity(owner,paperId,{model:'qa',providerRevision:'qa-version',cacheKey});await translations.saveResearchTranslationEmptyPages(owner,paperId,[2]);await visual.saveResearchDocumentCache(owner,paperId,'qa-visual',[{page:1,summary:'已付费图文解读',hasVisuals:true}]);await visual.saveResearchDocumentCache(owner+'-OTHER',paperId,'qa-visual',[{page:1,summary:'PRIVATE OTHER OWNER',hasVisuals:true}]);
+  const parts=[];for await(const part of backup.exportLocalBackupParts(owner,{partBytes:32768,chunkBytes:8192}))parts.push(part);
+  if(parts.length<3||parts.some(part=>part.total!==parts.length))throw new Error('Forced volumes not generated');
+  const uploads=parts.map(part=>new File([part.blob],part.filename));let rejected=false;try{await backup.importLocalBackupParts(partial,uploads.slice(1));}catch(error){rejected=/分卷不齐/.test(error.message);}if(!rejected)throw new Error('Missing volume was accepted');if((await db.localScanPage(partial,'',undefined,1)).length)throw new Error('Incomplete set published data');
+  const restored=await backup.importLocalBackupParts(target,uploads.reverse()),pdf=await files.readLocalFile(target,'research:file:large'),nested=await db.localGet(target,'notes:nested');if(!pdf||pdf.size!==data.length||nested.attachment.size!==data.length)throw new Error('Large or nested file not restored');const actual=new Uint8Array(await pdf.arrayBuffer());if(actual.some((value,index)=>value!==data[index]))throw new Error('File bytes corrupted');
+  const cached=await translations.loadResearchTranslationCache(target,paperId,cacheKey),identity=await translations.loadResearchTranslationIdentity(target,paperId),empty=await translations.loadResearchTranslationEmptyPages(target,paperId),figures=await visual.loadResearchDocumentCache(target,paperId,'qa-visual');if(cached[0]?.translation!==translation.translation||identity?.cacheKey!==cacheKey||empty[0]!==2||figures[0]?.summary!=='已付费图文解读')throw new Error('Paid legacy caches missing or owner mapping wrong');if(JSON.stringify(figures).includes('PRIVATE OTHER OWNER'))throw new Error('Cross-owner cache leak');if(await db.localGet(target,'ai:profile:secret')!==undefined)throw new Error('Secret exported');
+  const legacyOwner=owner+'-legacy',legacyTarget=owner+'-legacy-restored';await db.localSet(legacyOwner,'notes:legacy',{text:'v1 remains compatible'});const legacyArchive=await backup.exportLegacyLocalBackup(legacyOwner);await backup.importLocalBackup(legacyTarget,new File([legacyArchive],'legacy.zip'));if((await db.localGet(legacyTarget,'notes:legacy'))?.text!=='v1 remains compatible')throw new Error('Legacy v1 backup compatibility lost');
+  return {parts:parts.length,maxVolumeBytes:Math.max(...parts.map(part=>part.blob.size)),restored:restored.imported,missingSetRejected:rejected,largeFile:true,nestedBlob:true,paidTranslation:true,paidVisual:true,ownerIsolation:true,legacyV1:true};
+ });
+ assert.ok(result.parts>=3);fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,result},null,2));console.log('PASS chunked backup volumes and paid cache restore: '+JSON.stringify(result));
+}finally{await browser.close();}

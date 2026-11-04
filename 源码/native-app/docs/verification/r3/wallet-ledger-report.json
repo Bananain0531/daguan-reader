@@ -1,0 +1,417 @@
+{
+  "status": "PASS",
+  "scope": "Reused React WalletScreen and native-api.ts with synthetic IPC transport to genuine original Better Auth, billingRoute, SQL triggers and in-memory SQLite; not actual Tauri IPC",
+  "checks": [
+    {
+      "name": "component login preserves original Better Auth identity and process-only Cookie transport",
+      "status": "PASS"
+    },
+    {
+      "name": "same-tick double submit sends one request and creates one genuine credit ledger entry",
+      "status": "PASS"
+    },
+    {
+      "name": "lost credit response retries with identical idempotency key and original SQL never credits twice",
+      "status": "PASS"
+    },
+    {
+      "name": "acknowledged mutation followed by refresh failure is explicitly confirmed without a second credit",
+      "status": "PASS"
+    },
+    {
+      "name": "wallet discloses genuine service price versions and exact rates without implying billing is enabled",
+      "status": "PASS"
+    },
+    {
+      "name": "pending recharge double submit and lost-response replay create one pending record with no balance credit",
+      "status": "PASS"
+    },
+    {
+      "name": "original SQL rejects mismatched approval amount and payment reference without ledger or balance changes",
+      "status": "PASS"
+    },
+    {
+      "name": "double review plus lost acknowledgement reloads genuine confirmed state and credits exactly once",
+      "status": "PASS"
+    },
+    {
+      "name": "review acknowledgement and refresh loss retain the same key; real terminal-state replay never credits twice",
+      "status": "PASS"
+    },
+    {
+      "name": "late A response after fast B inspection cannot display A balance under B identity; prior request cancelled",
+      "status": "PASS"
+    },
+    {
+      "name": "service micro-CNY balance precision remains visible instead of rounding small AI costs away",
+      "status": "PASS"
+    }
+  ],
+  "snapshot": {
+    "scope": "Original account/billing code; synthetic in-memory SQLite only; no AI or payment calls",
+    "adminUserId": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+    "users": [
+      {
+        "id": "0e1e0363-8c06-4ebc-ac78-021d022cc9e4",
+        "username": "wallet_race_cc59c72be5",
+        "name": "wallet_race_cc59c72be5"
+      },
+      {
+        "id": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+        "username": "3116776691",
+        "name": "3116776691"
+      }
+    ],
+    "adminRoles": [
+      {
+        "user_id": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+        "granted_by": "offline-bootstrap"
+      }
+    ],
+    "wallets": [
+      {
+        "owner_id": "0e1e0363-8c06-4ebc-ac78-021d022cc9e4",
+        "balance": 300020,
+        "reserved": 0
+      },
+      {
+        "owner_id": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+        "balance": 1350000,
+        "reserved": 0
+      }
+    ],
+    "ledgerRows": 7,
+    "auditRows": 8,
+    "sessionCount": 2,
+    "trace": [
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-in/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/9d9159d5-7e76-4faa-b901-6ad007246f5d/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/9d9159d5-7e76-4faa-b901-6ad007246f5d/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/9d9159d5-7e76-4faa-b901-6ad007246f5d/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/9d9159d5-7e76-4faa-b901-6ad007246f5d/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/wallet/recharges",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/wallet/recharges",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/recharges/9674410b-2a6b-4c8f-8a22-36fd3387c4f9/approve",
+        "status": 409
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/recharges/9674410b-2a6b-4c8f-8a22-36fd3387c4f9/approve",
+        "status": 409
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/recharges/9674410b-2a6b-4c8f-8a22-36fd3387c4f9/approve",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/wallet/recharges",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/recharges/9a4c82c7-5746-45b3-8b75-5cbea05e1c8b/approve",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/recharges/9a4c82c7-5746-45b3-8b75-5cbea05e1c8b/approve",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/0e1e0363-8c06-4ebc-ac78-021d022cc9e4/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/reconciliations",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts/9d9159d5-7e76-4faa-b901-6ad007246f5d/usage",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts/0e1e0363-8c06-4ebc-ac78-021d022cc9e4/usage",
+        "status": 200
+      }
+    ],
+    "extension": {
+      "topups": [
+        {
+          "id": "9674410b-2a6b-4c8f-8a22-36fd3387c4f9",
+          "owner_id": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+          "amount": 40000,
+          "status": "confirmed",
+          "payment_reference": "SYNTHETIC-RECHARGE-015620ae-a39f-4d0e-bed6-0c041a04ab5c"
+        },
+        {
+          "id": "9a4c82c7-5746-45b3-8b75-5cbea05e1c8b",
+          "owner_id": "9d9159d5-7e76-4faa-b901-6ad007246f5d",
+          "amount": 50000,
+          "status": "confirmed",
+          "payment_reference": "SYNTHETIC-REVIEW-RETRY-1bf541ea-100e-41f1-b7e4-f921bfcc92fd"
+        }
+      ],
+      "operations": 7
+    }
+  },
+  "rendererApiNetworkAttempts": 0,
+  "realPayment": false,
+  "realUserDatabase": false,
+  "transport": "synthetic IPC only; real original HTTP service and SQL ledger"
+}

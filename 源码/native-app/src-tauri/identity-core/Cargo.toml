@@ -1,0 +1,15 @@
+[package]
+name = "transight-native-identity"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+
+[dependencies]
+argon2 = "=0.5.3"
+rand_core = { version = "0.6.4", features = ["getrandom"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+zeroize = "1.8"
+
+[dev-dependencies]
+tempfile = "3"

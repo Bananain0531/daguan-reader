@@ -1,0 +1,72 @@
+{
+  "status": "PASS",
+  "scope": "Browser UI with original account/wallet components and synthetic account-service IPC; not native/remote/payment integration",
+  "checks": [
+    {
+      "name": "startup opens guest reading choices without creating another administrator",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured account screen reuses original UI but disables real credentials",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured or unsupported APIs never leave the renderer",
+      "status": "PASS"
+    },
+    {
+      "name": "three original reading modes remain SPA routes while offline",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured native bridge makes no account request or device identity call",
+      "status": "PASS"
+    },
+    {
+      "name": "native offline preparation never registers the old website service worker",
+      "status": "PASS"
+    },
+    {
+      "name": "original sign-in rejects errors, clears the password and prevents duplicate posts",
+      "status": "PASS"
+    },
+    {
+      "name": "existing service account identity is reused without username-based admin access",
+      "status": "PASS"
+    },
+    {
+      "name": "original admin screen displays backend 403 without a local permission grant",
+      "status": "PASS"
+    },
+    {
+      "name": "original wallet uses service balance and does not substitute the local QR asset",
+      "status": "PASS"
+    },
+    {
+      "name": "server-authorized admin and wallet share the same synthetic balance",
+      "status": "PASS"
+    },
+    {
+      "name": "AbortSignal cancels the pending native request and suppresses its response",
+      "status": "PASS"
+    },
+    {
+      "name": "original account menu logout uses the same service session",
+      "status": "PASS"
+    },
+    {
+      "name": "logout cancels an inflight sign-in and blocks new authentication until it finishes",
+      "status": "PASS"
+    },
+    {
+      "name": "logout pre-cancels a sign-in queued on body decoding before any native request",
+      "status": "PASS"
+    },
+    {
+      "name": "guest home and reused login fit a 360px mobile viewport",
+      "status": "PASS"
+    }
+  ],
+  "apiNetworkAttempts": 0,
+  "errors": []
+}

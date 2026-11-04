@@ -1,0 +1,22 @@
+# Billing administration
+
+Validate migrations 0023, 0024 and 0025 in order against a backed-up local copy before enabling billing. BILLING_ENABLED enables charging only for the exact string true. Configure BILLING_PRICES_JSON using the billing core price schema. Configure BILLING_RECHARGE_QR_URL and BILLING_RECHARGE_INSTRUCTIONS only after the operator verifies the payment destination.
+
+All wallet access uses Better Auth sessions; administration additionally checks billing_admin_roles on every request. Username 3116776691 is reserved at registration and profile updates, and never grants a role by name. No public bootstrap route exists. Use `node scripts/bootstrap-billing-admin.mjs --local-db <absolute existing local sqlite file>` in an interactive local terminal. It prompts for a new 12-128 character password twice without echo, hashes with Better Auth, creates a new unique user and writes role plus audit in one transaction. An existing username causes rollback, never a role grant. It does not connect to remote D1; production provisioning requires an operator-controlled secure process. Never pass passwords on the command line or commit them.
+
+POST approval requires amountMicros and paymentReference matching the pending topup exactly, plus reason and idempotencyKey. Administrator must verify receipt independently. A client payment assertion creates only pending state. A SQL trigger atomically writes ledger, balance, recharge transition and immutable audit. Rejection cannot later be approved. All amounts are CNY integer micros (1 CNY = 1,000,000 micros).
+
+API reads are bounded to latest 50 wallet events and 500 administration entries. Pagination remains future work. Offline bootstrap is implemented for explicit local SQLite files. No live database or external payment service was used during implementation.
+
+
+Price configuration is a JSON array. Each exact model appears once with fields: version, model, maxInputTokens, maxOutputTokens, hit, miss, output, conversionNumerator, conversionDenominator. Rates hit/miss/output are integer nano-CNY per token; an official X CNY per million tokens becomes X*1000. Wallet units are micro-CNY; conversion 1/1000 is cost parity with upward rounding. No production price is supplied. Missing/invalid price or token ceiling fails closed before a billed provider request. Review current actual provider prices, rounding and the worst-case reservation before setting BILLING_ENABLED=true. Use npm run test:billing for offline Node SQLite and mock-provider regression.
+
+## Manual unknown-usage reconciliation
+
+At `/admin`, the unknown-usage queue lists ended requests with pending status and a `usage_unknown:` reason. Running requests are not eligible. Read the account, model, frozen amount, failure reason, usage and original price snapshot before acting.
+
+For a provider-confirmed no-charge request, record the evidence reference and reason, confirm the no-charge statement and release the hold. For a provider-charged request, record verified cache-hit input, cache-miss input and output token counts, response ID and the exact response model. Preview the charge computed by the server from the stored price snapshot, then confirm settlement. No amount is entered by the administrator. Never use estimates or local token counts as actual usage. If evidence is unavailable or fails validation, keep the hold pending.
+
+Every operation checks session and administrator role, origin and payload validation, unknown-pending state and token / frozen-amount bounds. Migration 0025 adds immutable reconciliation operations and audit records, applying reservation state, balance/hold and ledger effects through existing settlement/release triggers atomically. Stable idempotency keys protect retry of the same operation; changed payloads conflict. Late provider settlement and concurrent administrator actions cannot both settle or release one hold. Preview does not mutate state or bypass final validation. There is still no automatic supplier invoice reconciliation.
+
+Reconciliation API: `GET /api/admin/reconciliations`; `POST /api/admin/reconciliations/:id/preview`, `/settle` or `/release`. The UI requires verified evidence and explicit confirmation; direct API calls are still subject to server checks. Run `npm run test:billing` for isolated SQLite regressions and `npm run test:billing-reconciliation-ui` for mocked-browser workflow checks.

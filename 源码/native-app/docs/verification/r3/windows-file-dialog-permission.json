@@ -1,0 +1,74 @@
+{
+  "status": "PENDING_APP_PERMISSION",
+  "scope": "Final Windows candidate actual WebView2/Tauri IPC; intended real Windows save/open dialogs; isolated synthetic runtime/profile only. No successful system selection is claimed.",
+  "executable": {
+    "path": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\artifacts\\windows-preview-r3\\TransightPreview.exe",
+    "bytes": 94340789,
+    "sha256": "850eb2a46c879d612b8d92a22f66f0c3e2d167ea3654fcd58464f43f32267a33"
+  },
+  "root": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\test-results\\native-file-dialog-e2e\\run-WZDDBj",
+  "configuration": {
+    "account": {
+      "configured": false,
+      "origin": null,
+      "sessionPersistence": "process"
+    },
+    "update": {
+      "configured": false,
+      "currentVersion": "0.1.0",
+      "platform": "windows-x86_64",
+      "channel": "stable",
+      "dataVersion": 1,
+      "installationSupported": false,
+      "message": "更新发布源和验签公钥尚未配置。"
+    },
+    "exeSha256": "850eb2a46c879d612b8d92a22f66f0c3e2d167ea3654fcd58464f43f32267a33"
+  },
+  "checks": [
+    {
+      "name": "actual final candidate starts with isolated runtime/profile and native IPC",
+      "status": "PASS"
+    },
+    {
+      "name": "account configured=false and origin=null",
+      "status": "PASS"
+    },
+    {
+      "name": "native update configured=false and installationSupported=false",
+      "status": "PASS"
+    },
+    {
+      "name": "native_files_save_begin dispatched to actual candidate",
+      "status": "PASS"
+    }
+  ],
+  "pending": [
+    "System Save dialog path selection",
+    "Actual selected-target native export and byte/SHA256 verification",
+    "System Open dialog selection and native import roundtrip",
+    "Owned App close through computer-use"
+  ],
+  "gate": {
+    "tool": "mcp__cua_repl",
+    "windowId": 58790216,
+    "getAppResult": "Accessibility state unavailable for window 58790216.",
+    "screenshotObservation": "Returned regions showed the ChatGPT App-access approval card: Allow Codex to use transightpreview? / Allow once; no test save/open dialog was available to authorized computer-use.",
+    "requestedApp": "transightpreview.exe",
+    "state": "pending App access authorization; not a product I/O error",
+    "uiInputPerformed": false,
+    "permissionCardInteractedWith": false
+  },
+  "cleanup": {
+    "ownedChildPid": 59264,
+    "method": "Explicitly authorized non-UI termination after verifying PID and executable path",
+    "ownedChildExited": true,
+    "notAnOsCloseAcceptance": true,
+    "syntheticOutputExists": false,
+    "userFilesSelected": false,
+    "userFilesModified": false
+  },
+  "expectedSyntheticArchive": {
+    "bytes": 1049610,
+    "sha256": "2cc0bf286a186726f409240f0ca2ec3392064da33053f70291a97956d0704a7e"
+  }
+}

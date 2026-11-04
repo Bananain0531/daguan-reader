@@ -1,0 +1,56 @@
+{
+  "bank": {
+    "meaning": "n. 河岸；银行\nv. 把钱存入银行；使飞机倾斜",
+    "phonetic": "/bæŋk/"
+  },
+  "light": {
+    "meaning": "n. 光；灯\nadj. 轻的；浅色的\nv. 点燃",
+    "phonetic": "/laɪt/"
+  },
+  "letter": {
+    "meaning": "n. 信；字母",
+    "phonetic": "/ˈletə(r)/"
+  },
+  "envelope": {
+    "meaning": "n. 信封",
+    "phonetic": "/ˈenvələʊp/"
+  },
+  "hesitate": {
+    "meaning": "v. 犹豫；迟疑",
+    "phonetic": "/ˈhezɪteɪt/"
+  },
+  "promise": {
+    "meaning": "n. 承诺；诺言\nv. 承诺；答应",
+    "phonetic": "/ˈprɒmɪs/"
+  },
+  "promised": {
+    "meaning": "v. 承诺；答应（promise 的过去式 / 过去分词）"
+  },
+  "struck": {
+    "meaning": "v. 敲响；击打（strike 的过去式 / 过去分词）"
+  },
+  "branch": {
+    "meaning": "n. 树枝；分支；分店",
+    "phonetic": "/brɑːntʃ/"
+  },
+  "downstream": {
+    "meaning": "adv. 向下游；顺流而下",
+    "phonetic": "/ˌdaʊnˈstriːm/"
+  },
+  "brass": {
+    "meaning": "n. 黄铜\nadj. 黄铜制的",
+    "phonetic": "/brɑːs/"
+  },
+  "recognise": {
+    "meaning": "v. 认出；认可",
+    "phonetic": "/ˈrekəɡnaɪz/"
+  },
+  "mystery": {
+    "meaning": "n. 谜；神秘的事物",
+    "phonetic": "/ˈmɪstri/"
+  },
+  "river": {
+    "meaning": "n. 河；河流",
+    "phonetic": "/ˈrɪvə(r)/"
+  }
+}

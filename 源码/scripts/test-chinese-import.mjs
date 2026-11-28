@@ -26,7 +26,7 @@ globalThis.DOMParser = class extends TestDOMParser {
 globalThis.__epubFactory = require('epubjs').default;
 const output = path.resolve('.sites-runtime/chinese-import-tests');
 fs.mkdirSync(output, {recursive: true});
-for (const name of ['chinese-import', 'text-document-import', 'book-import', 'book-content', 'book-images', 'epub-book-import', 'pdf-book-import', 'kindle-book-import']) {
+for (const name of ['chinese-import', 'text-document-import', 'book-import', 'book-content', 'book-images', 'epub-book-import', 'pdf-text-content', 'pdf-book-import', 'kindle-book-import']) {
   const source = fs.readFileSync(`lib/${name}.ts`, 'utf8');
   let code = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText
     .replace(/from '(\.\/[^']+)'/g, (_, id) => `from '${id.endsWith('.js') ? pathToFileURL(path.resolve('lib', id)).href : id + '.mjs'}'`);
@@ -36,14 +36,7 @@ for (const name of ['chinese-import', 'text-document-import', 'book-import', 'bo
 }
 const {importChineseBookFile, previewChineseText, prepareChineseBook} = await import(pathToFileURL(path.join(output, 'chinese-import.mjs')));
 const {annotateBook, bookLayout} = await import(pathToFileURL(path.join(output, 'book-content.mjs')));
-// Exercise the real production validation function without booting persistence
-// bindings. Extract its AST node, not a copied/approximate validator.
-const storeSource = ts.createSourceFile('library-store.ts', fs.readFileSync('lib/library-store.ts', 'utf8'), ts.ScriptTarget.Latest, true);
-const validationNodes = storeSource.statements.filter(node => (ts.isFunctionDeclaration(node) && node.name?.text === 'validateBook') || (ts.isClassDeclaration(node) && node.name?.text === 'LibraryError'));
-assert.equal(validationNodes.length, 2);
-const validationSource = `import {validateBookImages} from '${pathToFileURL(path.join(output, 'book-images.mjs')).href}';\nimport {annotateBook} from '${pathToFileURL(path.join(output, 'book-content.mjs')).href}';\n${validationNodes.map(node => node.getText(storeSource)).join('\n')}`;
-const validationCode = ts.transpileModule(validationSource, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText;
-const {validateBook} = await import('data:text/javascript;base64,' + Buffer.from(validationCode).toString('base64'));
+// The local Chinese reader prepares source paragraphs on import and annotates them on reopening.
 const file = (value, name = '中文示例.txt') => new File([value], name, {lastModified: 20});
 const source = '第一卷 春天\n\n初春的溪水流过石桥。\n\n第一章 山路\n\n旅人沿着山路前行，远处传来鸟鸣。\n\n第二章 归来\n\n他看见熟悉的灯火，又想起临行前的约定。';
 for (const [name, bytes, encoding] of [
@@ -104,14 +97,14 @@ for (const text of ['山间落着细雨，旅人踏上石桥。', '短篇正文�
     {id: 'author', title: '署名', paragraphs: ['样本作者']},
     {id: 'body', title: '晨读', paragraphs: [text], kind: 'content'},
   ]};
-  const validated = validateBook(original), reopened = annotateBook(JSON.parse(JSON.stringify(validated)));
+  const validated = prepareChineseBook(original), reopened = annotateBook(JSON.parse(JSON.stringify(validated)));
   assert.deepEqual(bookLayout(reopened).kinds, ['information', 'information', 'information', 'content']);
   assert.deepEqual(reopened.chapters.map(chapter => chapter.paragraphs), original.chapters.map(chapter => chapter.paragraphs));
   assert.equal(bookLayout(reopened).sections[0].index, 3);
 }
-const englishLeaf = validateBook({title: 'English sample', author: 'Example writer', format: 'EPUB', chapters: [{title: 'An unlabelled leaf', paragraphs: ['An ordinary short preliminary leaf']}, {title: 'Chapter One', paragraphs: ['The actual story begins.']}]});
+const englishLeaf = annotateBook({title: 'English sample', author: 'Example writer', format: 'EPUB', chapters: [{title: 'An unlabelled leaf', paragraphs: ['An ordinary short preliminary leaf']}, {title: 'Chapter One', paragraphs: ['The actual story begins.']}]});
 assert.deepEqual(bookLayout(englishLeaf).kinds, ['information', 'content'], 'Keep existing English front matter classification.');
-console.log('PASS: production validateBook + serialized reopen preserves short Chinese prose, source indices and real information pages.');
+console.log('PASS: production preparation + serialized reopen preserves short Chinese prose, source indices and real information pages.');
 for (const ext of ['mobi', 'azw3']) {
   // These formats share the Palm/MOBI parsing path; real KF8 has its own
   // existing Kindle regression suite, retained separately.

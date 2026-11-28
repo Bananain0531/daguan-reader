@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {build,mergeConfig} from 'vite';
 
 const appRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const reader=process.env.TRANSIGHT_READER_SOURCE_ROOT || path.resolve(appRoot,'../reader-source');
+const reader=process.env.TRANSIGHT_READER_SOURCE_ROOT || path.resolve(appRoot,'..');
 const folder=path.join(appRoot,'test-results/native-local-data-fixture');
 const source=(name)=>JSON.stringify(path.join(reader,name).replaceAll('\\','/'));
 

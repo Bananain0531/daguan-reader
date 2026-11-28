@@ -1,3 +1,4 @@
+import {readPdfTextContent} from './pdf-text-content';
 import type {PDFDocumentProxy,TextContent,TextItem} from 'pdfjs-dist/types/src/display/api';
 import type {PageViewport} from 'pdfjs-dist/types/src/display/display_utils';
 import {RESEARCH_FULL_PAGE_REGION,RESEARCH_OCR_ENGINE,RESEARCH_OCR_MAX_PIXELS,researchOcrRegionKey,researchOcrResultFromData,type ResearchImageRegion,type ResearchOcrResult} from './research-ocr';
@@ -7,7 +8,7 @@ type OcrWorker=import('tesseract.js').Worker;
 export type ResearchTranslationOcrPage={page:number;status:'native'|'cached'|'recognized'|'no-text';result?:ResearchOcrResult;addedWords:number};
 export type ResearchTranslationOcrProgress=(progress:number,stage:string)=>void;
 type Options={pdf:PDFDocumentProxy;module:Pick<PdfModule,'OPS'>;getCachedResults:()=>readonly ResearchOcrResult[]};
-type PageOptions={signal:AbortSignal;onProgress?:ResearchTranslationOcrProgress};
+type PageOptions={signal:AbortSignal;onProgress?:ResearchTranslationOcrProgress;recheck?:boolean};
 type OperatorList={fnArray:number[]};
 const imageOperators=['paintImageMaskXObject','paintImageMaskXObjectGroup','paintImageXObject','paintInlineImageXObject','paintInlineImageXObjectGroup','paintImageXObjectRepeat','paintImageMaskXObjectRepeat'] as const;
 const aborted=()=>new DOMException('识别已取消','AbortError');
@@ -95,35 +96,34 @@ export function createResearchTranslationOcrSession(options:Options){
   async function prepare(number:number,settings:PageOptions):Promise<ResearchTranslationOcrPage>{
     check(settings.signal,disposed);
     if(!Number.isInteger(number)||number<1||number>options.pdf.numPages)throw new Error('图片识别页码无效。');
-    const known=completed.get(number);if(known)return {...known,status:known.status==='native'?'native':'cached'};
-    const fullKey=researchOcrRegionKey(RESEARCH_FULL_PAGE_REGION),cached=options.getCachedResults().find(result=>result.page===number&&result.engine===RESEARCH_OCR_ENGINE&&researchOcrRegionKey(result.region)===fullKey);
+    const known=completed.get(number);if(known&&!settings.recheck)return {...known,status:known.status==='native'?'native':'cached'};
+    const fullKey=researchOcrRegionKey(RESEARCH_FULL_PAGE_REGION),cached=options.getCachedResults().find(result=>result.page===number&&result.engine===RESEARCH_OCR_ENGINE&&researchOcrRegionKey(result.region)===fullKey)??known?.result;
     const controller=new AbortController(),cancel=()=>controller.abort();settings.signal.addEventListener('abort',cancel,{once:true});active.add(controller);
     const signal=controller.signal;progress=settings.onProgress;
     let canvas:HTMLCanvasElement|undefined;
     try{
-      check(settings.signal,disposed);const sheet=await raceAbort(options.pdf.getPage(number),signal),content=await raceAbort(sheet.getTextContent(),signal);check(signal,disposed);
+      check(settings.signal,disposed);const sheet=await raceAbort(options.pdf.getPage(number),signal),content=await raceAbort(readPdfTextContent(sheet),signal);check(signal,disposed);
       const items=content.items.filter((item):item is TextItem=>'str'in item),nativeCharacters=items.reduce((sum,item)=>sum+item.str.trim().length,0);
-      if(cached&&(cached.words.length>0||nativeCharacters>0)){
-        // Older/manual full-page OCR can also contain the native text. Refilter
-        // its geometry before positioned merging, excluding the cache row itself
-        // from duplicate detection so its own image labels are retained.
-        const viewport=sheet.getViewport({scale:1}),nativeRects=researchTranslationNativeRects(content,viewport);
-        const otherResults=options.getCachedResults().filter(result=>result.page!==number||researchOcrRegionKey(result.region)!==fullKey);
-        const result=filterResearchTranslationOcrResult(cached,nativeRects,otherResults,viewport.width/viewport.height),value:ResearchTranslationOcrPage={page:number,status:'cached',result,addedWords:result.words.length};
+      const base=sheet.getViewport({scale:1}),nativeRects=researchTranslationNativeRects(content,base);
+      const otherResults=options.getCachedResults().filter(result=>result.page===number&&researchOcrRegionKey(result.region)!==fullKey);
+      const retained=cached?filterResearchTranslationOcrResult(cached,nativeRects,otherResults,base.width/base.height):undefined;
+      if(retained&&!settings.recheck&&(retained.words.length>0||nativeCharacters>0)){
+        const value:ResearchTranslationOcrPage={page:number,status:'cached',result:retained,addedWords:retained.words.length};
         completed.set(number,value);return value;
       }
       const operators=await raceAbort(sheet.getOperatorList(),signal),kind=researchTranslationOcrKind(nativeCharacters,operators,options.module.OPS);
-      if(kind==='native'){const value:ResearchTranslationOcrPage={page:number,status:'native',addedWords:0};completed.set(number,value);return value;}
+      if(kind==='native'){const value:ResearchTranslationOcrPage={page:number,status:retained?'cached':'native',result:retained,addedWords:0};completed.set(number,value);return value;}
       settings.onProgress?.(0,'正在读取第 '+number+' 页图片');
-      const base=sheet.getViewport({scale:1}),scale=Math.max(.1,Math.min(3,Math.sqrt(RESEARCH_OCR_MAX_PIXELS/(base.width*base.height)),3000/Math.max(base.width,base.height))),viewport=sheet.getViewport({scale});
+      const scale=Math.max(.1,Math.min(3,Math.sqrt(RESEARCH_OCR_MAX_PIXELS/(base.width*base.height)),3000/Math.max(base.width,base.height))),viewport=sheet.getViewport({scale});
       canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
       const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('浏览器暂时无法读取文献图片，请刷新后重试。');
       const task=sheet.render({canvas,canvasContext:ctx,viewport,background:'#ffffff'}),cancelRender=()=>task.cancel();signal.addEventListener('abort',cancelRender,{once:true});
       try{await raceAbort(task.promise,signal);}finally{signal.removeEventListener('abort',cancelRender);}
       check(signal,disposed);
-      const nativeRects=researchTranslationNativeRects(content,viewport);
-      // The OCR image contains only letters that were not already extracted.
-      ctx.fillStyle='#fff';for(const rect of nativeRects)ctx.fillRect(rect.x*canvas.width-1,rect.y*canvas.height-1,rect.width*canvas.width+2,rect.height*canvas.height+2);
+      // Explicit verification reads the unrecognized pixels again. Preserve
+      // accepted words, coordinates and line numbers for existing translation anchors.
+      const covered=retained?[...nativeRects,...retained.words]:nativeRects;
+      ctx.fillStyle='#fff';for(const rect of covered)ctx.fillRect(rect.x*canvas.width-1,rect.y*canvas.height-1,rect.width*canvas.width+2,rect.height*canvas.height+2);
       const image={page:number,width:canvas.width,height:canvas.height,region:{...RESEARCH_FULL_PAGE_REGION}};
       // Lossless asynchronous PNG avoids blocking the reader to create a large
       // base64 string that Tesseract would immediately decode back into bytes.
@@ -139,12 +139,34 @@ export function createResearchTranslationOcrSession(options:Options){
         // paragraph. Retry layout detection locally only when AUTO found none.
         if(kind==='scan'&&!recognized.words.length){await raceAbort(current.setParameters({tessedit_pageseg_mode:'11' as import('tesseract.js').PSM}),signal);const sparse=await raceAbort(current.recognize(encoded,{}, {text:true,blocks:true}),signal);check(signal,disposed);recognized=researchOcrResultFromData(image,sparse.data);}
       }catch(error){terminate();throw error;}finally{signal.removeEventListener('abort',cancelWorker);}
-      check(signal,disposed);const result=filterResearchTranslationOcrResult(recognized,nativeRects,options.getCachedResults(),viewport.width/viewport.height),value:ResearchTranslationOcrPage={page:number,status:result.words.length?'recognized':'no-text',result,addedWords:result.words.length};
+      check(signal,disposed);
+      const fresh=filterResearchTranslationOcrResult(recognized,covered,otherResults,base.width/base.height);
+      let result=fresh;
+      if(retained?.words.length){
+        const nextLine=retained.words.reduce((last,word)=>Math.max(last,word.line),0)+1;
+        result=fresh.words.length?{...fresh,text:retained.text+'\n'+fresh.text,words:[...retained.words,...fresh.words.map(word=>({...word,line:nextLine+word.line}))]}:retained;
+      }
+      const value:ResearchTranslationOcrPage={page:number,status:fresh.words.length?'recognized':result.words.length?'cached':'no-text',result,addedWords:fresh.words.length};
       // Empty image-only scans remain retryable after an explicit user resume.
       // Mixed pages with native text and text-free illustrations stay cached.
       if(nativeCharacters>0||result.words.length)completed.set(number,value);
       settings.onProgress?.(1,result.words.length?'图片文字已识别':'本页图片未发现可识别文字');return value;
     }finally{settings.signal.removeEventListener('abort',cancel);active.delete(controller);progress=undefined;if(canvas){canvas.width=0;canvas.height=0;}}
   }
-  return {preparePage:(page:number,settings:PageOptions)=>{const pending=queue.catch(()=>{}).then(()=>prepare(page,settings));queue=pending.then(()=>{},()=>{});return pending;},dispose:()=>{disposed=true;for(const controller of active)controller.abort();active.clear();terminate();completed.clear();}};
+  return {
+    preparePage(page:number,settings:PageOptions) {
+      const pending=queue.catch(()=>{}).then(()=>prepare(page,settings));
+      queue=pending.then(()=>{},()=>{});
+      return pending;
+    },
+    releaseIdleWorker() {
+      const pending=queue;
+      void pending.then(()=>{if(queue===pending && !active.size)terminate();});
+    },
+    dispose() {
+      disposed=true;
+      for(const controller of active)controller.abort();
+      active.clear();terminate();completed.clear();
+    },
+  };
 }

@@ -6,7 +6,7 @@ export type AISearchProtocol=typeof AI_SEARCH_PROTOCOLS[number];
 type Preset={id:AIServiceId;label:string;baseUrl:string;models:readonly string[];visionModels?:readonly string[];searchProtocol:AISearchProtocol;searchNote:string};
 export const AI_SERVICE_PRESETS:readonly Preset[]=[
   {id:'generic',label:'其他 / 第三方兼容接口',baseUrl:'',models:[],searchProtocol:'none',searchNote:'联网取决于服务商是否转发对应的搜索协议，请选择协议后检测。'},
-  {id:'deepseek',label:'DeepSeek',baseUrl:'https://api.deepseek.com',models:['deepseek-flash','deepseek-v4-pro'],visionModels:['deepseek-flash'],searchProtocol:'deepseek',searchNote:'使用该账号的原生联网工具；需模型和账号支持。'},
+  {id:'deepseek',label:'DeepSeek',baseUrl:'https://api.deepseek.com',models:['deepseek-flash'],visionModels:['deepseek-flash'],searchProtocol:'deepseek',searchNote:'使用该账号的原生联网工具；需模型和账号支持。'},
   {id:'qwen',label:'通义千问 · 百炼',baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',models:['qwen-plus','qwen-flash','qwen-max'],visionModels:['qwen3.8-flash','qwen3.7-plus'],searchProtocol:'qwen',searchNote:'通过百炼原生接口读取搜索来源；模型和地域须支持联网搜索。'},
   {id:'doubao',label:'豆包 · 火山方舟',baseUrl:'https://ark.cn-beijing.volces.com/api/v3',models:['doubao-seed-2-1-pro-260915'],searchProtocol:'doubao',searchNote:'需在方舟开通豆包搜索，并填写支持工具调用的模型或推理接入点。'},
   {id:'glm',label:'智谱 · GLM',baseUrl:'https://open.bigmodel.cn/api/paas/v4',models:['glm-4.7','glm-4-air'],searchProtocol:'glm',searchNote:'使用智谱联网工具；可用性与搜索费用由该账号的权限决定。'},

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <defs>
+    <linearGradient id="across" gradientUnits="userSpaceOnUse" x2="214" y2="0">
+      <stop offset="83%" stop-color="#fdf6e9"/>
+      <stop offset="100%" stop-color="#fdf6e9" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="down" gradientUnits="userSpaceOnUse" x2="0" y2="430">
+      <stop offset="94%" stop-color="white"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="lower-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="214" height="430">
+      <path d="M0 0H214V430H0Z" fill="url(#down)"/>
+    </mask>
+  </defs>
+  <path d="M0 0H214V430H0Z" fill="url(#across)" mask="url(#lower-edge)"/>
+</svg>

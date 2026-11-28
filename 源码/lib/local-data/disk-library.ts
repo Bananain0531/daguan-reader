@@ -2,20 +2,24 @@
 
 import {DiskRecords} from './disk-records';
 
-type LibraryState = {status: 'browser' | 'opening' | 'disconnected' | 'ready'; id?: string; name?: string};
+type LibraryState = {status: 'browser' | 'opening' | 'disconnected' | 'ready'; id?: string; name?: string; path?:string; newlyCreated?: boolean};
 type Folder = {id: string; name: string; handle: FileSystemDirectoryHandle};
 type PermissionHandle = FileSystemDirectoryHandle & {queryPermission?(options: {mode: 'readwrite'}): Promise<PermissionState>};
 type Picker = (options: {id: string; mode: 'readwrite'}) => Promise<FileSystemDirectoryHandle>;
 export type DiskLibraryProvider = {
+  storage?: 'app-private';
+  listPrivateFolderIds?(): Promise<string[]>;
   chooseFolder(): Promise<FileSystemDirectoryHandle>;
   restoreFolder(id: string): Promise<FileSystemDirectoryHandle | undefined>;
   rememberFolder(id: string, handle: FileSystemDirectoryHandle): Promise<void>;
   openFolder?(id: string): Promise<void>;
+  location?(id: string): Promise<string | undefined>;
 };
 let provider: DiskLibraryProvider | undefined;
 /** Native hosts supply real system directory capabilities; browser behavior is unchanged. */
 export function installDiskLibraryProvider(value: DiskLibraryProvider) { provider = value; }
-const selectionKey = 'transight.library-selection';
+export function usesPrivateDiskLibrary() { return provider?.storage === 'app-private'; }
+const selectionKey = 'transight.open.library-selection';
 const workspaceKey = 'transight.active-workspace';
 const previousKey = 'transight.previous-browser-workspace';
 const markerName = 'transight-library.json';
@@ -25,6 +29,9 @@ const mounted = new Map<string, DiskRecords>();
 const stagedDiscards = new Map<string, () => Promise<void>>();
 let state: LibraryState = {status: 'browser'};
 let restored: Promise<void> | undefined;
+let activating = false;
+let transitionGuard: (() => Promise<void>) | undefined;
+export function installDiskLibraryTransitionGuard(guard: () => Promise<void>) { transitionGuard = guard; }
 
 function stored(key: string) {
   try { return typeof window !== 'undefined' ? localStorage.getItem(key) : null; } catch { return null; }
@@ -92,18 +99,26 @@ function withHandleStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectS
 
 async function readFolder(handle: FileSystemDirectoryHandle): Promise<Folder> {
   const file = await (await handle.getFileHandle(markerName)).getFile().catch(() => undefined);
-  if (!file || file.size > 8192) throw new Error('请选择 Transight 资料库文件夹。');
-  const marker = JSON.parse(await file.text()) as {format?: string; version?: number; id?: string};
-  if (marker.format !== 'transight-library' || marker.version !== 1 || !marker.id || !folderId.test(marker.id)) {
+  if (!file || file.size > 8192) throw new Error('请选择大观阅读器资料库文件夹。');
+  const marker = JSON.parse(await file.text()) as {format?: string; version?: number; id?: string; name?: string};
+  if (marker.format !== 'transight-open-library' || marker.version !== 1 || !marker.id || !folderId.test(marker.id)) {
     throw new Error('无法识别此资料库的格式。');
   }
-  return {id: marker.id, name: handle.name, handle};
+  const name = usesPrivateDiskLibrary() ? privateFolderName(marker.name) || '应用内资料库' : handle.name;
+  return {id: marker.id, name, handle};
+}
+
+function privateFolderName(value: unknown) {
+  if (typeof value !== 'string' || /[\u0000-\u001f\u007f]/.test(value)) return undefined;
+  const name = value.trim();
+  return name && name.length <= 80 ? name : undefined;
 }
 
 async function writeMarker(folder: Folder) {
   const file = await folder.handle.getFileHandle(markerName, {create: true});
   const stream = await file.createWritable();
-  await new Blob([JSON.stringify({format: 'transight-library', version: 1, id: folder.id})], {type: 'application/json'}).stream().pipeTo(stream);
+  const name = usesPrivateDiskLibrary() ? folder.name : undefined;
+  await new Blob([JSON.stringify({format: 'transight-open-library', version: 1, id: folder.id, name})], {type: 'application/json'}).stream().pipeTo(stream);
 }
 
 async function mount(folder: Folder, create: boolean) {
@@ -125,7 +140,17 @@ async function verifyFolderWrite(folder: Folder) {
   }
 }
 
-async function activate(folder: Folder) {
+async function activate(folder: Folder, newlyCreated = false) {
+  if (activating) throw new Error('正在切换资料库，请稍候。');
+  activating = true;
+  try { await activateSelected(folder, newlyCreated); } finally { activating = false; }
+}
+async function activateSelected(folder: Folder, newlyCreated: boolean) {
+  const previousId = state.id;
+  if (previousId && previousId !== folder.id) {
+    await transitionGuard?.();
+    if (state.id !== previousId) throw new Error('资料库已变化，请重新选择。');
+  }
   if (provider) {
     // Persist native consent first, but publish no workspace until every step succeeds.
     await provider.rememberFolder(folder.id, folder.handle);
@@ -140,14 +165,14 @@ async function activate(folder: Folder) {
       }
       throw error;
     }
-    publish({status: 'ready', id: folder.id, name: folder.name});
+    publish({status: 'ready', id: folder.id, name: folder.name, newlyCreated, path:await provider.location?.(folder.id).catch(()=>undefined)});
     return;
   }
   if (state.status === 'browser') remember(previousKey, state.id || stored(workspaceKey));
   remember(selectionKey, folder.id);
   await withHandleStore('readwrite', store => store.put(folder, folder.id)).catch(() => {});
   setWorkspace(folder.id);
-  publish({status: 'ready', id: folder.id, name: folder.name});
+  publish({status: 'ready', id: folder.id, name: folder.name, newlyCreated});
 }
 
 export function restoreDiskLibrary() {
@@ -171,7 +196,7 @@ export function restoreDiskLibrary() {
       const current = await readFolder(folder.handle);
       if (current.id !== id) throw new Error('资料库标识已变化');
       await mount(current, false);
-      publish({status: 'ready', id, name: current.name});
+      publish({status: 'ready', id, name: current.name,path:await provider?.location?.(id).catch(()=>undefined)});
     } catch {
       publish({status: 'disconnected', id, name: folder?.name});
     }
@@ -189,12 +214,14 @@ export function useBrowserLibrary(id?: string) {
   publish({status: 'browser', id: explicit ? target : undefined});
 }
 
-export async function prepareDiskLibraryImport(selectedParent?: FileSystemDirectoryHandle) {
+export async function prepareDiskLibraryImport(selectedParent?: FileSystemDirectoryHandle, displayName?: string) {
+  const privateName = usesPrivateDiskLibrary() ? privateFolderName(displayName ?? '应用内资料库') : undefined;
+  if (usesPrivateDiskLibrary() && !privateName) throw new Error('请输入 1 到 80 个字符的资料库名称。');
   const parent = selectedParent || await chooseFolder();
   const uuid = crypto.randomUUID();
   const name = 'Transight-' + uuid;
   const handle = await parent.getDirectoryHandle(name, {create: true});
-  const folder = {id: 'folder-' + uuid, handle, name};
+  const folder = {id: 'folder-' + uuid, handle, name: privateName || name};
   let published = false;
   const discard = async () => {
     if (published) return;
@@ -207,10 +234,10 @@ export async function prepareDiskLibraryImport(selectedParent?: FileSystemDirect
   stagedDiscards.set(folder.id, discard);
   return {
     id: folder.id,
-    name,
-    activate: async () => {
+    name: folder.name,
+    activate: async (newlyCreated = false) => {
       await writeMarker(folder);
-      await activate(folder);
+      await activate(folder, newlyCreated);
       published = true;
       stagedDiscards.delete(folder.id);
     },
@@ -218,7 +245,37 @@ export async function prepareDiskLibraryImport(selectedParent?: FileSystemDirect
   };
 }
 
-export async function selectDiskLibrary(mode: 'create' | 'open' | 'auto', beforeActivate?: () => Promise<boolean>) {
+export async function listPrivateDiskLibraries() {
+  if (!provider?.listPrivateFolderIds || !usesPrivateDiskLibrary()) return [];
+  const folders: {id: string; name: string}[] = [];
+  for (const id of await provider.listPrivateFolderIds()) {
+    if (!isDiskLibraryWorkspace(id)) continue;
+    const handle = await provider.restoreFolder(id).catch(() => undefined);
+    if (!handle) continue;
+    const folder = await readFolder(handle).catch(() => undefined);
+    if (folder?.id === id) folders.push({id, name: folder.name});
+  }
+  return folders.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id));
+}
+
+export async function openPrivateDiskLibrary(id: string, beforeActivate?: () => Promise<boolean>) {
+  if (!provider || !usesPrivateDiskLibrary() || !isDiskLibraryWorkspace(id)) throw new Error('请选择应用内资料库。');
+  const handle = await provider.restoreFolder(id);
+  if (!handle) throw new Error('应用内资料库无法打开。');
+  const folder = await readFolder(handle);
+  if (folder.id !== id) throw new Error('资料库标识已变化。');
+  return openFolderLibrary(folder, beforeActivate);
+}
+
+async function openFolderLibrary(folder: Folder, beforeActivate?: () => Promise<boolean>) {
+  if (state.id !== folder.id && beforeActivate && !await beforeActivate()) throw new DOMException('仍有资料未保存', 'AbortError');
+  await verifyFolderWrite(folder);
+  await mount(folder, false);
+  await activate(folder);
+  return {id: folder.id, name: folder.name};
+}
+
+export async function selectDiskLibrary(mode: 'create' | 'open' | 'auto', beforeActivate?: () => Promise<boolean>, displayName?: string) {
   let selected: FileSystemDirectoryHandle | undefined;
   let existing: Folder | undefined;
   if (mode === 'auto') {
@@ -227,21 +284,15 @@ export async function selectDiskLibrary(mode: 'create' | 'open' | 'auto', before
     catch (error) { if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error; }
   }
   if (mode === 'create' || (mode === 'auto' && !existing)) {
-    const staged = await prepareDiskLibraryImport(selected);
+    const staged = await prepareDiskLibraryImport(selected, displayName);
     try {
       if (beforeActivate && !await beforeActivate()) throw new DOMException('仍有资料未保存', 'AbortError');
-      await staged.activate();
+      await staged.activate(true);
       return {id: staged.id, name: staged.name};
     } catch (error) {
       await staged.discard().catch(() => {});
       throw error;
     }
   }
-  const folder = existing || await readFolder(await chooseFolder());
-  if (state.status === 'disconnected' && state.id !== folder.id) throw new Error('请选择原资料库，或先返回浏览器资料库。');
-  if (state.id !== folder.id && beforeActivate && !await beforeActivate()) throw new DOMException('仍有资料未保存', 'AbortError');
-  await verifyFolderWrite(folder);
-  await mount(folder, false);
-  await activate(folder);
-  return {id: folder.id, name: folder.name};
+  return openFolderLibrary(existing || await readFolder(await chooseFolder()), beforeActivate);
 }

@@ -1,12 +1,11 @@
 import {z} from 'zod/v3';
-import {AI_SERVICE_IDS,AI_SEARCH_PROTOCOLS} from './ai-provider-presets';
 
 export const analysisSettingsSchema = z.object({
   detail: z.enum(['concise', 'detailed']),
   autoWord: z.boolean(),
   spoilerFree: z.boolean().default(false),
   sentenceContext: z.enum(['nearby', 'previous']).default('nearby'),
-  word: z.object({form: z.boolean(), reason: z.boolean(), inflections: z.boolean(), synonyms: z.boolean(), antonyms: z.boolean()}).strict(),
+  word: z.object({form: z.boolean(), reason: z.boolean(), inflections: z.boolean(), synonyms: z.boolean(), antonyms: z.boolean(), derivatives: z.boolean().optional(), confusables: z.boolean().optional(), collocations: z.boolean().optional()}).strict(),
   sentence: z.object({grammar: z.boolean(), tense: z.boolean(), clauses: z.boolean(), expressions: z.boolean()}).strict(),
   summary: z.object({overview: z.boolean(), characters: z.boolean(), conflicts: z.boolean(), questions: z.boolean()}).strict(),
 }).strict();
@@ -41,15 +40,19 @@ export const analysisRequestSchema = z.object({
   task: z.enum(['word', 'sentence', 'summary', 'question', 'depth']), bookId: z.string().min(1).max(100),
   mode: z.enum(['demo', 'deepseek']).optional(), model: aiModelSchema.optional(), connectionRevision:z.string().max(160).optional(),
   settings: analysisSettingsSchema, anchor: anchorSchema.optional(), word: z.string().max(80).optional(), cutoff: cutoffSchema.optional(),
-  question: z.string().trim().max(400).optional(),
+  readingBoundary: pointSchema.optional(),
+  question: z.string().trim().max(2000).optional(),
   conversation: plotConversationSchema.optional(),
   summaryScope: z.enum(['read', 'book', 'chapter']).default('read'),
+  summaryBoundary: pointSchema.optional(),
   chapter: z.number().int().min(0).optional(),
   depthScope: z.enum(['auto', 'nearby', 'book']).default('auto'),
   nearby: nearbyContextSchema.optional(),
 }).strict().superRefine((input, context) => {
   if (input.nearby && (!input.anchor || (input.task !== 'word' && input.task !== 'sentence')))
     context.addIssue({code: z.ZodIssueCode.custom, path: ['nearby'], message: 'Nearby text requires an anchored word or sentence query.'});
+  if (input.readingBoundary && (input.task !== 'question' || input.anchor))
+    context.addIssue({code:z.ZodIssueCode.custom,path:['readingBoundary'],message:'A reading boundary is only used by a question without a quotation.'});
   if (input.conversation !== undefined && input.task !== 'question')
     context.addIssue({code: z.ZodIssueCode.custom, path: ['conversation'], message: 'Conversation is only supported for plot questions.'});
 });
@@ -83,7 +86,7 @@ export const analysisResultSchema = z.object({
   webSearch:z.object({status:z.enum(['cached','searched','unavailable','disabled']),message:z.string().max(300)}).optional(),
   summaryMemory: z.object({reused: z.number().int().min(0), total: z.number().int().min(0)}).optional(),
   retrieval: z.object({method: z.enum(['keyword', 'ai-keyword', 'hybrid', 'full-text']), message: z.string(), count: z.number().int().min(0)}).optional(),
-  evidence: z.array(z.object({id: z.string(), chapter: z.number().int().min(0), paragraph: z.number().int().min(0), text: z.string(), used: z.boolean()})).optional(),
+  evidence: z.array(z.object({id: z.string(), chapter: z.number().int().min(0), paragraph: z.number().int().min(0), text: z.string(), used: z.boolean(),start:z.number().int().nonnegative().optional(),end:z.number().int().nonnegative().optional()})).optional(),
   title: z.string(), primary: z.string(), source: z.string(), range: z.string(),
   selectionKind: z.enum(['phrase','sentence']).optional(),
   lexeme:wordLexemeSchema.nullable().optional(),
@@ -92,5 +95,5 @@ export const analysisResultSchema = z.object({
 });
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export function cutoffLabel(value: ReadingCutoff) {return `第 ${value.chapter + 1} 章 · 第 ${value.paragraph + 1} 段`;}
-export const connectionInfoSchema = z.object({configured:z.boolean(),model:aiModelSchema,source:z.enum(['platform','custom']).optional(),revision:z.string().max(160).optional(),baseUrl:z.string().optional(),hasKey:z.boolean().optional(),keyHint:z.string().optional(),platformConfigured:z.boolean().optional(),service:z.enum(AI_SERVICE_IDS).optional(),webSearch:z.boolean().optional(),searchProtocol:z.enum(AI_SEARCH_PROTOCOLS).optional(),visionModel:aiModelSchema.optional()});
+export const connectionInfoSchema = z.object({configured:z.boolean(),model:aiModelSchema,source:z.literal('custom').optional(),revision:z.string().max(160).optional(),baseUrl:z.string().optional(),hasKey:z.boolean().optional(),keyHint:z.string().optional(),service:z.enum(['deepseek','codex','kimi','openai']).optional(),visionModel:aiModelSchema.optional()});
 export type ConnectionInfo = z.infer<typeof connectionInfoSchema>;

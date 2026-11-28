@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import ts from 'typescript';
+
+const source=await readFile(new URL('../../lib/local-assist/provider-activity.ts',import.meta.url),'utf8');
+const {outputText}=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}});
+const {createActivityReceiver}=await import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64'));
+const first=[],second=[];
+const one=createActivityReceiver(value=>first.push(value)),two=createActivityReceiver(value=>second.push(value));
+const activity={kind:'summary',id:'summary:item-1:0',text:'Checking ',operation:'append'};
+one(activity);one({...activity,text:'the evidence.'});two({...activity,text:'Independent request.'});
+assert.equal(first.map(x=>x.text).join(''),'Checking the evidence.');
+assert.equal(second.map(x=>x.text).join(''),'Independent request.');
+one({...activity,kind:'raw-reasoning'});one({...activity,operation:'unknown'});one({...activity,id:'unsafe/path'});
+assert.equal(first.length,2);
+one({kind:'stage',id:'connection',operation:'replace',text:'con\u0000nect\u001b\n'});
+assert.equal(first.at(-1).text,'connect\n');
+for(let i=0;i<20;i++)one({...activity,text:'段'.repeat(9000)});
+assert.equal(first.reduce((n,x)=>n+x.text.length,0),32768);
+assert.ok(first.every(x=>x.text.length<=8192));
+const many=[];const bounded=createActivityReceiver(value=>many.push(value));
+for(let i=0;i<50;i++)bounded({...activity,id:'summary:item-'+i+':0'});
+assert.equal(many.length,40);
+assert.doesNotThrow(()=>createActivityReceiver(()=>{throw Error('UI observer');})(activity));
+console.log(JSON.stringify({passed:true,cases:7,modelCalls:0}));

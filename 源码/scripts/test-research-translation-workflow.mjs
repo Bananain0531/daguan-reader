@@ -38,6 +38,40 @@ function mockJob(pages,{complete=false,translate=async()=>{},update=async()=>{}}
 const native=[{page:1,text:'Native page one.'},{page:2,text:'Native page two.'},{page:3,text:'Native page three.'}];
 const prepared=(pages,status='native',warning)=>({pages,status,...(warning?{warning}:{})});
 
+{
+  const source=native.map(row=>({...row})),job=mockJob(source,{complete:true}),checked=[];
+  let fail=true;
+  const workflow=create({job,pageCount:3,onChange:()=>{},preparePage:async(page,_signal,_progress,recheck)=>{
+    assert.equal(recheck,true);
+    checked.push(page);
+    if(page===2&&fail)throw Error('Synthetic OCR interruption');
+    if(page===3&&!source[2].text.includes('New axis label'))source[2].text+='\n\nNew axis label';
+    return {...prepared(source.map(row=>({...row}))),figureTexts:page===3?['New axis label']:[]};
+  }});
+  await workflow.verifyFigures(1);
+  assert.deepEqual(checked,[1,2,3]);assert.equal(workflow.getState().checked,2);
+  assert.deepEqual(job.requests.map(item=>item.text),['New axis label']);assert.equal(job.getSnapshot().completed,4);assert.equal(job.getSnapshot().total,4);
+  fail=false;await workflow.verifyFigures(1);
+  assert.deepEqual(checked,[1,2,3,2]);assert.equal(workflow.getState().failures.length,0);assert.equal(job.requests.length,1);
+  await workflow.start(3);assert.deepEqual(job.requests.map(item=>item.text),['New axis label']);assert.equal(workflow.getState().finished,true);
+  await workflow.verifyFigures(3);assert.deepEqual(checked.slice(-3),[3,1,2]);await workflow.start(1);assert.equal(job.requests.length,1);
+  workflow.dispose();checks.push('whole-document verification translates chart text immediately, resumes failed recognition and reuses completed labels');
+}
+
+{
+  const source=[{page:1,text:'Unrelated body.\n\nTime (s)\n\nControl'},{page:2,text:'Treatment'}],job=mockJob(source);
+  const checked=[];
+  const workflow=create({job,pageCount:2,onChange:()=>{},preparePage:async(page,_signal,_progress,recheck)=>{
+    checked.push([page,recheck]);return {...prepared(source),figureTexts:page===1?['Time (s)','Control']:['Treatment']};
+  }});
+  await workflow.verifyFigures(1,'page');
+  assert.deepEqual(checked,[[1,true]]);assert.deepEqual(job.requests.map(item=>item.text),['Time (s)','Control']);
+  await workflow.verifyFigures(1,'document');
+  assert.deepEqual(job.requests.map(item=>item.text),['Time (s)','Control','Treatment']);
+  assert.equal(job.getSnapshot().blocks.find(block=>block.text==='Unrelated body.').status,'pending');
+  await workflow.startPage(1);assert.equal(job.requests.at(-1).text,'Unrelated body.');
+  workflow.dispose();checks.push('page/document chart translation includes only chart text; subsequent regular translation still handles body');
+}
 // A first page becomes readable while later OCR and the first model request
 // are still in flight. No unprepared native page is prematurely submitted.
 {
@@ -193,6 +227,36 @@ const prepared=(pages,status='native',warning)=>({pages,status,...(warning?{warn
   await within(workflow.start(),'Failed scanned neighbor permanently blocked readable text');
   assert.equal(requests.length,1);assert.equal(workflow.getState().finished,false);assert.equal(workflow.getState().failures[0].page,2);workflow.dispose();
   checks.push('a failed neighboring OCR attempt releases readable text without hiding the missing-context warning or claiming full completion');
+}
+
+
+// Single-page actions prepare and submit only the captured page. Starting a
+// full task later reuses that work and continues the other pages.
+{
+  const source=native.map(row=>({...row})),order=[],job=mockJob(source);
+  const workflow=create({job,pageCount:3,onChange:()=>{},preparePage:async page=>{order.push(page);source[page-1].text+='\n\nImage text '+page;return prepared(source.map(row=>({...row})),'recognized');}});
+  await within(workflow.startPage(2),'Single-page translation did not finish');
+  assert.deepEqual(order,[2]);assert.deepEqual([...new Set(job.requests.map(row=>row.page))],[2]);
+  assert.equal(job.getSnapshot().blocks.filter(row=>row.page!==2).every(row=>row.status==='pending'),true);
+  assert.equal(workflow.getState().finished,false);assert.equal(workflow.getState().scopePage,2);
+  const count=job.requests.length;await within(workflow.startPage(2),'Cached page did not settle');assert.equal(job.requests.length,count);
+  await within(workflow.start(1),'Full translation did not resume after page-only work');
+  assert.deepEqual(order,[2,1,3]);assert.equal(workflow.getState().finished,true);assert.equal(job.requests.filter(row=>row.page===2).length,count);
+  workflow.dispose();checks.push('single-page translation confines OCR and translation to its page, reuses cached blocks, and allows later full translation');
+}
+{
+  const source=[{page:1,text:''},{page:2,text:''},{page:3,text:''}],order=[],job=mockJob(source);
+  const workflow=create({job,pageCount:3,onChange:()=>{},preparePage:async page=>{order.push(page);source[page-1].text='Recognized current page text.';return prepared(source.map(row=>({...row})),'recognized');}});
+  await within(workflow.startPage(2),'Single scanned page waited for unrelated OCR');
+  assert.deepEqual(order,[2]);assert.deepEqual(job.requests.map(row=>row.page),[2]);assert.equal(source[0].text,'');assert.equal(source[2].text,'');
+  workflow.dispose();checks.push('a scanned page can translate alone without OCR or model requests for adjacent pages');
+}
+{
+  const waiting=deferred(),source=native.map(row=>({...row})),job=mockJob(source);let stopped=false;
+  const workflow=create({job,pageCount:3,onChange:()=>{},preparePage:async(_page,signal)=>{signal.addEventListener('abort',()=>{stopped=true;});await abortable(waiting.promise,signal);return prepared(source);}});
+  const task=workflow.startPage(2);await tick();workflow.pause();await within(task,'Single-page preparation did not cancel');
+  assert.equal(stopped,true);assert.equal(job.requests.length,0);assert.equal(workflow.isRunning(),false);workflow.dispose();
+  checks.push('single-page preparation remains cancellable without submitting a model request');
 }
 
 const report={passed:true,checks,realModelCalls:0,realOcrCalls:0,errors:[]};

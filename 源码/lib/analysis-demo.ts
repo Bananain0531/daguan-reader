@@ -122,28 +122,33 @@ export function analyzeDemo(prepared: AnalysisMaterial, input: AnalysisRequest):
   if (!/^[a-z]+(?:['’\-][a-z]+)*$/.test(word)) throw new AnalysisError('请选中或输入一个英文单词。');
   result.title = selection ? '文中的词义' : '通用词义 · 未提供原文'; result.source = selection?.context || ''; result.range = selection?.range || '';
   const lemma = ({letters: 'letter', promised: 'promise', holding: 'hold', stood: 'stand', struck: 'strike', turning: 'turn'} as Record<string, string>)[word] || word;
-  type WordFixture={meaning:string;pos:DictionaryEntry['pos'];reason:string;forms:DictionaryEntry[];synonyms:DictionaryEntry[];antonyms:DictionaryEntry[];antonymNote?:string;formNote?:string};
+  type WordFixture={meaning:string;pos:DictionaryEntry['pos'];reason:string;forms:DictionaryEntry[];derivatives?:DictionaryEntry[];confusables?:DictionaryEntry[];collocations?:DictionaryEntry[];synonyms:DictionaryEntry[];antonyms:DictionaryEntry[];antonymNote?:string;formNote?:string};
   const term=(headword:string,pos:DictionaryEntry['pos'],gloss:string):DictionaryEntry=>({headword,pos,gloss});
+  const phrase=(headword:string,gloss:string):DictionaryEntry=>({headword,gloss});
   const form=(headword:string,label:string,gloss?:string):DictionaryEntry=>({headword,label,...(gloss?{gloss}:{})});
   const data:Record<string,WordFixture>={
-    bank:{meaning:'河岸',pos:'n.',reason:'bank 后接 of the river，或由上下文中的河流和画作说明，指河边的陆地。',forms:[form('banks','复数')],synonyms:[term('riverbank','n.','河岸'),term('shore','n.','岸；范围较广')],antonyms:[],antonymNote:'此处的“河岸”没有常用的直接反义词。'},
-    letter:{meaning:word==='letters'?'字母；这里指写下的小字':'信',pos:'n.',reason:word==='letters'?'in tiny letters 描述信封背面的书写文字。':'holding a letter 或 read the letter 指可拿取、阅读的信。',forms:[form('letters','复数')],synonyms:word==='letters'?[term('character','n.','文字字符；范围更广')]:[term('message','n.','消息；不一定是信件')],antonyms:[],antonymNote:'这个名词在此处没有直接反义词。'},
-    light:{meaning:'光；这里指晨光',pos:'n.',reason:'The morning light 是主语，fell across the water 描述光洒在水面上。',forms:[],formNote:'作“光”时通常不可数；lights 常指多盏灯。',synonyms:[term('sunlight','n.','阳光'),term('daylight','n.','日光')],antonyms:[term('darkness','n.','黑暗')]},
-    promise:{meaning:'承诺；答应',pos:selection&&/^promise(s)?$/.test(word)?'n.':'v.',reason:'had promised 后接不定式，表示曾作出承诺；a promise 中作名词。',forms:selection&&/^promise(s)?$/.test(word)?[form('promises','复数')]:[form('promises','第三人称单数'),form('promised','过去式'),form('promised','过去分词'),form('promising','现在分词')],synonyms:[term('vow','v.','郑重承诺'),term('pledge','v.','保证')],antonyms:[],antonymNote:'没有完全对应的反义词；break a promise 表示违背承诺。'},
-    strike:{meaning:'敲响；这里指钟报时',pos:'v.',reason:'station clock 与 nine 搭配，表示钟敲响九点。',forms:[form('strikes','第三人称单数'),form('struck','过去式'),form('struck','过去分词'),form('striking','现在分词')],synonyms:[term('chime','v.','钟鸣；搭配不同')],antonyms:[],antonymNote:'此报时义没有常用的直接反义词。'},
-    branch:{meaning:'树枝',pos:'n.',reason:'fallen branch 被河水带向下游，描述掉落的树枝。',forms:[form('branches','复数')],synonyms:[term('bough','n.','大树枝'),term('twig','n.','细枝；大小不同')],antonyms:[],antonymNote:'没有直接反义词。'},
-    hold:{meaning:'拿着；握着',pos:'v.',reason:'holding a letter 表示伴随动作，说明玛拉手里拿着信。',forms:[form('holds','第三人称单数'),form('held','过去式'),form('held','过去分词'),form('holding','现在分词')],synonyms:[term('grasp','v.','紧握；语气更强')],antonyms:[term('release','v.','松开'),term('let go of','v.','放开；接宾语')]},
+    bank:{meaning:'河岸',pos:'n.',reason:'bank 后接 of the river，或由上下文中的河流和画作说明，指河边的陆地。',forms:[form('banks','复数')],derivatives:[term('banker','n.','银行家（另一词义派生）'),term('embankment','n.','堤岸；路堤')],confusables:[term('bark','n.','树皮；狗叫声（注意 n 与 r 区分）'),term('bunk','n.','铺位（注意元音 a 与 u 区分）')],collocations:[phrase('on the bank of the river','在河岸上'),phrase('river bank','河岸；河堤')],synonyms:[term('riverbank','n.','河岸'),term('shore','n.','岸；范围较广')],antonyms:[],antonymNote:'此处的“河岸”没有常用的直接反义词。'},
+    letter:{meaning:word==='letters'?'字母；这里指写下的小字':'信',pos:'n.',reason:word==='letters'?'in tiny letters 描述信封背面的书写文字。':'holding a letter 或 read the letter 指可拿取、阅读的信。',forms:[form('letters','复数')],derivatives:[term('lettering','n.','刻字；字体')],confusables:[term('latter','adj.','后者的（注意 e 与 a 区分）'),term('litter','n.','垃圾；凌乱物（注意 e 与 i 区分）')],collocations:[phrase('open a letter','拆信'),phrase('in tiny letters','用细小的字母')],synonyms:word==='letters'?[term('character','n.','文字字符；范围更广')]:[term('message','n.','消息；不一定是信件')],antonyms:[],antonymNote:'这个名词在此处没有直接反义词。'},
+    light:{meaning:'光；这里指晨光',pos:'n.',reason:'The morning light 是主语，fell across the water 描述光洒在水面上。',forms:[],formNote:'作“光”时通常不可数；lights 常指多盏灯。',derivatives:[term('lighten','v.','照亮；减轻'),term('lighting','n.','照明；灯光')],confusables:[term('slight','adj.','轻微的（首部多 s）'),term('flight','n.','飞行；航班（首部多 f）')],collocations:[phrase('morning light','晨光'),phrase('in the light of','鉴于；在……光线下')],synonyms:[term('sunlight','n.','阳光'),term('daylight','n.','日光')],antonyms:[term('darkness','n.','黑暗')]},
+    promise:{meaning:'承诺；答应',pos:selection&&/^promise(s)?$/.test(word)?'n.':'v.',reason:'had promised 后接不定式，表示曾作出承诺；a promise 中作名词。',forms:selection&&/^promise(s)?$/.test(word)?[form('promises','复数')]:[form('promises','第三人称单数'),form('promised','过去式'),form('promised','过去分词'),form('promising','现在分词')],derivatives:[term('promising','adj.','有希望的；有前途的')],confusables:[term('premise','n.','前提（注意 o 与 e 区分）')],collocations:[phrase('promise to do sth.','答应做某事'),phrase('keep a promise','遵守诺言')],synonyms:[term('vow','v.','郑重承诺'),term('pledge','v.','保证')],antonyms:[],antonymNote:'没有完全对应的反义词；break a promise 表示违背承诺。'},
+    strike:{meaning:'敲响；这里指钟报时',pos:'v.',reason:'station clock 与 nine 搭配，表示钟敲响九点。',forms:[form('strikes','第三人称单数'),form('struck','过去式'),form('struck','过去分词'),form('striking','现在分词')],derivatives:[term('striking','adj.','引人注目的；显著的'),term('striker','n.','敲击者；前锋')],confusables:[term('stroke','n.','敲击；钟声；中风（注意 i 与 o 区分）'),term('strive','v.','努力；奋斗（注意 k 与 v 区分）')],collocations:[phrase('strike nine','（钟）敲响九点'),phrase('strike a balance','取得平衡')],synonyms:[term('chime','v.','钟鸣；搭配不同')],antonyms:[],antonymNote:'此报时义没有常用的直接反义词。'},
+    branch:{meaning:'树枝',pos:'n.',reason:'fallen branch 被河水带向下游，描述掉落的树枝。',forms:[form('branches','复数')],derivatives:[term('branched','adj.','有分枝的')],confusables:[term('breach','n.','缺口；违背（注意 an 与 ea 区分）'),term('brunch','n.','早午餐（注意 a 与 u 区分）')],collocations:[phrase('fallen branch','掉落的树枝'),phrase('branch out','拓展；分枝')],synonyms:[term('bough','n.','大树枝'),term('twig','n.','细枝；大小不同')],antonyms:[],antonymNote:'没有直接反义词。'},
+    hold:{meaning:'拿着；握着',pos:'v.',reason:'holding a letter 表示伴随动作，说明玛拉手里拿着信。',forms:[form('holds','第三人称单数'),form('held','过去式'),form('held','过去分词'),form('holding','现在分词')],derivatives:[term('holder','n.','持有者；固定器'),term('holding','n.','握持；所持财产')],confusables:[term('bold','adj.','大胆的（首字母 b 与 h 区分）'),term('fold','v.','折叠（首字母 f 与 h 区分）')],collocations:[phrase('hold a letter','拿着一封信'),phrase('hold on','抓紧；坚持')],synonyms:[term('grasp','v.','紧握；语气更强')],antonyms:[term('release','v.','松开'),term('let go of','v.','放开；接宾语')]},
   };
   const fixture=data[lemma];
   result.lexeme=fixture?.pos?{headword:lemma,pos:fixture.pos}:null;
-  function addWords(id:'form'|'inflections'|'synonyms'|'antonyms',label:string,entries:DictionaryEntry[],note?:string){
+  function addWords(id:'form'|'inflections'|'derivatives'|'confusables'|'collocations'|'synonyms'|'antonyms',label:string,entries:DictionaryEntry[],note?:string){
     if(!input.settings.word[id])return;
+    if(id==='confusables'&&!entries.length)return;
     result.modules.push({label,items:entries.length?entries.map(entry=>({entry,text:[entry.headword,entry.pos,entry.label,entry.gloss].filter(Boolean).join(' · ')})):[{text:note||'这个词的补充条目尚未准备演示。'}]});
   }
   function supplements(){
     addWords('form','原形与词性',fixture?[{headword:lemma,pos:fixture.pos,...(word!==lemma?{gloss:'本次选词：'+word}:{})}]:[],fixture?'':'词性见通用释义。');
     add(result,input.settings.word.reason,selection?'判断依据':'使用说明',selection?fixture.reason+(input.settings.detail==='detailed'?' 这是依据本次选中位置准备的示例解释。':''):'没有提供原句，无法确定文中的具体词义。');
+    addWords('derivatives','单词派生',fixture?.derivatives||[]);
+    addWords('collocations','词组搭配',fixture?.collocations||[]);
     addWords('inflections','单词变形',fixture?.forms||[],fixture?.formNote);
+    addWords('confusables','易混淆单词',fixture?.confusables||[]);
     addWords('synonyms','近义词',fixture?.synonyms||[]);
     addWords('antonyms','反义词',fixture?.antonyms||[],fixture?.antonymNote);
   }

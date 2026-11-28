@@ -1,0 +1,87 @@
+.mobile-scroll-reader {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--app-ink, #273d34);
+  background: var(--reading-paper-fill, var(--app-surface, #fbfaf5));
+}
+
+.mobile-scroll-reader-viewport {
+  height: 100%;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+
+.mobile-scroll-reader .mobile-scroll-content.paged-reader-content {
+  width: min(100%, var(--mobile-scroll-width, 740px));
+  max-width: none;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 clamp(18px, 5vw, 24px) 42px;
+  position: relative;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.mobile-scroll-chunk {display: flow-root; padding-top: 1px;}
+.mobile-scroll-heading {padding: 30px 0 10px;}
+.mobile-scroll-chunk p[data-paged-paragraph] {margin: 0 0 .95em;}
+.mobile-scroll-chunk .reader-illustration img {max-height: 560px; object-fit: contain;}
+
+.mobile-scroll-range-paint {position: absolute; inset: 0; pointer-events: none;}
+.mobile-scroll-range-paint span {
+  position: absolute;
+  background: rgba(89, 157, 131, .28);
+  border-radius: 2px;
+}
+
+.mobile-scroll-range-tools {
+  position: absolute;
+  z-index: 24;
+  inset: 58px 8px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: var(--app-surface, #fbfaf5);
+  color: var(--app-ink, #273d34);
+  border: 1px solid var(--app-line, #ddd);
+  border-radius: 12px;
+  box-shadow: 0 5px 16px #16301e22;
+  padding: 4px 8px 4px 12px;
+  font-size: 12px;
+}
+
+.mobile-scroll-range-tools button {
+  min-height: 48px;
+  min-width: 48px;
+  flex: none;
+  padding: 4px;
+  font-weight: 650;
+  color: var(--app-accent, #254f43);
+}
+
+.mobile-scroll-reader[data-scroll-phone="false"] .mobile-scroll-reader-viewport {
+  scrollbar-color: var(--app-line) transparent;
+}
+
+.mobile-scroll-reader[data-scroll-phone="false"] .mobile-scroll-content {
+  padding-inline: clamp(20px, 3vw, 36px);
+}
+
+.mobile-scroll-reader[data-scroll-phone="false"] .mobile-scroll-range-tools {
+  inset: 8px 16px auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+}
+
+.mobile-scroll-reader[data-scroll-phone="false"] .mobile-scroll-range-tools button {
+  min-height: 30px;
+}

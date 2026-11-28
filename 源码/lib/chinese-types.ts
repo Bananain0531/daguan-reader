@@ -7,9 +7,37 @@ export type ChineseRange = {start:ChinesePosition;end:ChinesePosition;text:strin
 export type ChineseColor = 'yellow' | 'green' | 'blue' | 'pink';
 export type ChineseAnnotation = {
   id:string;kind:'highlight'|'note'|'bookmark';contentRevision:string;
-  range?:ChineseRange;position?:ChinesePosition;color:ChineseColor;note:string;
+  range?:ChineseRange;position?:ChinesePosition;color?:ChineseColor;note:string;
   createdAt:number;updatedAt:number;
 };
+// Old editions also assigned a palette color to standalone notes.
+export function textAnnotationColor(annotation: Pick<ChineseAnnotation, 'kind' | 'color'>) {
+  return annotation.kind === 'note' ? undefined : annotation.color;
+}
+
+export function findPageBookmark(annotations: readonly ChineseAnnotation[], book: ReaderBook, page: {start:ChinesePosition; end:ChinesePosition}) {
+  const {start,end}=page;
+  const endsParagraph=end.offset===book.chapters[end.chapter]?.paragraphs[end.paragraph]?.length;
+  return annotations.find(({kind,position})=>{
+    if(kind!=='bookmark' || !position)return false;
+    const from=compareChinesePosition(position,start), to=compareChinesePosition(position,end);
+    // A paragraph split at this offset continues on the next page.
+    return from===0 || (from>0 && (to<0 || (to===0 && endsParagraph)));
+  });
+}
+
+export function sameTextRange(a?: ChineseRange | null, b?: ChineseRange | null) {
+  return !!a && !!b && compareChinesePosition(a.start, b.start) === 0 && compareChinesePosition(a.end, b.end) === 0;
+}
+
+export function withTextNote(previous: ChineseAnnotation | undefined, range: ChineseRange, text: string, contentRevision: string): ChineseAnnotation {
+  const now = Date.now();
+  return {
+    id: previous?.id ?? crypto.randomUUID(), contentRevision, range,
+    ...(previous?.kind === 'highlight' ? {kind: 'highlight', color: previous.color} : {kind: 'note'}),
+    note: text.trim(), createdAt: previous?.createdAt ?? now, updatedAt: now,
+  };
+}
 export type ChinesePreferences = {
   font:'song'|'hei';fontSize:number;lineHeight:number;width:number;indent:boolean;
   theme:'paper'|'light'|'dark';
@@ -18,7 +46,7 @@ export const defaultChinesePreferences:ChinesePreferences = {font:'song',fontSiz
 export type ChineseBookState = {
   bookId:string;contentRevision:string;readingType:ChineseReadingType;sourceLanguage:string;
   position:ChinesePosition;annotations:ChineseAnnotation[];version:number;updatedAt:number;progress:number;
-  title?:string;author?:string;
+  title?:string;author?:string;lastReadAt?:number;
   readingProfile?:'english'|'chinese';
 };
 export type ChineseLibraryEntry = LibraryEntry & {
@@ -68,10 +96,26 @@ export function validateChineseRange(book:ReaderBook,input:unknown):ChineseRange
   if(text!==input.text)throw new ChineseValidationError('选文与原文位置不一致，请重新选取。');
   return {start,end,text};
 }
+const progressIndexes = new WeakMap<ReaderBook['chapters'], {total:number; starts:number[][]}>();
 export function chineseProgress(book:ReaderBook,position:ChinesePosition){
-  let total=0,read=0;
-  book.chapters.forEach((chapter,c)=>chapter.paragraphs.forEach((text,p)=>{total+=text.length;if(c<position.chapter||c===position.chapter&&p<position.paragraph)read+=text.length;else if(c===position.chapter&&p===position.paragraph)read+=Math.min(text.length,position.offset);}));
-  return total?Math.min(100,Math.max(0,Math.round(read/total*100))):0;
+  let index=progressIndexes.get(book.chapters);
+  if(!index){
+    let total=0;
+    const starts=book.chapters.map(chapter=>{
+      const offsets=[total];
+      for(const text of chapter.paragraphs){total+=text.length;offsets.push(total);}
+      return offsets;
+    });
+    index={total,starts};
+    progressIndexes.set(book.chapters,index);
+  }
+  if(!index.total || position.chapter<0)return 0;
+  const starts=index.starts[position.chapter];
+  if(!starts)return 100;
+  const paragraph=Math.min(Math.max(0,position.paragraph),starts.length-1);
+  const length=book.chapters[position.chapter].paragraphs[paragraph]?.length||0;
+  const read=starts[paragraph]+(paragraph===position.paragraph?Math.min(length,position.offset):0);
+  return Math.min(100,Math.max(0,Math.round(read/index.total*100)));
 }
 export async function chineseContentRevision(book:ReaderBook){
   const bytes=new TextEncoder().encode(JSON.stringify(book.chapters.map(chapter=>[chapter.id,chapter.title,chapter.paragraphs])));
@@ -86,9 +130,9 @@ export function validateChineseAnnotations(book:ReaderBook,revision:string,input
   if(!Array.isArray(input)||input.length>2000||JSON.stringify(input).length>600000)throw new ChineseValidationError('笔记数量或内容过多，请先导出整理。',413);
   const ids=new Set<string>();
   return input.map(value=>{
-    if(!object(value)||typeof value.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(value.id)||ids.has(value.id)||!['highlight','note','bookmark'].includes(String(value.kind))||value.contentRevision!==revision||!['yellow','green','blue','pink'].includes(String(value.color))||typeof value.note!=='string'||value.note.length>5000||typeof value.createdAt!=='number'||!Number.isSafeInteger(value.createdAt)||value.createdAt<0||typeof value.updatedAt!=='number'||!Number.isSafeInteger(value.updatedAt)||value.updatedAt<value.createdAt)throw new ChineseValidationError('笔记内容或原文版本无效，请核对后重试。');
+    if(!object(value)||typeof value.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(value.id)||ids.has(value.id)||!['highlight','note','bookmark'].includes(String(value.kind))||value.contentRevision!==revision||((value.kind==='highlight'||value.color!==undefined)&&!['yellow','green','blue','pink'].includes(String(value.color)))||typeof value.note!=='string'||value.note.length>5000||typeof value.createdAt!=='number'||!Number.isSafeInteger(value.createdAt)||value.createdAt<0||typeof value.updatedAt!=='number'||!Number.isSafeInteger(value.updatedAt)||value.updatedAt<value.createdAt)throw new ChineseValidationError('笔记内容或原文版本无效，请核对后重试。');
     ids.add(value.id);
-    const base={id:value.id,kind:value.kind as ChineseAnnotation['kind'],contentRevision:revision,color:value.color as ChineseColor,note:value.note,createdAt:value.createdAt,updatedAt:value.updatedAt};
+    const base={id:value.id,kind:value.kind as ChineseAnnotation['kind'],contentRevision:revision,...(value.kind!=='note'&&value.color?{color:value.color as ChineseColor}:{}),note:value.note,createdAt:value.createdAt,updatedAt:value.updatedAt};
     if(value.kind==='bookmark')return {...base,position:validateChinesePosition(book,value.position)};
     return {...base,range:validateChineseRange(book,value.range)};
   });

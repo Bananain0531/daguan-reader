@@ -58,8 +58,8 @@ const pages=[page];
 const fixture=(id,count=1)=>({id,title:id,author:'test',format:'TXT',chapters:Array.from({length:count},(_,c)=>({id:String(c+1),title:`Chapter ${c+1}`,paragraphs:[`${id}: Mara waited at the store in chapter ${c+1}. She looked for a signal. `]}))});
 const requestsFor=name=>report.requests.filter(row=>row.scenario===name);
 const task=(target,owner,bookId)=>target.evaluate(async({owner,bookId})=>{const p=await import('/lib/local-assist/preprocessing.ts');return p.getPreprocessTask(owner,bookId);},{owner,bookId});
-async function start(target,owner,book,budget=1000000,acknowledgeUncertain=false){
-  return target.evaluate(async({owner,book,budget,acknowledgeUncertain})=>{const p=await import('/lib/local-assist/preprocessing.ts');await p.startPreprocessing(owner,book,budget,undefined,acknowledgeUncertain);},{owner,book,budget,acknowledgeUncertain});
+async function start(target,owner,book,acknowledgeUncertain=false){
+  return target.evaluate(async({owner,book,acknowledgeUncertain})=>{const p=await import('/lib/local-assist/preprocessing.ts');await p.startPreprocessing(owner,book,undefined,acknowledgeUncertain);},{owner,book,acknowledgeUncertain});
 }
 async function waitUntil(check,label,timeout=30000){
   const deadline=Date.now()+timeout;let value;
@@ -91,8 +91,6 @@ try{
   assert(prepared.batches>=100,'a single 600,000-character CJK paragraph must form 100+ bounded batches');
   assert.equal(prepared.chars,600000);assert(prepared.coverage&&prepared.contiguous);assert(prepared.samePromiseResult);assert.equal(prepared.workerStarts,1);assert(prepared.ticks>0,'worker preparation must yield to browser events');assert(prepared.maxGap<2000,'preparation must keep the main thread responsive');
   respond=async body=>success(body);
-  await start(page,'qa-long-owner',long,1000);
-  const paused=await waitStatus(page,'qa-long-owner',long.id,'budget-paused');assert.equal(requestsFor(scenario).length,0);checkNoReservation(paused);
   await Promise.all([start(page,'qa-long-owner',long),start(page,'qa-long-owner',long)]);
   const longDone=await waitStatus(page,'qa-long-owner',long.id,'completed',60000);
   assert.equal(longDone.completed,prepared.batches);assert.equal(requestsFor(scenario).length,prepared.batches);assert.equal(longDone.input,prepared.batches*100);assert.equal(longDone.output,prepared.batches*50);checkNoReservation(longDone);
@@ -148,14 +146,14 @@ try{
   assert.equal(legacyDone.completed,42);assert.equal(requestsFor(scenario).length,31,'legacy successful batches must never be sent again');assert(requestsFor(scenario).every(row=>row.chapter>=11),'only the remaining chapters are dispatched');assert.equal(legacyDone.input,30675+31*100);assert.equal(legacyDone.output,15472+31*50);assert.equal(legacyDone.unconfirmed||0,0);checkNoReservation(legacyDone);
   const legacyKeys=new Set(legacy.rows.map(row=>row.key)),afterLegacy=await rows(page,legacyOwner);assert.equal(afterLegacy.length,42);assert.deepEqual(afterLegacy.filter(row=>legacyKeys.has(row.key)),legacy.rows,'all eleven original scene rows remain unchanged');
   pass(scenario,{reusedBatches:11,calls:31,input:legacyDone.input,output:legacyDone.output});
-  scenario='invalid-attempt-budget';
-  const budgetBook=fixture('qa-retry-budget');
-  const retryBudget=await page.evaluate(async book=>{const p=await import('/lib/local-assist/preprocessing.ts'),prepared=await p.prepareBookPreprocessing(book);return p.preprocessBatchReservation(prepared.batches[0])+149;},budgetBook);
-  let budgetFixed=false;respond=async body=>budgetFixed?success(body):invalid(body);
-  await start(page,'qa-budget-owner',budgetBook,retryBudget);
-  const budgetPaused=await waitStatus(page,'qa-budget-owner',budgetBook.id,'budget-paused');assert.equal(requestsFor(scenario).length,1,'invalid response cost must prevent a retry that exceeds the budget');assert.equal(budgetPaused.input,100);assert.equal(budgetPaused.output,50);checkNoReservation(budgetPaused);
-  budgetFixed=true;await start(page,'qa-budget-owner',budgetBook);const budgetDone=await waitStatus(page,'qa-budget-owner',budgetBook.id,'completed');assert.equal(requestsFor(scenario).length,2);assert.equal(budgetDone.input,200);assert.equal(budgetDone.output,100);checkNoReservation(budgetDone);
-  pass(scenario,{calls:2,budget:retryBudget});
+  scenario='retry-cost-accounting';
+  const retryBook=fixture('qa-retry-cost');
+  let firstInvalid=true;
+  respond=async body=>{if(firstInvalid){firstInvalid=false;return invalid(body);}return success(body);};
+  await start(page,'qa-retry-owner',retryBook);
+  const retryDone=await waitStatus(page,'qa-retry-owner',retryBook.id,'completed');
+  assert.equal(requestsFor(scenario).length,2);assert.equal(retryDone.input,200);assert.equal(retryDone.output,100);checkNoReservation(retryDone);
+  pass(scenario,{calls:2});
 
   for(const action of ['pause','cancel','pagehide','offline']){
     scenario=`${action}-in-flight`;const book=fixture(`qa-${action}-in-flight`,2),owner=`qa-${action}-owner`,gate=deferred();let held=true;
@@ -214,7 +212,7 @@ try{
   respond=async body=>{if(abortOnce){abortOnce=false;return {abort:true};}return success(body);};
   await start(page,uncertainOwner,uncertain);const unknown=await waitStatus(page,uncertainOwner,uncertain.id,'uncertain');assert(unknown.needsAcknowledgement,'unknown outcomes require acknowledgment independently of task status');assert(unknown.unconfirmed>0,'unknown outcomes remain reserved separately in the budget');checkNoReservation(unknown);assert.equal(requestsFor(scenario).length,1);
   await assert.rejects(()=>start(page,uncertainOwner,uncertain));assert.equal(requestsFor(scenario).length,1,'an unknown billing outcome cannot auto-retry');
-  await start(page,uncertainOwner,uncertain,1000000,true);const acknowledged=await waitStatus(page,uncertainOwner,uncertain.id,'completed');assert.equal(requestsFor(scenario).length,2);assert(!acknowledged.needsAcknowledgement);assert.equal(acknowledged.unconfirmed,unknown.unconfirmed,'acknowledging a retry must not erase the unknown prior cost');checkNoReservation(acknowledged);
+  await start(page,uncertainOwner,uncertain,true);const acknowledged=await waitStatus(page,uncertainOwner,uncertain.id,'completed');assert.equal(requestsFor(scenario).length,2);assert(!acknowledged.needsAcknowledgement);assert.equal(acknowledged.unconfirmed,unknown.unconfirmed,'acknowledging a retry must not erase the unknown prior cost');checkNoReservation(acknowledged);
   pass(scenario,{calls:2,status:acknowledged.status});
 
   scenario='cancelled-unknown-needs-ack';
@@ -227,15 +225,13 @@ try{
   assert.equal(cancelledUnknownTask.completed,0);assert.equal(requestsFor(scenario).length,1,'cancelling an unknown request cannot trigger an automatic retry');
   await assert.rejects(()=>start(page,cancelledUnknownOwner,cancelledUnknown));assert.equal(requestsFor(scenario).length,1,'cancelled unknown outcomes still require explicit acknowledgment before retry');
   const stillUnconfirmed=await task(page,cancelledUnknownOwner,cancelledUnknown.id);assert(stillUnconfirmed.needsAcknowledgement);assert.equal(stillUnconfirmed.unconfirmed,cancelledUnknownTask.unconfirmed);
-  await start(page,cancelledUnknownOwner,cancelledUnknown,1000000,true);const cancelledUnknownDone=await waitStatus(page,cancelledUnknownOwner,cancelledUnknown.id,'completed');
+  await start(page,cancelledUnknownOwner,cancelledUnknown,true);const cancelledUnknownDone=await waitStatus(page,cancelledUnknownOwner,cancelledUnknown.id,'completed');
   assert.equal(cancelledUnknownDone.completed,2);assert.equal(requestsFor(scenario).length,3,'acknowledgment retries only the two unfinished batches');assert(!cancelledUnknownDone.needsAcknowledgement,'explicit acknowledgment clears the retry guard');assert.equal(cancelledUnknownDone.unconfirmed,cancelledUnknownTask.unconfirmed,'acknowledgment cannot erase potentially billed prior usage');assert.equal(cancelledUnknownDone.input,200);assert.equal(cancelledUnknownDone.output,100);checkNoReservation(cancelledUnknownDone);
   pass(scenario,{calls:3,completed:2,unconfirmed:cancelledUnknownDone.unconfirmed});
   scenario='orphaned-lease-recovery';
   const orphan=fixture('qa-orphaned-lease',2),orphanOwner='qa-orphaned-owner';respond=async body=>success(body);
-  await start(page,orphanOwner,orphan,1000);await waitStatus(page,orphanOwner,orphan.id,'budget-paused');
   await page.evaluate(async({owner,bookId})=>{
     const db=await import('/lib/local-data/database.ts');
-    await db.localMutate(owner,'preprocess:task:'+bookId,current=>({...current,status:'paused',updatedAt:Date.now()}));
     await db.localSet(owner,'preprocess:lease:global',{id:'orphaned-closed-tab',bookId,expires:Date.now()+180000});
   },{owner:orphanOwner,bookId:orphan.id});
   await start(page,orphanOwner,orphan);const reclaimed=await waitStatus(page,orphanOwner,orphan.id,'completed');assert.equal(reclaimed.completed,2);assert.equal(requestsFor(scenario).length,2,'a granted Web Lock can reclaim a lease left by a closed tab');checkNoReservation(reclaimed);

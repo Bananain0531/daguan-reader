@@ -17,3 +17,26 @@ export function captureTextAnchor(root: HTMLElement): TextAnchor | null {
   const start = point(range.startContainer, range.startOffset), end = point(range.endContainer, range.endOffset);
   return start && end ? {start, end} : null;
 }
+
+export async function copyReadingText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Older Android WebViews support copy events even without the async Clipboard API.
+  }
+
+  let copied = false;
+  const write = (event: ClipboardEvent) => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData('text/plain', text);
+    event.preventDefault();
+    copied = true;
+  };
+  document.addEventListener('copy', write, {once: true});
+  try {
+    if (!document.execCommand('copy') || !copied) throw new Error('无法复制所选原文。');
+  } finally {
+    document.removeEventListener('copy', write);
+  }
+}

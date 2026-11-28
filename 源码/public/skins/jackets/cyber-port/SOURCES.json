@@ -1,0 +1,32 @@
+{
+  "skin": "cyber-port",
+  "tool": "built-in image_gen",
+  "prompt": "A single full-bleed printmaker's plate: perfect landscape 3:2 aspect ratio, precisely THREE equal columns by TWO equal rows, six separate SQUARE book cover designs meeting flush with one another. No margins, gutters or separation lines. Absolutely NO TEXT, numbers, letters, labels, glyphs, logo, UI, or mockups. In EVERY individual panel the entire upper-left 60% is completely quiet flat background for future live type; expressive imagery enters at lower right and peeks around the far right edge. All six prints are carefully composed differently, precise and charming when reduced to a small book jacket, same premium print series. Panels independent, no artwork connecting across boundaries. An award-winning graphic silkscreen series by a near-future independent sci-fi imprint. Very dark flat ink stock with extravagant, precisely registered brilliant red, hot fuchsia, cyan, cobalt, yellow or orange luminous key art, sharp screen printed curves and deliberate graphic silhouettes. Flat crisp industrial print with controlled local transparency overprints, saturated colour confined to the right and bottom of EACH panel. Visually distinct strong motifs. TOP LEFT: an enormous translucent electric-cyan mechanical jellyfish with cobalt ribbed transparent bell, fine glowing cyan and orange hanging fiberoptic tentacles trailing across the lower right, midnight marine-black background. TOP MIDDLE: an exploded orange/coral industrial camera lens, three visible rings of optical glass in closeup, hard orange mechanical vanes and a small cinematic cyan reflection on very dark aubergine. TOP RIGHT: a curved short nose maglev engine emerging from the lower-right edge, dynamic diagonals and bright acid-yellow running lamps over ultramarine, neon-pink sky slots beneath the elevated guideway. BOTTOM LEFT: one crimson red translucent data cassette cartridge in isometric perspective with dark spool geometry and electric-yellow highlights, set on almost-black maroon, no writing or tape labels. BOTTOM MIDDLE: a huge brilliant cyan arctic mechanical moth, stylized angular wings with magenta iridescent printed circuits and a few surgical orange accents on near-black night ink. BOTTOM RIGHT: close-up of an electric-violet industrial robotic gripper, a three-fingered metal machine hand balancing a hot vermilion glass orb over ink-indigo, crisp magenta and tangerine reflective accents. All six immediately legible at thumbnail size; no people, violence, guns, letters, fake interface or instructions.",
+  "textInk": "#F3F5FF",
+  "assets": [
+    {
+      "file": "05.webp",
+      "name": "光纤水母"
+    },
+    {
+      "file": "06.webp",
+      "name": "分解镜头"
+    },
+    {
+      "file": "07.webp",
+      "name": "磁悬夜车"
+    },
+    {
+      "file": "08.webp",
+      "name": "绯红磁带"
+    },
+    {
+      "file": "09.webp",
+      "name": "电子飞蛾"
+    },
+    {
+      "file": "10.webp",
+      "name": "机械持珠"
+    }
+  ]
+}

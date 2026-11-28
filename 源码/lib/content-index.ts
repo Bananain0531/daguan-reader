@@ -2,10 +2,10 @@ import type {ReaderBook} from './sample-book';
 import {contentParagraphs} from './book-content';
 import type {ReadingCutoff} from './analysis-types';
 
-export type SourceParagraph={chapter:number;paragraph:number;text:string};
+export type SourceParagraph={chapter:number;paragraph:number;text:string;start?:number;end?:number};
 export type ContentBlock={id:string;parts:SourceParagraph[]};
 export type ContentIndex={version:2;bookId:string;fingerprint:string;blocks:ContentBlock[]};
-export function sourceId(p:ReadingCutoff){return `c${p.chapter+1}p${p.paragraph+1}`;}
+export function sourceId(p:ReadingCutoff&{start?:number;end?:number}){return `c${p.chapter+1}p${p.paragraph+1}`+(p.start!==undefined&&p.end!==undefined?`s${p.start}e${p.end}`:'');}
 export async function hashContent(value:unknown){const bytes=new TextEncoder().encode(JSON.stringify(value));const digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 export function beforeOrAt(point:ReadingCutoff,cutoff:ReadingCutoff){return point.chapter<cutoff.chapter||(point.chapter===cutoff.chapter&&point.paragraph<=cutoff.paragraph);}
 // Natural paragraph boundaries are retained. An exceptionally long paragraph

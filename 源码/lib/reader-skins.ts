@@ -1,170 +1,50 @@
-export const paidReaderSkins = ['jiangnan-mist', 'qinglv-mountains'] as const;
-export type PaidReaderSkin = typeof paidReaderSkins[number];
-export type ReaderSkin = 'ink-study' | PaidReaderSkin;
-export type ShelfMotion = 'auto' | 'on' | 'off';
+import {localGet,localMutate,subscribeLocalData} from './local-data/database';
 
-type SkinAsset = { version: 1; image: Blob };
-type SkinAppearance = { skin: ReaderSkin; shelfMotion: ShelfMotion };
-export type ReaderSkinState = SkinAppearance & {
-  installed: PaidReaderSkin[];
-  image: Blob | null;
-};
+export const readerSkins=[
+  {id:'ink-study',name:'墨色书房',image:null},
+  {id:'xijie-print',name:'西街花信',image:'/skins/xijie/scene.webp'},
+  {id:'neon-dusk',name:'霓虹暮色',image:'/skins/neon-dusk/scene.webp'},
+  {id:'jade-ferry',name:'青山渡',image:'/skins/jade-ferry/scene.webp'},
+  {id:'ink-wash',name:'水墨远山',image:'/skins/ink-wash.webp'},
+  {id:'mucha-garden',name:'穆夏花园',image:'/skins/mucha-garden.webp'},
+  {id:'summer-coast',name:'海街盛夏',image:'/skins/summer-coast/scene.webp'},
+  {id:'cyber-port',name:'雨港夜线',image:'/skins/cyber-port/scene.webp'},
+] as const;
+export type ReaderSkin=typeof readerSkins[number]['id'];
+export type ShelfMotion='auto'|'on'|'off';
+export const readerPapers=[
+  {id:'default',name:'默认'},
+  {id:'xijie-letter',name:'刺桐笺'},
+  {id:'dusk-letter',name:'暮光笺'},
+  {id:'mist-paper',name:'岚笺'},
+  {id:'sea-salt-paper',name:'海盐笺'},
+  {id:'nightline-paper',name:'夜航笺'},
+  {id:'xuan',name:'素宣'},
+  {id:'parchment',name:'暖羊皮'},
+  {id:'pale-jade',name:'淡青'},
+  {id:'mist',name:'薄雾'},
+  {id:'lemon-cream',name:'柠檬奶油'},
+  {id:'pine-xuan',name:'松白宣'},
+  {id:'journal-ivory',name:'米白手账'},
+  {id:'cloud-berry',name:'云莓粉'},
+  {id:'ice-silver',name:'冰蓝银'},
+] as const;
+export type ReaderPaper=typeof readerPapers[number]['id'];
+export type ReaderSkinState={version:1;skin:ReaderSkin;shelfMotion:ShelfMotion;paper:ReaderPaper};
+const key='preferences:skin';
+export const defaultReaderSkinState:ReaderSkinState={version:1,skin:'ink-study',shelfMotion:'auto',paper:'default'};
 
-export const defaultReaderSkinState: ReaderSkinState = {
-  skin: 'ink-study', shelfMotion: 'auto', installed: [], image: null,
-};
-
-const databaseName = 'transight-reader-skins';
-const changeEvent = 'transight:reader-skins-changed';
-const storageSignal = 'transight:reader-skins-signal';
-const maxAssetBytes = 4 * 1024 * 1024;
-
-function isPaidSkin(skin: unknown): skin is PaidReaderSkin {
-  return paidReaderSkins.some(value => value === skin);
+function normalize(value?:Partial<ReaderSkinState>):ReaderSkinState{
+  return {version:1,skin:readerSkins.find(item=>item.id===value?.skin)?.id??defaultReaderSkinState.skin,
+    shelfMotion:value?.shelfMotion==='on'||value?.shelfMotion==='off'?value.shelfMotion:'auto',
+    paper:readerPapers.find(item=>item.id===value?.paper)?.id??'default'};
 }
-
-function normalizeAppearance(value?: Partial<SkinAppearance>): SkinAppearance {
-  return {
-    skin: isPaidSkin(value?.skin) ? value.skin : 'ink-study',
-    shelfMotion: value?.shelfMotion === 'on' || value?.shelfMotion === 'off' ? value.shelfMotion : 'auto',
-  };
+export async function readReaderSkins(libraryId:string){
+  return normalize(await localGet<ReaderSkinState>(libraryId,key));
 }
-
-function assetKey(accountId: string, skin: PaidReaderSkin) {
-  return [accountId, skin];
+export async function saveReaderSkinAppearance(libraryId:string,patch:Partial<ReaderSkinState>){
+  await localMutate<ReaderSkinState>(libraryId,key,value=>normalize({...value,...patch}));
 }
-
-function openSkinDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('assets');
-      request.result.createObjectStore('appearance');
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function requestValue<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function commit(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error('本机外观保存未完成。'));
-  });
-}
-
-function announce(accountId: string) {
-  window.dispatchEvent(new CustomEvent(changeEvent, { detail: accountId }));
-  // Other tabs reload their own account snapshot. The signal contains no assets or preferences.
-  try { localStorage.setItem(storageSignal, crypto.randomUUID()); } catch {/* Current tab still updates. */}
-}
-
-export function subscribeReaderSkins(accountId: string, onChange: () => void) {
-  const changed = (event: Event) => {
-    if ((event as CustomEvent<string>).detail === accountId) onChange();
-  };
-  const storage = (event: StorageEvent) => { if (event.key === storageSignal) onChange(); };
-  window.addEventListener(changeEvent, changed);
-  window.addEventListener('storage', storage);
-  return () => {
-    window.removeEventListener(changeEvent, changed);
-    window.removeEventListener('storage', storage);
-  };
-}
-
-function validAsset(value: unknown): value is SkinAsset {
-  const asset = value as SkinAsset | undefined;
-  return asset?.version === 1 && asset.image instanceof Blob && asset.image.type === 'image/webp' && asset.image.size > 12 && asset.image.size <= maxAssetBytes;
-}
-
-async function validateImage(image: Blob) {
-  try {
-    if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(image);
-      bitmap.close();
-    } else {
-      const url = URL.createObjectURL(image);
-      try {
-        const preview = new Image();
-        preview.src = url;
-        await preview.decode();
-      } finally { URL.revokeObjectURL(url); }
-    }
-  } catch { throw new Error('皮肤文件无法打开，请重新下载。'); }
-}
-
-export async function readReaderSkins(accountId: string): Promise<ReaderSkinState> {
-  if (!accountId) return defaultReaderSkinState;
-  const db = await openSkinDatabase();
-  try {
-    const transaction = db.transaction(['assets', 'appearance'], 'readonly');
-    const store = transaction.objectStore('assets');
-    const [appearance, assets] = await Promise.all([
-      requestValue(transaction.objectStore('appearance').get(accountId)),
-      Promise.all(paidReaderSkins.map(skin => requestValue(store.get(assetKey(accountId, skin))))),
-    ]);
-    const preferred = normalizeAppearance(appearance);
-    const installed = paidReaderSkins.filter((_, index) => validAsset(assets[index]));
-    const selected = isPaidSkin(preferred.skin) ? assets[paidReaderSkins.indexOf(preferred.skin)] : null;
-    if (validAsset(selected)) return { ...preferred, installed, image: selected.image };
-    return { ...preferred, skin: 'ink-study', installed, image: null };
-  } finally { db.close(); }
-}
-
-export async function isReaderSkinInstalled(accountId: string, skin: PaidReaderSkin) {
-  if (!accountId) return false;
-  const db = await openSkinDatabase();
-  try {
-    return validAsset(await requestValue(db.transaction('assets').objectStore('assets').get(assetKey(accountId, skin))));
-  } finally { db.close(); }
-}
-
-export async function installReaderSkin(accountId: string, skin: PaidReaderSkin, image: Blob) {
-  if (!accountId || !isPaidSkin(skin)) throw new Error('无法识别此皮肤。');
-  const asset = { version: 1, image } as const;
-  if (!validAsset(asset)) throw new Error('皮肤文件无效，请重新下载。');
-  const signature = new Uint8Array(await image.slice(0, 12).arrayBuffer());
-  const tag = String.fromCharCode(...signature);
-  if (!tag.startsWith('RIFF') || !tag.endsWith('WEBP')) throw new Error('皮肤文件无效，请重新下载。');
-  await validateImage(image);
-  const db = await openSkinDatabase();
-  try {
-    const transaction = db.transaction('assets', 'readwrite');
-    const saved = commit(transaction);
-    transaction.objectStore('assets').put(asset, assetKey(accountId, skin));
-    await saved;
-  } finally { db.close(); }
-  announce(accountId);
-}
-
-export async function saveReaderSkinAppearance(accountId: string, patch: Partial<SkinAppearance>) {
-  if (!accountId) return;
-  const db = await openSkinDatabase();
-  try {
-    const transaction = db.transaction(['appearance', 'assets'], 'readwrite');
-    const saved = commit(transaction);
-    const store = transaction.objectStore('appearance');
-    const current = store.get(accountId);
-    current.onsuccess = () => {
-      const updated = normalizeAppearance({ ...current.result, ...patch });
-      if (!isPaidSkin(patch.skin)) {
-        store.put(updated, accountId);
-        return;
-      }
-      const asset = transaction.objectStore('assets').get(assetKey(accountId, patch.skin));
-      asset.onsuccess = () => {
-        if (validAsset(asset.result)) store.put(updated, accountId);
-        else transaction.abort();
-      };
-    };
-    await saved;
-  } finally { db.close(); }
-  announce(accountId);
+export function subscribeReaderSkins(libraryId:string,onChange:()=>void){
+  return subscribeLocalData(event=>{if(event.workspace===libraryId&&(event.key===key||event.key==='archive:merged'))onChange();});
 }

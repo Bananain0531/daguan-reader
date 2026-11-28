@@ -1,186 +1,525 @@
 "use client";
-import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
-import {ArrowLeft,ArrowUpLeft,BookOpen,BookText,Bookmark,Check,ChevronLeft,ChevronRight,Download,Highlighter,LoaderCircle,Menu,NotebookPen,Search,Send,Sparkles,Trash2,X} from 'lucide-react';
+import {ReaderSelect} from './reader-select';
+import {Fragment,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {ArrowLeft,ArrowUpLeft,BookOpen,BookText,Bookmark,Check,ChevronLeft,ChevronRight,Download,LoaderCircle,NotebookPen,Pencil,Search,Sparkles,Trash2,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {useRouter} from 'next/navigation';
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
-import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle} from '@/components/ui/sheet';
 import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
-import ReaderAppHeader from '@/components/reader-app-header';
-import ReadingSettings from '@/components/reading-settings';
+import MobileBookToolbar,{MobilePanelExpand,useMobileBookChromeGesture} from '@/components/mobile-book-toolbar';
+import MobileScrollReader from '@/components/mobile-scroll-reader';
+import {useBookReadingMode, type BookReadingMode} from '@/components/use-book-reading-mode';
+import {useMobileLayout} from '@/components/use-mobile-layout';
+import {ReaderSelectionActions} from './reader-selection-actions';
+import {BookTextSearch} from './mobile-book-search';
+import {DirectoryButton, ReaderDirectory} from './reader-directory';
+import {ReaderSelectionToolbar} from '@/components/reader-selection-toolbar';
+import {copyReadingText} from '@/lib/reader-selection';
+import {BookAnnotationList} from './book-annotation-list';
+import {useMobileBack} from '@/components/mobile-back';
+import {exportBookNotes} from '@/lib/book-note-export';
+import {fileSelectionCancelled} from '@/lib/portable-files';
+import {useBookRecordJump,type RecordPreview} from '@/components/use-book-record-jump';
+import {comparePagedPosition} from '@/lib/paged-reader';
+import {PreprocessButton} from './preprocess-button';
+import {createTextImportIntent,queueImportedTextBook,type TextImportIntent} from '@/lib/local-assist/preprocessing-import-intent';
+import {useLocalBookIndex} from './book-local-index-status';
+import type {LibraryImportOptions} from './local-data-manager';
+import ReaderAppHeader, {DesktopReadingSettingsButton} from '@/components/reader-app-header';
+import ReadingSettings, {type ReadingSettingsTab} from '@/components/reading-settings';
+import {ReadingJumpActions} from './reading-jump-actions';
 import {useReadingPreferences} from '@/components/reading-preferences-provider';
 import {getWorkspaceSession,setWorkspaceSession} from '@/lib/reading-workspace-session';
-import AIConnectionSettings from '@/components/ai-connection-settings';
 import BookIllustrations from '@/components/book-illustrations';
 import BookShelfCover from '@/components/book-shelf-cover';
-import {ReadingShelf,ShelfAdd,ShelfContinue} from '@/components/reading-shelf';
+import {getShelfView,ReadingShelf,ShelfAdd,ShelfContinue, ShelfBookGrid, ShelfBookCard, ShelfBookSummary, ShelfBookActions,ShelfRestoringBook,ShelfViewToggle} from '@/components/reading-shelf';
 import ChineseImportPreview from '@/components/chinese-import-preview';
 import {useChineseLibrary} from '@/components/use-chinese-library';
 import {useBookViewHistory} from '@/components/use-book-view-history';
 import {useResizablePanel,PanelResizeHandle} from '@/components/use-resizable-panel';
-import {chineseProgress,type ChineseAnnotation,type ChineseColor,type ChinesePosition,type ChineseRange} from '@/lib/chinese-types';
-import {captureChineseSelection,chineseTextPieces,exportChineseNotes,locateChinesePosition,visibleChinesePosition,visibleChineseEnd} from '@/lib/chinese-reader-dom';
-import {chineseSample} from '@/lib/chinese-sample';
+import {chineseProgress,findPageBookmark,sameTextRange as sameRange,textAnnotationColor,withTextNote,type ChineseAnnotation,type ChineseColor,type ChinesePosition,type ChineseRange} from '@/lib/chinese-types';
+import {chineseTextPieces,exportChineseNotes} from '@/lib/chinese-reader-dom';
+import PagedReader,{type PagedReaderHandle,type PagedSelectionMeta,type PageInfo,type PageFragment} from '@/components/paged-reader';
 import {runChineseAnalysis} from '@/lib/chinese-analysis-client';
-import {AI_CONNECTION_CHANGED,watchAIConnectionRevision} from '@/lib/ai-connection-events';
-import type {ChineseAnalysisResult,ChineseAnalysisProgress,ChineseAnalysisInput} from '@/lib/chinese-analysis-types';
-import type {ReaderAccount} from '@/lib/account-types';
+import ChineseLexicalPanel from '@/components/chinese-lexical-panel';
+import ChineseContentPanel,{type ChineseContentView,type ChineseContentTurn,type ChineseStoppedAnswer} from '@/components/chinese-content-panel';
+import {AI_CONNECTION_CHANGED,AI_CONNECTION_REFRESH,watchAIConnectionRevision} from '@/lib/ai-connection-events';
+import {activeConnection,connectionRevision} from '@/lib/local-assist/connections';
+import type {ChineseAnalysisProgress} from '@/lib/chinese-analysis-types';
 import type {ReaderBook} from '@/lib/sample-book';
 import {useReaderWorkspace} from '@/components/use-reader-workspace';
 import {loadLocalReaderSession,saveLocalReaderSession} from '@/lib/local-data/reader-session';
+import {ReadingConversationMenu} from './reading-conversation-menu';
+import {restoreChineseConversations, useChineseQuestionConversations, type ChineseConversations} from './use-chinese-question-conversations';
 import './chinese-reader.css';
 
 type Panel='contents'|'notes'|'ai'|null;
-type Chat={id:string;question:string;result:ChineseAnalysisResult;selection?:ChineseRange};
-type ChineseSession={messages:Chat[];question:string;selected:ChineseRange|null;panel:Panel;scope:'read'|'chapter'|'book';noteEditor:{range:ChineseRange;id?:string;note:string}|null;stopped?:{question:string;text:string};color:ChineseColor};
-const colorLabels:Record<ChineseColor,string>={yellow:'黄',green:'绿',blue:'蓝',pink:'粉'};
-const typeLabels={general:'通用',novel:'小说',nonfiction:'知识类',classic:'古文'};
+type Chat=ChineseContentTurn;
+type ChineseSession={aiMode?:'lexical'|'content';contentView?:ChineseContentView;summaryCharacters?:boolean;conversations?:ChineseConversations;messages:Chat[];question?:string;selected:ChineseRange|null;panel:Panel;scope:'read'|'chapter'|'book';noteEditor:{range:ChineseRange;id?:string;note:string}|null;stopped?:ChineseStoppedAnswer;color:ChineseColor};
 const errorText=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请稍后重试。';
-const sameRange=(a:ChineseRange|undefined,b:ChineseRange|undefined)=>Boolean(a&&b&&JSON.stringify(a)===JSON.stringify(b));
-function download(text:string,name:string){const url=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
-function ChineseAnswer({value,onLocate,onSave}:{value:ChineseAnalysisResult;onLocate:(point:ChinesePosition)=>void;onSave:()=>void}){
-  return <article className="zh-answer"><h3>{value.title}</h3><p className="zh-answer-primary">{value.primary}</p>{value.sections.map((section,index)=><section key={index}><h4>{section.heading}</h4><p>{section.content}</p><div className="zh-citations">{section.citations.map(id=>{const citation=value.citations.find(item=>item.id===id);return citation?<button key={id} onClick={()=>onLocate({chapter:citation.chapter,paragraph:citation.paragraph,offset:citation.start})}>{citation.chapterTitle} · 原文 <ChevronRight size={12}/></button>:null;})}</div></section>)}{value.citations.length>0&&<details className="zh-source-details"><summary>查看原文依据 · {value.citations.length} 处</summary>{value.citations.map(citation=><button key={citation.id} onClick={()=>onLocate({chapter:citation.chapter,paragraph:citation.paragraph,offset:citation.start})}><span>{citation.chapterTitle} · 第 {citation.paragraph+1} 段</span><q>{citation.text}</q></button>)}</details>}<div className="zh-answer-footer"><span>{value.scope}</span><button onClick={onSave}><NotebookPen size={13}/>保存解读</button></div></article>;
+function hasReadingHistory(entry:{lastReadAt?:number;progress:number;version:number}){
+  return (entry.lastReadAt??0)>0||entry.progress>0||entry.version>1;
 }
 
-export default function ChineseReader({account}:{account:ReaderAccount|null}){
+function openShelfImport() {
+  window.dispatchEvent(new Event('transight-open-import-options'));
+}
+
+export default function ChineseReader({recordPreview}: {recordPreview?: RecordPreview} = {}){
+  const previewing = !!recordPreview;
   const router=useRouter();
-  const owner=useReaderWorkspace(account?.id),library=useChineseLibrary(owner,{sharedPreferences:true}),active=library.opened,book=active?.book,state=active?.state;
+  const owner=useReaderWorkspace(),library=useChineseLibrary(owner,{sharedPreferences:true,recordPreview:previewing}),active=library.opened,book=active?.book,state=active?.state;
+  useLocalBookIndex(owner,book,'chinese',!previewing);
   const readingPreferences=useReadingPreferences(owner),prefs=readingPreferences.preferences.chinese;
   const assistantResize=useResizablePanel({ownerId:owner,mode:'chinese',defaultWidth:350});
+  const mobile=useMobileLayout();
+  const [readingMode, setReadingMode] = useBookReadingMode(mobile);
+  const scrolling = readingMode === 'scroll';
+  const TextSurface = scrolling ? MobileScrollReader : PagedReader;
+  const [rangeStage, setRangeStage] = useState<'idle' | 'start' | 'end' | 'confirm'>('idle');
+  const [hydratedBook, setHydratedBook] = useState<string|null>(null);
+  const [exportingNotes,setExportingNotes]=useState(false);
+  const [immersive,setImmersive]=useState(false),[showPagePosition,setShowPagePosition]=useState(false);
   const [panel,setPanel]=useState<Panel>(null),[chapter,setChapter]=useState(0),[selected,setSelected]=useState<ChineseRange|null>(null);
   const [selectionBox,setSelectionBox]=useState<{x:number;y:number}|null>(null),[color,setColor]=useState<ChineseColor>('yellow');
   const [noteEditor,setNoteEditor]=useState<{range:ChineseRange;id?:string;note:string}|null>(null),[noteSaving,setNoteSaving]=useState(false),[noteError,setNoteError]=useState('');
-  const [shelfDefaults]=useState(()=>getWorkspaceSession<{query:string;sort:string;scroll:number;preview:boolean}>(owner,'chinese','library','v1'));
-  const [notesTab,setNotesTab]=useState<'notes'|'bookmarks'>('notes'),[settingsOpen,setSettingsOpen]=useState(false),[readingSettingsOpen,setReadingSettingsOpen]=useState(false),[importFile,setImportFile]=useState<File|null>(null),[manualPreview,setManualPreview]=useState(shelfDefaults?.preview||false);
+  const [shelfDefaults]=useState(()=>getShelfView(owner,'chinese'));
+  const [notesTab,setNotesTab]=useState<'notes'|'bookmarks'>('notes'),[settingsTab,setSettingsTab]=useState<ReadingSettingsTab|null>(null),[previewFiles,setPreviewFiles]=useState<{file:File;intent:TextImportIntent}[]>([]);
+  const importFile=previewFiles[0]?.file||null;
   const [importing,setImporting]=useState(false),[importStatus,setImportStatus]=useState(''),[notice,setNotice]=useState(''),[localError,setLocalError]=useState('');
   const [shelfQuery,setShelfQuery]=useState(shelfDefaults?.query||''),[sort,setSort]=useState(shelfDefaults?.sort||'recent'),[removeId,setRemoveId]=useState('');
+  const [renamingId,setRenamingId]=useState(''),[renameTitle,setRenameTitle]=useState(''),[renameBusy,setRenameBusy]=useState(false),[renameError,setRenameError]=useState('');
+  async function saveChineseTitle(id:string){
+    if(!renameTitle.trim()||renameBusy)return;
+    setRenameBusy(true);setRenameError('');
+    try{await library.rename(id,renameTitle.trim());setRenamingId('');}
+    catch(failure){setRenameError(failure instanceof Error?failure.message:'标题未保存，请重试。');}
+    finally{setRenameBusy(false);}
+  }
   const [search,setSearch]=useState(''),[contentsTab,setContentsTab]=useState<'chapters'|'search'>('chapters');
-  const [scope,setScope]=useState<'read'|'chapter'|'book'>('read'),[question,setQuestion]=useState(''),[messages,setMessages]=useState<Chat[]>([]);
+  const [aiMode,setAIMode]=useState<'lexical'|'content'>('content');
+  const [contentView,setContentView]=useState<ChineseContentView>('question'),[summaryCharacters,setSummaryCharacters]=useState(false);
+  const [scope,setScope]=useState<'read'|'chapter'|'book'>('read'),[messages,setMessages]=useState<Chat[]>([]);
+  const sessionSaver=useRef(()=>{}),sessionHydrating=useRef(false),hydratedScope=useRef('');
+  const saveQuestionChange=useCallback(()=>sessionSaver.current(),[]);
+  const questions=useChineseQuestionConversations(owner,book?.id,state?.contentRevision,saveQuestionChange);
+  const {store:questionStore,current:questionRef,restore:restoreQuestions,stopAll:stopQuestions}=questions;
+  const asking=contentView==='question',chat=questions.thread.data;
   const [aiBusy,setAIBusy]=useState(false),[aiError,setAIError]=useState(''),[primary,setPrimary]=useState<string|null>(null),[progress,setProgress]=useState<ChineseAnalysisProgress|null>(null),[pendingQuestion,setPendingQuestion]=useState('');
   const [stoppedAnswer,setStoppedAnswer]=useState<ChineseSession['stopped']>();
-  const [focusParagraph,setFocusParagraph]=useState(-1),[returnPoint,setReturnPoint]=useState<ChinesePosition|null>(null),[locate,setLocate]=useState<{point:ChinesePosition;nonce:number}|null>(null);
+  const [focusPoint,setFocusPoint]=useState<ChinesePosition|null>(null),[returnPoint,setReturnPoint]=useState<ChinesePosition|null>(null),[locate,setLocate]=useState<{point:ChinesePosition;nonce:number}|null>(null);
+  // A visit owns only the displayed anchor; the library keeps the original reading position.
+  const visitOrigin = useRef<ChinesePosition | null>(null);
+  const [visitPosition, setVisitPosition] = useState<ChinesePosition | null>(null);
+  const displayedPosition = visitPosition ?? state?.position;
+  const visibleRange=useRef<{start:ChinesePosition;end:ChinesePosition} | null>(null);
+  const [pageBookmarked,setPageBookmarked]=useState(false);
+  const bookmarks=useMemo(()=>state?.annotations.filter(item=>item.kind==='bookmark' && item.contentRevision===state.contentRevision) ?? [],[state?.annotations,state?.contentRevision]);
+  const bookmarkInView=useCallback(()=>{
+    const range=visibleRange.current;
+    return range && book ? findPageBookmark(bookmarks,book,range) : undefined;
+  },[book,bookmarks]);
+  useLayoutEffect(()=>setPageBookmarked(!!bookmarkInView()),[bookmarkInView]);
   const [bookInfo,setBookInfo]=useState(false),[titleDraft,setTitleDraft]=useState(''),[authorDraft,setAuthorDraft]=useState('');
-  const inputRef=useRef<HTMLInputElement>(null),scrollRef=useRef<HTMLDivElement>(null),textRef=useRef<HTMLElement>(null),aiBottom=useRef<HTMLDivElement>(null);
-  const shelfRef=useRef<HTMLElement>(null),shelfScroll=useRef(shelfDefaults?.scroll||0);
-  const current=useRef(active),positionRef=useRef<ChinesePosition>({chapter:0,paragraph:0,offset:0}),positionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),restore=useRef(false);
-  const chatMemory=useRef(new Map<string,Chat[]>()),controller=useRef<AbortController|null>(null),actionToken=useRef(0),questionRevision=useRef(0),opening=useRef(false);
+  const inputRef=useRef<HTMLInputElement>(null),pagedRef=useRef<PagedReaderHandle>(null);
+  const importIntent=useRef<TextImportIntent|null>(null);
+  useEffect(()=>{importIntent.current=null;setPreviewFiles([]);},[owner]);
+  useEffect(()=>{const input=inputRef.current,cancel=()=>{importIntent.current=null;};input?.addEventListener('cancel',cancel);return()=>input?.removeEventListener('cancel',cancel);},[]);
+  function chooseBookImport(options:LibraryImportOptions){if(importing||library.busy)return;importIntent.current=createTextImportIntent(owner,'chinese',options.preprocess);inputRef.current?.click();}
+  const readingCovered = mobile && (!!panel || !!noteEditor || !!settingsTab || bookInfo);
+  const hideMobileNativeSelection = useCallback(() => mobile ? pagedRef.current?.hideNativeSelection() : null, [mobile]);
+  useLayoutEffect(() => {
+    if (readingCovered) hideMobileNativeSelection();
+  }, [readingCovered, hideMobileNativeSelection]);
+  const current=useRef(active),positionRef=useRef<ChinesePosition>({chapter:0,paragraph:0,offset:0}),positionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const controller=useRef<AbortController|null>(null),actionToken=useRef(0),opening=useRef(false);
   const {patch,flush:flushLibrary}=library;
-  const sessionSaver=useRef(()=>{}),sessionHydrating=useRef(false);
-  useLayoutEffect(()=>{sessionSaver.current=()=>{if(!book||!state||sessionHydrating.current)return;const snapshot:ChineseSession={messages,question,selected,panel,scope,noteEditor,color,stopped:aiBusy?{question:pendingQuestion,text:primary||''}:stoppedAnswer};setWorkspaceSession<ChineseSession>(owner,'chinese',book.id,state.contentRevision,snapshot);void saveLocalReaderSession(owner,'chinese',book.id,state.contentRevision,snapshot).catch(()=>setLocalError('问答草稿暂未保存到本机，请检查存储空间。'));};},[owner,book,state,messages,question,selected,panel,scope,noteEditor,color,aiBusy,pendingQuestion,primary,stoppedAnswer]);
-  useEffect(()=>{const timer=setTimeout(()=>sessionSaver.current(),450);return()=>clearTimeout(timer);},[book?.id,messages,question,selected,panel,scope,noteEditor,color,aiBusy,stoppedAnswer]);
+  useLayoutEffect(()=>{
+    sessionSaver.current=()=>{
+      if(previewing||!book||!state||sessionHydrating.current||hydratedScope.current!==JSON.stringify([owner,book.id,state.contentRevision]))return;
+      const snapshot:ChineseSession={aiMode,contentView,summaryCharacters,messages,conversations:questionRef.current,selected,panel,scope,noteEditor,color,
+        stopped:aiBusy?{question:pendingQuestion,text:primary||'',view:contentView}:stoppedAnswer};
+      setWorkspaceSession(owner,'chinese',book.id,state.contentRevision,snapshot);
+      void saveLocalReaderSession(owner,'chinese',book.id,state.contentRevision,snapshot).catch(()=>setLocalError('问答草稿暂未保存到本机，请检查存储空间。'));
+    };
+  },[owner,book,state,previewing,aiMode,contentView,summaryCharacters,messages,questionRef,selected,panel,scope,noteEditor,color,aiBusy,pendingQuestion,primary,stoppedAnswer]);
+  useEffect(()=>{const timer=setTimeout(()=>sessionSaver.current(),450);return()=>clearTimeout(timer);},[book?.id,aiMode,contentView,summaryCharacters,messages,questionStore,selected,panel,scope,noteEditor,color,aiBusy,stoppedAnswer]);
   useEffect(()=>()=>sessionSaver.current(),[]);
-  useEffect(()=>{setWorkspaceSession(owner,'chinese','library','v1',{query:shelfQuery,sort,scroll:shelfScroll.current,preview:manualPreview});},[owner,shelfQuery,sort,manualPreview]);
-  useLayoutEffect(()=>{if(book||library.loading)return;const frame=requestAnimationFrame(()=>{if(shelfRef.current)shelfRef.current.scrollTop=shelfScroll.current;});return()=>cancelAnimationFrame(frame);},[book,library.loading]);
+
   useLayoutEffect(()=>{current.current=active;},[active]);
   const activeAnnotation=state?.annotations.find(annotation=>sameRange(annotation.range,selected||undefined));
   const cancelAI=useCallback(()=>{actionToken.current++;controller.current?.abort();controller.current=null;setAIBusy(false);setPrimary(null);setPendingQuestion('');},[]);
   useEffect(()=>()=>{controller.current?.abort();clearTimeout(positionTimer.current);},[]);
   useEffect(()=>{
-    const changed=()=>{cancelAI();setProgress(null);setAIError('AI 接口已更新，可以继续提问。');};
-    const unwatch=watchAIConnectionRevision(account?.id,changed);window.addEventListener(AI_CONNECTION_CHANGED,changed);
-    return()=>{unwatch();window.removeEventListener(AI_CONNECTION_CHANGED,changed);};
-  },[account?.id,cancelAI]);
+    let revision=connectionRevision(activeConnection('chinese-chat'));
+    const changed=()=>{const next=connectionRevision(activeConnection('chinese-chat'));if(next===revision)return;revision=next;cancelAI();stopQuestions();setProgress(null);setAIError('AI 接口已更新，可以继续提问。');};
+    const unwatch=watchAIConnectionRevision(owner,changed);window.addEventListener(AI_CONNECTION_CHANGED,changed);window.addEventListener(AI_CONNECTION_REFRESH,changed);window.addEventListener('storage',changed);
+    return()=>{unwatch();window.removeEventListener(AI_CONNECTION_CHANGED,changed);window.removeEventListener(AI_CONNECTION_REFRESH,changed);window.removeEventListener('storage',changed);};
+  },[owner,cancelAI,stopQuestions]);
   useEffect(()=>{
     let live=true;
+    visitOrigin.current=null;setVisitPosition(null);
     sessionHydrating.current=true;queueMicrotask(async()=>{if(!live)return;const value=current.current;
-      cancelAI();setSelected(null);setSelectionBox(null);setPanel(null);setSearch('');setReturnPoint(null);setAIError('');setProgress(null);setScope('read');setQuestion('');questionRevision.current++;
-      if(value){const position=value.state.position,saved=getWorkspaceSession<ChineseSession>(owner,'chinese',value.book.id,value.state.contentRevision)||await loadLocalReaderSession<ChineseSession>(owner,'chinese',value.book.id,value.state.contentRevision).catch(()=>undefined);if(!live)return;positionRef.current=position;setChapter(position.chapter);setLocate(previous=>({point:position,nonce:(previous?.nonce||0)+1}));setMessages(saved?.messages||chatMemory.current.get(value.book.id)||[]);setQuestion(saved?.question||'');setSelected(saved?.selected||null);setPanel(saved?.panel||null);setScope(saved?.scope||'read');setNoteEditor(saved?.noteEditor||null);setColor(saved?.color||'yellow');setStoppedAnswer(saved?.stopped);chatMemory.current.set(value.book.id,saved?.messages||chatMemory.current.get(value.book.id)||[]);}
-      else setMessages([]);
+      cancelAI();setSelected(null);setSelectionBox(null);setPanel(null);setImmersive(false);setRangeStage('idle');setSearch('');setReturnPoint(null);setAIError('');setProgress(null);setScope('read');
+      if(value){
+        const position=value.state.position,saved=previewing?undefined:(getWorkspaceSession<ChineseSession>(owner,'chinese',value.book.id,value.state.contentRevision)||await loadLocalReaderSession<ChineseSession>(owner,'chinese',value.book.id,value.state.contentRevision).catch(()=>undefined));
+        if(!live)return;
+        positionRef.current=position;setChapter(position.chapter);setLocate(previous=>({point:position,nonce:(previous?.nonce||0)+1}));
+        setMessages((saved?.messages||[]).filter(turn=>(turn.view||'question')!=='question'));restoreQuestions(restoreChineseConversations(saved));
+        setSelected(saved?.selected||null);setPanel(mobile?null:saved?.panel||null);setScope(saved?.scope||'read');setAIMode(saved?.aiMode||'content');setContentView('question');setSummaryCharacters(saved?.summaryCharacters||false);setNoteEditor(saved?.noteEditor||null);setColor(saved?.color||'yellow');setStoppedAnswer(saved?.stopped?.view==='question'?undefined:saved?.stopped);
+      }else {setMessages([]);restoreQuestions(restoreChineseConversations());}
+      hydratedScope.current=value?JSON.stringify([owner,value.book.id,value.state.contentRevision]):'';
       sessionHydrating.current=false;
+      setHydratedBook(value?.book.id||null);
     });
     return()=>{live=false;};
-  },[book?.id,cancelAI,owner]);
-  useEffect(()=>{if(panel==='ai')aiBottom.current?.scrollIntoView({block:'nearest'});},[messages,primary,panel]);
+  },[book?.id,state?.contentRevision,cancelAI,owner,previewing,restoreQuestions]);
   useEffect(()=>{if(!notice)return;const timeout=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(timeout);},[notice]);
-  useLayoutEffect(()=>{
-    if(!scrollRef.current||!book)return;
-    restore.current=true;
-    const point=locate?.point.chapter===chapter?locate.point:positionRef.current.chapter===chapter?positionRef.current:{chapter,paragraph:0,offset:0};
-    let second=0;const first=requestAnimationFrame(()=>{if(scrollRef.current)locateChinesePosition(scrollRef.current,point);second=requestAnimationFrame(()=>{restore.current=false;});});
-    return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);restore.current=false;};
-  },[book,chapter,locate,prefs.font,prefs.fontSize,prefs.lineHeight,prefs.width,prefs.indent,panel,assistantResize.width]);
-  const syncPosition=useCallback(()=>{clearTimeout(positionTimer.current);if(current.current)patch({position:positionRef.current});},[patch]);
-  const finishPending=useCallback(async()=>{sessionSaver.current();syncPosition();const saved=await flushLibrary();if(saved)cancelAI();return saved;},[cancelAI,flushLibrary,syncPosition]);
-  useBookViewHistory({path:'/chinese',ready:!library.loading&&!!owner,activeId:book?.id||null,onOpen:async id=>{if(!await finishPending())return false;return library.open(id);},onShelf:async()=>{if(!await finishPending())return false;return library.showShelf();},onError:setNotice});
+  const syncPosition=useCallback(()=>{clearTimeout(positionTimer.current);if(!previewing&&!visitOrigin.current&&current.current)patch({position:positionRef.current});},[patch,previewing]);
+  const finishPending=useCallback(async()=>{sessionSaver.current();syncPosition();const saved=await flushLibrary();if(saved){cancelAI();stopQuestions();}return saved;},[cancelAI,flushLibrary,syncPosition,stopQuestions]);
+  const restoringBook=useBookViewHistory({path:'/chinese',mobile,recordPreview:previewing,ready:!library.loading&&!!owner,activeId:book?.id||null,onOpen:async id=>{if(!await finishPending())return false;return library.open(id);},onShelf:async()=>{if(!await finishPending())return false;return library.showShelf();},onError:setNotice});
   useEffect(()=>{
     const hidden=()=>{if(document.visibilityState==='hidden')syncPosition();};
     document.addEventListener('visibilitychange',hidden);return()=>document.removeEventListener('visibilitychange',hidden);
   },[syncPosition]);
-  function onScroll(){if(restore.current||!scrollRef.current||!book)return;positionRef.current=visibleChinesePosition(scrollRef.current,chapter);setSelectionBox(null);clearTimeout(positionTimer.current);positionTimer.current=setTimeout(syncPosition,300);}
+  const onPagePosition=useCallback((position:ChinesePosition,end:ChinesePosition,_info:PageInfo,start:ChinesePosition)=>{
+    visibleRange.current={start,end};
+    setPageBookmarked(!!bookmarkInView());
+    if(!current.current||sessionHydrating.current)return;positionRef.current=position;if(scrolling)setChapter(position.chapter);if(!mobile)setSelectionBox(null);if(visitOrigin.current||previewing){setVisitPosition(position);return;}clearTimeout(positionTimer.current);positionTimer.current=setTimeout(syncPosition,300);},[mobile,scrolling,previewing,syncPosition,bookmarkInView]);
   async function openBook(id:string){if(opening.current)return;opening.current=true;clearTimeout(positionTimer.current);try{sessionSaver.current();syncPosition();await library.open(id);}finally{opening.current=false;}}
-  async function showShelf(){if(await finishPending()){setSelected(null);setPanel(null);await library.showShelf();}}
-  function jump(point:ChinesePosition,remember=true){if(!book?.chapters[point.chapter]?.paragraphs[point.paragraph])return;if(remember)setReturnPoint({...positionRef.current});positionRef.current=point;library.patch({position:point});setChapter(point.chapter);setLocate(previous=>({point,nonce:(previous?.nonce||0)+1}));setFocusParagraph(point.paragraph);setSelected(null);setSelectionBox(null);window.getSelection()?.removeAllRanges();if(panel==='contents')setPanel(null);setTimeout(()=>setFocusParagraph(-1),2500);}
+  async function showShelf(){if(!await finishPending())return;if(recordPreview){recordPreview.onExit();return;}setSelected(null);setPanel(null);setImmersive(false);setShowPagePosition(false);await library.showShelf();}
+  function jump(point:ChinesePosition, remember=true) {
+    if (book?.chapters[point.chapter]?.paragraphs[point.paragraph] === undefined) return;
+    if (visitOrigin.current || previewing) {
+      setVisitPosition(point);
+    } else {
+      if (remember) setReturnPoint({...positionRef.current});
+      patch({position:point});
+    }
+    positionRef.current=point;
+    setChapter(point.chapter);
+    setLocate(previous=>({point,nonce:(previous?.nonce||0)+1}));
+    setFocusPoint(point);setSelected(null);setSelectionBox(null);
+    window.getSelection()?.removeAllRanges();
+    if(panel==='contents')setPanel(null);
+    setTimeout(()=>setFocusPoint(null),2500);
+  }
+
+  function visiblePosition() {
+    const point = pagedRef.current?.getPosition();
+    return point && (scrolling || point.chapter === chapter) ? point : positionRef.current;
+  }
+
+  function visitPassage(point: ChinesePosition) {
+    if (book?.chapters[point.chapter]?.paragraphs[point.paragraph] === undefined) return;
+    if (!previewing && !visitOrigin.current) {
+      const origin = visiblePosition();
+      clearTimeout(positionTimer.current);
+      if (state && comparePagedPosition(origin, state.position) !== 0) patch({position: origin});
+      visitOrigin.current = origin;
+      setReturnPoint(null);
+    }
+    setPanel(null);
+    jump(point, false);
+  }
+
+  function returnFromVisit() {
+    const origin = visitOrigin.current;
+    if (!origin) return;
+    visitOrigin.current = null;
+    setVisitPosition(null);
+    jump(origin, false);
+  }
+
+  function confirmVisit() {
+    if (!visitOrigin.current) return;
+    const point = visiblePosition();
+    positionRef.current = point;
+    visitOrigin.current = null;
+    setVisitPosition(null);
+    patch({position: point});
+    void flushLibrary();
+  }
+
+  function switchReadingMode(next: BookReadingMode) {
+    if (next === readingMode) return;
+    const point = pagedRef.current?.getPosition() || positionRef.current;
+    pagedRef.current?.dismissSelection();
+    positionRef.current = point;
+    setChapter(point.chapter);
+    setLocate(previous => ({point, nonce: (previous?.nonce || 0) + 1}));
+    setRangeStage('idle');
+    setShowPagePosition(false);
+    setSelected(null);
+    setSelectionBox(null);
+    setReadingMode(next);
+  }
+  const chromeGesture = useMobileBookChromeGesture(
+    mobile && !!book && !readingCovered && !selectionBox && rangeStage === 'idle',
+    () => setImmersive(value => !value),
+  );
+  useMobileBack(mobile&&(book||previewing)?()=>{
+    if(panel){setPanel(null);return true;}
+    if(pagedRef.current?.dismissSelection()||selectionBox){setSelected(null);setSelectionBox(null);return true;}
+    if(immersive){setImmersive(false);return true;}
+    void showShelf();return true;
+  }:undefined);
+  useBookRecordJump('/chinese',book?.id===hydratedBook?hydratedBook:null,state?.annotations,point=>{setPanel(null);jump(point, false);},()=>setNotice('这条阅读记录在当前资料库中找不到。'),undefined,!mobile||previewing);
   function selectChapter(index:number){jump({chapter:index,paragraph:0,offset:0},false);setPanel(null);}
-  function capture(){if(!book||!textRef.current)return;const value=captureChineseSelection(textRef.current,book);if(!value){if(!window.getSelection()?.toString().trim()){setSelected(null);setSelectionBox(null);}return;}setSelected(value);const range=window.getSelection()!.getRangeAt(0),rect=range.getBoundingClientRect();setSelectionBox({x:Math.max(12,Math.min(window.innerWidth-320,rect.left+rect.width/2-150)),y:Math.max(108,Math.min(window.innerHeight-66,rect.bottom+9))});}
-  function chooseAnnotation(annotation:ChineseAnnotation,event:React.MouseEvent){if(window.getSelection()?.toString().trim()||!annotation.range)return;setSelected(annotation.range);setColor(annotation.color);const rect=event.currentTarget.getBoundingClientRect();setSelectionBox({x:Math.max(12,Math.min(window.innerWidth-320,rect.left)),y:Math.max(108,Math.min(window.innerHeight-66,rect.bottom+9))});}
+  function capture(value:ChineseRange|null,meta?:PagedSelectionMeta){
+    setRangeStage(meta?.phase==='extending'?'start':'idle');
+    if(meta?.phase==='extending'){if(value)setSelected(value);setSelectionBox(null);return;}
+    if(!value){if(meta?.phase==='cleared'||!window.getSelection()?.toString().trim()){setSelected(null);setSelectionBox(null);}return;}
+    if(value.text.length>12000){setSelected(null);setSelectionBox(null);setNotice('请一次选择不超过 12000 字符的原文。');return;}
+    setSelected(value);let rect=meta?.rect;
+    if(!rect){const selection=window.getSelection();if(selection?.rangeCount){const range=selection.getRangeAt(0),rects=[...range.getClientRects()].filter(r=>r.bottom>100&&r.top<window.innerHeight-50);rect=rects.at(-1)||range.getBoundingClientRect();}}
+    if(!rect){const host=document.querySelector('.zh-reading-area :is(.paged-reader-viewport,.mobile-scroll-reader-viewport)')?.getBoundingClientRect();if(host)rect={left:host.left+host.width/2,top:host.top+80,right:host.left+host.width/2,bottom:host.top+100,width:0,height:20};}
+    const x=rect?rect.left+rect.width/2-175:window.innerWidth/2-175,footer=document.querySelector('.zh-reading-area :is(.paged-reader-footer,.zh-reading-footer)')?.getBoundingClientRect();
+    const bottomLimit=Math.min(window.innerHeight-66,(footer?.top??window.innerHeight)-58);
+    let y=rect?rect.bottom+9:bottomLimit;if(y>bottomLimit&&rect)y=rect.top-56;
+    setSelectionBox({x:Math.max(12,Math.min(window.innerWidth-370,x)),y:Math.max(108,Math.min(bottomLimit,y))});
+  }
+  function chooseAnnotation(annotation:ChineseAnnotation,event:React.MouseEvent){if(window.getSelection()?.toString().trim()||!annotation.range)return;setSelected(annotation.range);if(annotation.kind==='highlight'&&annotation.color)setColor(annotation.color);const rect=event.currentTarget.getBoundingClientRect();setSelectionBox({x:Math.max(12,Math.min(window.innerWidth-320,rect.left)),y:Math.max(108,Math.min((document.querySelector('.zh-reading-area :is(.paged-reader-footer,.zh-reading-footer)')?.getBoundingClientRect().top??window.innerHeight)-58,rect.top-56))});}
   // eslint-disable-next-line react-hooks/purity -- Timestamps are generated only after a user invokes the highlight action.
-  async function mark(nextColor=color){if(!selected||!state)return;const now=Date.now(),annotation:ChineseAnnotation=activeAnnotation?{...activeAnnotation,color:nextColor,updatedAt:now}:{id:crypto.randomUUID(),kind:'highlight',contentRevision:state.contentRevision,range:selected,color:nextColor,note:'',createdAt:now,updatedAt:now};library.patch({annotations:[...state.annotations.filter(item=>item.id!==annotation.id),annotation]});setColor(nextColor);setSelectionBox(null);if(await library.flush())setNotice('高亮已保存');}
+  async function mark(nextColor=color){
+    if(!selected||!state||noteSaving)return;
+    const now=Date.now();
+    const annotation:ChineseAnnotation=activeAnnotation
+      ? {...activeAnnotation,kind:'highlight',color:nextColor,updatedAt:now}
+      : {id:crypto.randomUUID(),kind:'highlight',contentRevision:state.contentRevision,range:selected,color:nextColor,note:'',createdAt:now,updatedAt:now};
+    setColor(nextColor);
+    setSelectionBox(null);
+    if(mobile)pagedRef.current?.dismissSelection();
+    setNoteError('');
+    setNoteEditor({range:selected,id:annotation.id,note:annotation.note});
+    if(activeAnnotation?.kind==='highlight'&&activeAnnotation.color===nextColor)return;
+    setNoteSaving(true);
+    library.patch({annotations:[...state.annotations.filter(item=>item.id!==annotation.id),annotation]});
+    if(!await library.flush())setNoteError('划线尚未保存，点「保存批注」可重试。');
+    setNoteSaving(false);
+  }
   async function deleteAnnotation(id:string){if(!state)return;library.patch({annotations:state.annotations.filter(item=>item.id!==id)});if(await library.flush()){setNotice('标记已删除');if(activeAnnotation?.id===id){setSelected(null);setSelectionBox(null);}}}
-  function editNote(range=selected,annotation=activeAnnotation){if(!range)return;setNoteError('');setNoteEditor({range,id:annotation?.id,note:annotation?.note||''});setSelectionBox(null);}
-  async function saveNote(){if(!state||!noteEditor||noteSaving)return;setNoteSaving(true);setNoteError('');const now=Date.now(),old=state.annotations.find(item=>item.id===noteEditor.id),annotation:ChineseAnnotation={id:old?.id||crypto.randomUUID(),kind:'note',contentRevision:state.contentRevision,range:noteEditor.range,color:old?.color||color,note:noteEditor.note.trim(),createdAt:old?.createdAt||now,updatedAt:now};library.patch({annotations:[...state.annotations.filter(item=>item.id!==annotation.id),annotation]});if(await library.flush()){setNoteEditor(null);setNotice('批注已保存');}else{setNoteEditor({...noteEditor,id:annotation.id});setNoteError('批注尚未保存，内容已保留，请重试。');}setNoteSaving(false);}
-  async function addBookmark(){if(!state)return;const point=positionRef.current,existing=state.annotations.find(annotation=>annotation.kind==='bookmark'&&annotation.position?.chapter===point.chapter&&annotation.position.paragraph===point.paragraph);if(existing){setNotice('这一段已有书签');return;}const now=Date.now();library.patch({annotations:[...state.annotations,{id:crypto.randomUUID(),kind:'bookmark',contentRevision:state.contentRevision,position:{...point},color:'yellow',note:'',createdAt:now,updatedAt:now}]});if(await library.flush())setNotice('书签已保存');}
-  async function copy(){if(!selected)return;try{await navigator.clipboard.writeText(selected.text);setNotice('原文已复制');}catch{setNotice('请使用系统复制菜单复制原文');}}
-  async function importFiles(files:File[]){if(importing||!files.length)return;setImporting(true);setLocalError('');setNotice('');try{const {importChineseBookFile}=await import('@/lib/chinese-import');for(const [index,file]of files.entries()){setImportStatus(`正在解析 ${file.name}（${index+1}/${files.length}）`);if(/\.txt$/i.test(file.name)&&manualPreview){setImportFile(file);if(files.length>1)setNotice('TXT 预览一次处理一本，请完成后继续导入');break;}const parsed=await importChineseBookFile(file,undefined,(completed,total)=>setImportStatus(`正在解析 ${file.name}${total?` · ${completed}/${total}`:''}`));if(parsed.needsPreview&&/\.txt$/i.test(file.name)){setImportFile(file);break;}setImportStatus(`正在保存 ${file.name}`);await library.importBook(parsed.book,file);if(parsed.warnings.length)setNotice(parsed.warnings.join(' '));}}catch(error){setLocalError(errorText(error));}finally{setImporting(false);setImportStatus('');if(inputRef.current)inputRef.current.value='';}}
-  async function confirmPreview(parsed:ReaderBook){await library.importBook(parsed,importFile||undefined);setImportFile(null);}
-  async function openSample(){setImporting(true);setLocalError('');try{await library.importBook(chineseSample);}catch(error){setLocalError(errorText(error));}finally{setImporting(false);}}
-  async function analyze(action:ChineseAnalysisInput['action'],questionValue?:string){
-    if(!book||!state||aiBusy)return;if(action==='explain'&&!selected){setAIError('请先选中需要解读的原文。');setPanel('ai');return;}
-    const questionText=(questionValue??question).trim();if(action==='question'&&!questionText)return;
-    setPanel('ai');setSelectionBox(null);setAIError('');setStoppedAnswer(undefined);setPrimary(null);setProgress(null);setAIBusy(true);
-    const token=++actionToken.current,abort=new AbortController();controller.current=abort;const id=book.id,capturedSelection=selected?{...selected}:undefined,revision=questionRevision.current;
-    const label=action==='explain'?'解读这段原文':action==='summarize'?(scope==='read'?'梳理读到这里':scope==='chapter'?'梳理整章':'梳理全书'):questionText;
-    setPendingQuestion(label);if(action==='question'){setQuestion('');questionRevision.current++;}
-    try{
-      const boundary=scrollRef.current?visibleChineseEnd(scrollRef.current,chapter):positionRef.current;
-      const result=await runChineseAnalysis({bookId:id,action,position:boundary,scope,readingType:state.readingType,contentRevision:state.contentRevision,...(action==='explain'&&capturedSelection?{selection:capturedSelection}:{}),...(action==='question'?{question:questionText}:{}),history:messages.slice(-8).map(message=>({question:message.question,answer:message.result.primary+'\n'+message.result.sections.map(section=>section.content).join('\n'),scopeKey:message.result.scopeKey}))},{signal:abort.signal,onPrimary:value=>{if(token===actionToken.current)setPrimary(value);},onProgress:value=>{if(token===actionToken.current)setProgress(value);}},owner);
-      if(token!==actionToken.current||current.current?.book.id!==id)return;
-      const next=[...(chatMemory.current.get(id)||[]),{id:crypto.randomUUID(),question:label,result,...(action==='explain'&&capturedSelection?{selection:capturedSelection}:{})}];chatMemory.current.set(id,next);setMessages(next);setPrimary(null);
-    }catch(error){if(token!==actionToken.current||abort.signal.aborted)return;setAIError(errorText(error));if(action==='question'&&questionRevision.current===revision+1){setQuestion(questionText);questionRevision.current++;}}
-    finally{if(token===actionToken.current){controller.current=null;setAIBusy(false);setPendingQuestion('');}}
+  async function downloadNotes(){
+    if(!book||exportingNotes)return;
+    setExportingNotes(true);
+    const title=state?.title||book.title;
+    try{if(await exportBookNotes(exportChineseNotes({...book,title},state?.annotations||[]),title+'_阅读笔记.md',mobile))setNotice('笔记已导出');}
+    catch(error){if(!fileSelectionCancelled(error))setNotice(error instanceof Error?error.message:'笔记导出失败，请重试。');}
+    finally{setExportingNotes(false);}
+  }
+  function editNote(range?:ChineseRange,annotation=activeAnnotation){const live=hideMobileNativeSelection(),source=range||annotation?.range||live||selected;if(!source)return;setNoteError('');setNoteEditor({range:source,id:annotation?.id,note:annotation?.note||''});if(!mobile)setSelectionBox(null);}
+  async function saveNote(){
+    if(!state||!noteEditor||noteSaving)return;
+    setNoteSaving(true);
+    setNoteError('');
+    const original=state.annotations.find(item=>item.id===noteEditor.id);
+    const annotation=withTextNote(original,noteEditor.range,noteEditor.note,state.contentRevision);
+    if(original?.kind!=='highlight'||original.note!==annotation.note)
+      library.patch({annotations:[...state.annotations.filter(item=>item.id!==annotation.id),annotation]});
+    if(await (noteError?library.retrySave():library.flush())){
+      if(mobile){pagedRef.current?.dismissSelection();setSelected(null);setSelectionBox(null);}
+      setNoteEditor(current=>current&&current.note!==noteEditor.note?{...current,id:annotation.id}:null);
+      setNotice('批注已保存');
+    }else{
+      setNoteEditor(current=>current?{...current,id:annotation.id}:null);
+      setNoteError('批注尚未保存，内容已保留，请重试。');
+    }
+    setNoteSaving(false);
+  }
+  async function toggleBookmark() {
+    if (!state) return;
+    const now=Date.now();
+    const currentBookmark=bookmarkInView();
+    const next:ChineseAnnotation[]=currentBookmark ? state.annotations.filter(item=>item.id!==currentBookmark.id) :
+      [...state.annotations,{id:crypto.randomUUID(),kind:'bookmark',contentRevision:state.contentRevision,
+        position:{...visiblePosition()},note:'',createdAt:now,updatedAt:now}];
+    library.patch({annotations:next});
+    if(await library.flush()) setNotice(currentBookmark?'已取消本页书签':'书签已保存');
+  }
+  async function copy(){if(!selected)return;try{await copyReadingText(selected.text);setNotice('原文已复制');}catch{setNotice(mobile?'复制失败，请重试':'请使用系统复制菜单复制原文');}}
+  async function importFiles(files:File[]) {
+    const intent=importIntent.current??createTextImportIntent(owner,'chinese',false);importIntent.current=null;
+    if(importing||!files.length)return;
+    if(intent.owner!==owner)return;
+    setImporting(true);setLocalError('');setNotice('');
+    const pending:{file:File;intent:TextImportIntent}[]=[], failures:string[]=[];let queued=0;
+    try {
+      const {importChineseBookFile}=await import('@/lib/chinese-import');
+      for(const [index,file] of files.entries()) {
+        try {
+          setImportStatus(`正在解析 ${file.name}（${index+1}/${files.length}）`);
+          const parsed=await importChineseBookFile(file,undefined,(completed,total)=>setImportStatus(`正在解析 ${file.name}${total?` · ${completed}/${total}`:''}`));
+          if(parsed.needsPreview&&/\.txt$/i.test(file.name)){pending.push({file,intent});continue;}
+          setImportStatus(`正在保存 ${file.name}`);
+          const saved=await library.importBook(parsed.book,file);
+          try{if(await queueImportedTextBook(intent,saved))queued++;}catch(error){failures.push(`${file.name}：书籍已保存，${errorText(error)}`);}
+          if(parsed.warnings.length)setNotice(parsed.warnings.join(' '));
+        } catch(error){failures.push(`${file.name}：${errorText(error)}`);}
+      }
+      setPreviewFiles(files=>[...files,...pending]);
+      if(queued)setNotice(`${queued} 本已加入后台处理`);
+      if(failures.length)setLocalError(failures.join('；'));
+    } catch(error){setLocalError(errorText(error));}
+    finally{setImporting(false);setImportStatus('');if(inputRef.current)inputRef.current.value='';}
+  }
+  function nextPreview(){setPreviewFiles(files=>files.slice(1));}
+  async function confirmPreview(parsed:ReaderBook){
+    const pending=previewFiles[0];if(!pending)return;
+    if(pending.intent.owner!==owner){nextPreview();return;}
+    const saved=await library.importBook(parsed,pending.file);
+    try{const queued=await queueImportedTextBook(pending.intent,saved);setNotice(queued?'书籍已导入并加入后台处理':'书籍已导入，本地检索将在后台准备');}catch(error){setLocalError('书籍已保存，'+errorText(error));}
+    nextPreview();
+  }
+  function openLexicalSelection() {
+    hideMobileNativeSelection();
+    cancelAI();
+    setAIMode('lexical');
+    setPanel('ai');
+    if (!mobile) setSelectionBox(null);
+  }
+  async function analyze(action: 'explain'|'summarize'){
+    if(!book||!state||questions.busy)return;
+    const quote=hideMobileNativeSelection()||selected;
+    if(action==='explain'&&!quote)return;
+    setPanel('ai');setAIMode('content');setContentView('question');setSelectionBox(null);
+    if(action==='explain'&&quote)questions.setSelection(quote);
+    await questions.send(pagedRef.current?.getVisibleEnd()||positionRef.current,scope,chapter,action==='explain'?'depth':'book');
+  }
+  function askAboutSelection(){
+    const quote=hideMobileNativeSelection()||selected;
+    if(!quote)return;
+    questions.setSelection(quote);setSelectionBox(null);setAIMode('content');changeContentView('question');setPanel('ai');
+  }
+  function stopContent(){if(aiBusy)setStoppedAnswer({question:pendingQuestion,text:primary||'',view:contentView});cancelAI();}
+  function changeContentView(_view:ChineseContentView){stopContent();setContentView('question');setAIError('');setProgress(null);}
+  function currentSentence(){
+    if(!book)return;const start=pagedRef.current?.getPosition()||positionRef.current,end=pagedRef.current?.getVisibleEnd()||start;
+    const original=book.chapters[start.chapter]?.paragraphs[start.paragraph]||'',part=original.slice(start.offset,end.chapter===start.chapter&&end.paragraph===start.paragraph?end.offset:undefined);
+    const sentence=(part.match(/^.*?[。！？!?](?:[”’」』])?/u)?.[0]||part).slice(0,12000),text=sentence.trim(),offset=start.offset+sentence.indexOf(text);
+    if(!text)return;setSelected({start:{...start,offset},end:{...start,offset:offset+text.length},text});setSelectionBox(null);
   }
   function saveAnswer(chat:Chat){if(!book||!state)return;const source=chat.result.citations[0];const range=chat.selection||(source?{start:{chapter:source.chapter,paragraph:source.paragraph,offset:source.start},end:{chapter:source.chapter,paragraph:source.paragraph,offset:source.end},text:book.chapters[source.chapter]?.paragraphs[source.paragraph]?.slice(source.start,source.end)||''}:null);if(!range?.text){setNotice('这条回答没有可关联的原文，请先选择一段原文');return;}setNoteError('');setNoteEditor({range,note:`AI 解读｜${chat.result.title}\n\n${chat.result.primary}\n\n${chat.result.sections.map(section=>section.heading+'\n'+section.content).join('\n\n')}`.slice(0,5000)});}
-  const filterEntries=library.entries.filter(entry=>`${entry.title} ${entry.author}`.toLowerCase().includes(shelfQuery.toLowerCase())).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'zh-CN'):sort==='imported'?b.importedAt-a.importedAt:b.updatedAt-a.updatedAt);
-  const recent=library.entries.filter(entry=>entry.updatedAt>0).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
-  const searchHits=book&&search.trim()?book.chapters.flatMap((c,ci)=>c.paragraphs.flatMap((text,pi)=>{const offset=text.toLowerCase().indexOf(search.trim().toLowerCase());return offset<0?[]:[{chapter:ci,paragraph:pi,offset,text}];})).slice(0,80):[];
+  const shelfItems = !library.loading || library.entries.length ? library.entries : undefined;
+  const entries = shelfItems ?? [];
+  const shelfLoading = library.loading && shelfItems === undefined;
+  const filterEntries=entries.filter(entry=>`${entry.title} ${entry.author}`.toLowerCase().includes(shelfQuery.toLowerCase())).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'zh-CN'):sort==='imported'?b.importedAt-a.importedAt:b.updatedAt-a.updatedAt);
+  const recent=entries.filter(hasReadingHistory).sort((a,b)=>(b.lastReadAt??b.updatedAt)-(a.lastReadAt??a.updatedAt))[0];
   const annotations=state?.annotations||[],displayNotes=annotations.filter(item=>notesTab==='bookmarks'?item.kind==='bookmark':item.kind!=='bookmark').sort((a,b)=>{const x=a.range?.start||a.position!,y=b.range?.start||b.position!;return x.chapter-y.chapter||x.paragraph-y.paragraph||x.offset-y.offset;});
   const bodyStyle={'--assistant-width':`${assistantResize.width}px`,'--zh-font-size':`${prefs.fontSize}px`,'--zh-mobile-font-size':`${prefs.fontSize===20?18:prefs.fontSize}px`,'--zh-line-height':prefs.lineHeight,'--zh-width':`${prefs.width}px`,'--zh-font':prefs.font==='song'?'"Songti SC", "Noto Serif CJK SC", SimSun, serif':'"PingFang SC", "Microsoft YaHei", sans-serif'} as CSSProperties;
-  const selectedParagraphs=selected?selected.end.paragraph-selected.start.paragraph+1:0;
-  return <main className={`chinese-app ${book?'is-reading':'is-shelf'}`}  style={bodyStyle}>
-    <ReaderAppHeader mode="chinese" account={account} onSettings={()=>setReadingSettingsOpen(true)} onAI={()=>setSettingsOpen(true)} onImport={()=>inputRef.current?.click()} beforeNavigate={finishPending} disabled={importing||library.busy}/><input ref={inputRef} type="file" accept=".epub,.txt,.mobi,.azw3,.pdf" multiple hidden aria-label="导入中文书籍文件" onChange={event=>{void importFiles(Array.from(event.target.files||[]));}}/>
+  const selectedParagraphs=selected&&book?book.chapters.slice(selected.start.chapter,selected.end.chapter+1).reduce((count,item,index)=>count+(selected.start.chapter+index===selected.end.chapter?selected.end.paragraph+1:item.paragraphs.length)-(index===0?selected.start.paragraph:0),0):0;
+  const renderText=useCallback((fragment:PageFragment)=>{
+    const original=book!.chapters[fragment.chapter].paragraphs[fragment.paragraph];
+    return chineseTextPieces(original,fragment.chapter,fragment.paragraph,annotations,state!.contentRevision).flatMap(piece=>{
+      const start=Math.max(fragment.start,piece.start),end=Math.min(fragment.end,piece.start+piece.text.length);if(end<=start)return [];
+      const focusStart=focusPoint&&focusPoint.chapter===fragment.chapter&&focusPoint.paragraph===fragment.paragraph?Math.max(0,Math.min(focusPoint.offset,original.length-48)):-1,focusEnd=focusStart+48;
+      const cuts=[...new Set([start,end,...(focusStart>start&&focusStart<end?[focusStart]:[]),...(focusEnd>start&&focusEnd<end?[focusEnd]:[])])].sort((a,b)=>a-b);
+      const text=cuts.slice(0,-1).map((at,index)=>at>=focusStart&&at<focusEnd&&focusStart>=0?<span key={at} className="zh-source-focus">{original.slice(at,cuts[index+1])}</span>:<Fragment key={at}>{original.slice(at,cuts[index+1])}</Fragment>);return [piece.annotations.length?<mark key={start} data-annotation-id={piece.annotations[0].id} data-kind={piece.annotations[0].kind} data-color={textAnnotationColor(piece.annotations[0])} title={piece.annotations.map(item=>item.note).filter(Boolean).join('\n')||(piece.annotations[0].kind==='highlight'?'点击编辑划线':'点击编辑批注')} onClick={event=>chooseAnnotation(piece.annotations[0],event)}>{text}</mark>:<Fragment key={start}>{text}</Fragment>];
+    });
+  },[book,annotations,state?.contentRevision,focusPoint]);
+  const renderChapterHeading = useCallback((index: number) =>
+    <div className="zh-chapter-heading"><p>第 {index + 1} / {book?.chapters.length} 章</p><h1>{book?.chapters[index]?.title}</h1><span/></div>, [book]);
+  const renderHeading = useCallback(() => renderChapterHeading(chapter), [renderChapterHeading, chapter]);
+  const renderChapterIllustration = useCallback((index: number, paragraph: number) =>
+    book?.chapters[index]?.illustrations?.length
+      ? <BookIllustrations book={book} chapter={index} beforeParagraph={paragraph}/>
+      : null, [book]);
+  const renderIllustrations = useCallback((paragraph: number) =>
+    renderChapterIllustration(chapter, paragraph), [chapter, renderChapterIllustration]);
+  const shelfMessages = <>
     {(library.error||localError)&&<div className="zh-error" role="alert">{localError||library.error}<button onClick={()=>{setLocalError('');void library.refresh();}}>重新载入</button></div>}
     {library.saveError&&<div className="zh-error" role="alert">{library.saveError}<button onClick={()=>{void library.retrySave();}}>重试保存</button></div>}
     {importStatus&&<div className="zh-import-status" role="status"><LoaderCircle size={16} className="animate-spin"/>{importStatus}</div>}
-    {!book?<ReadingShelf shelfRef={shelfRef} className="zh-shelf" title="中文书架" description="读自己想读的书，把理解留在字里行间。" count={`${library.entries.length} 本书`} onScroll={event=>{shelfScroll.current=event.currentTarget.scrollTop;setWorkspaceSession(owner,'chinese','library','v1',{query:shelfQuery,sort,scroll:shelfScroll.current,preview:manualPreview});}}>
-      {library.loading?<p className="zh-loading"><LoaderCircle className="animate-spin" size={18}/>正在载入书架…</p>:<>
-        {recent&&<ShelfContinue className="zh-continue" title={recent.title} detail={`第 ${recent.position.chapter+1} 章 · 已读约 ${recent.progress}%`} onOpen={()=>{void openBook(recent.id);}} disabled={library.busy}/>}
-        <div className="reading-shelf-tools"><label className="zh-search"><Search size={16}/><input aria-label="搜索中文书架" placeholder="搜索书名或作者" value={shelfQuery} onChange={event=>setShelfQuery(event.target.value)}/></label><select aria-label="书架排序" value={sort} onChange={event=>setSort(event.target.value)}><option value="recent">最近阅读</option><option value="imported">最近导入</option><option value="title">书名排序</option></select><div><label className="zh-preview-option"><input type="checkbox" checked={manualPreview} onChange={event=>setManualPreview(event.target.checked)}/>TXT 导入前预览</label></div></div>
-        {!library.entries.length&&<div className="reading-shelf-empty"><BookText size={34}/><h2>从一本想读的书开始</h2><p>导入书籍，在原文中划线、记录，或随时向 AI 提问。</p><Button variant="outline" disabled={importing||!owner} onClick={()=>{void openSample();}}>阅读原创示例</Button></div>}
-        {!!library.entries.length&&!filterEntries.length&&<div className="reading-shelf-empty"><p>没有找到相关书籍。</p><Button variant="ghost" onClick={()=>setShelfQuery('')}>清除搜索</Button></div>}
-        <div className="reading-shelf-grid">{filterEntries.map(entry=><article className="zh-book-card reading-shelf-card" data-book-id={entry.id} key={entry.id}><button className="zh-book-cover reading-shelf-open" disabled={library.busy} onClick={()=>{void openBook(entry.id);}} aria-label={`阅读 ${entry.title}`}><BookShelfCover format={entry.format.split(' · ')[0]} title={entry.title} author={entry.author} seed={entry.id} language="zh-CN"/><div className="reading-shelf-detail"><span>{entry.chapterCount} 个章节</span><strong><BookOpen size={16}/>{entry.updatedAt>0?'继续阅读':'开始阅读'}</strong></div><div className="zh-book-meta reading-shelf-position"><span>{typeLabels[entry.readingType]} · 第 {entry.position.chapter+1} 章</span><span>{entry.progress}%</span></div><div className="zh-book-progress reading-shelf-progress"><span style={{width:`${entry.progress}%`}}/></div></button><div className="reading-shelf-card-actions"><button className="zh-delete-book" aria-label={`删除书籍 ${entry.title}`} onClick={()=>setRemoveId(entry.id)}><Trash2 size={15}/>删除</button></div></article>)}<ShelfAdd onImport={()=>window.dispatchEvent(new Event('transight-open-import-options'))} disabled={importing||library.busy||!owner} busy={importing} ariaLabel="添加中文书籍到书架"/></div>
-        <p className="zh-shelf-footnote">复杂排版或扫描 PDF，可在科研阅读中保留原版阅读。</p>
+  </>;
+  const jumpActions = !previewing && visitPosition && <ReadingJumpActions onReturn={returnFromVisit} onConfirm={confirmVisit}/>;
+  const directoryButton = <DirectoryButton open={panel==='contents'} onClick={()=>{hideMobileNativeSelection();setPanel(value=>value==='contents'?null:'contents');}}/>;
+  return <main className={`chinese-app ${book?'is-reading':'is-shelf'}`} data-reader-view={book?'reader':'shelf'} data-book-immersive={mobile&&immersive} data-book-mode={readingMode} {...chromeGesture} style={bodyStyle}>
+    {recordPreview&&!book&&<Button variant="ghost" onClick={()=>void showShelf()}><ArrowLeft size={17}/>返回阅读记录</Button>}
+    <ReaderAppHeader mode="chinese" shelfView={!book} owner={owner} currentBookId={book?.id} currentChapter={chapter} onSettings={()=>setSettingsTab('reading')} onImport={chooseBookImport} beforeNavigate={finishPending} disabled={importing||library.busy}/><input ref={inputRef} type="file" accept=".epub,.txt,.mobi,.azw3,.pdf" multiple hidden aria-label="导入中文书籍文件" onChange={event=>{void importFiles(Array.from(event.target.files||[]));}}/>
+    {book && shelfMessages}
+    {!book?restoringBook?<ShelfRestoringBook/>:<ReadingShelf className="zh-shelf" owner={owner} mode="chinese" view={{query:shelfQuery,sort}} items={shelfItems}
+      title="中文书架" onImport={openShelfImport} importDisabled={importing || library.busy}
+      loading={shelfLoading} messages={(library.error || localError || library.saveError || importStatus) ? shelfMessages : undefined}>
+      {shelfItems !== undefined && <>
+        <ShelfContinue empty={!entries.length} className="zh-continue" title={recent?.title} detail={recent?`第 ${recent.position.chapter+1} 章 · 已读约 ${recent.progress}%`:undefined} onOpen={recent?()=>{void openBook(recent.id);}:undefined} disabled={library.busy}/>
+        <div className="reading-shelf-tools"><label className="zh-search"><Search size={16}/><input aria-label="搜索中文书架" placeholder="搜索书名或作者" value={shelfQuery} onChange={event=>setShelfQuery(event.target.value)}/></label><ShelfViewToggle/><ReaderSelect label="书架排序" value={sort} onChange={setSort} options={[{value: 'recent', label: '最近阅读'}, {value: 'imported', label: '最近导入'}, {value: 'title', label: '书名排序'}]}/><div aria-hidden="true"/></div>
+        {!!entries.length&&!filterEntries.length&&<div className="reading-shelf-empty"><p>没有找到相关书籍。</p><Button variant="ghost" onClick={()=>setShelfQuery('')}>清除搜索</Button></div>}
+        <ShelfBookGrid key={shelfQuery+'|'+sort} owner={owner} mode="chinese" items={filterEntries} renderCard={entry=><ShelfBookCard key={entry.id} bookId={entry.id} className="zh-book-card" table={{title:entry.title,author:entry.author,format:entry.format.split(' · ')[0],progress:hasReadingHistory(entry)?`${entry.progress}%`:'尚未开始',disabled:library.busy,onOpen:()=>{void openBook(entry.id);}}}><button className="zh-book-cover reading-shelf-open" disabled={library.busy} onClick={()=>{void openBook(entry.id);}} aria-label={`阅读 ${entry.title}`}><BookShelfCover format={entry.format.split(' · ')[0]} title={entry.title} author={entry.author} seed={entry.id} language="zh-CN"/><ShelfBookSummary title={entry.title} author={entry.author}/><div className="reading-shelf-detail"><span>{entry.chapterCount} 个章节</span><strong><BookOpen size={16}/>{hasReadingHistory(entry)?'继续阅读':'开始阅读'}</strong></div><div className="zh-book-meta reading-shelf-position"><span>第 {entry.position.chapter+1} 章</span><span>{entry.progress}%</span></div><div className="zh-book-progress reading-shelf-progress"><span style={{width:`${entry.progress}%`}}/></div></button><ShelfBookActions title={entry.title} actions={[
+          {label:'AI 预处理',icon:<BookOpen size={16}/>,disabled:library.busy,onClick:()=>window.dispatchEvent(new CustomEvent('transight-open-preprocessing',{detail:{bookId:entry.id}}))},
+          {label:'重命名',ariaLabel:'重命名书籍 '+entry.title,icon:<Pencil size={16}/>,disabled:library.busy,onClick:()=>{setRenamingId(entry.id);setRenameTitle(entry.title);setRenameError('');}},
+          {label:'删除',ariaLabel:'删除书籍 '+entry.title,icon:<Trash2 size={16}/>,disabled:library.busy,destructive:true,onClick:()=>setRemoveId(entry.id)},
+        ]}/>{renamingId===entry.id&&<form className="research-shelf-rename" onSubmit={event=>{event.preventDefault();void saveChineseTitle(entry.id);}}><input aria-label="书籍显示标题" autoFocus maxLength={500} value={renameTitle} onChange={event=>setRenameTitle(event.target.value)}/><Button size="sm" disabled={renameBusy||!renameTitle.trim()}>保存</Button><button type="button" aria-label="取消重命名" onClick={()=>setRenamingId('')}><X size={17}/></button>{renameError&&<p role="alert">{renameError}</p>}</form>}</ShelfBookCard>}><ShelfAdd onImport={openShelfImport} disabled={importing||library.busy||!owner} busy={importing} ariaLabel="添加中文书籍到书架"/></ShelfBookGrid>
+
       </>}
-    </ReadingShelf>:<>
-      <div className="zh-reader-toolbar"><div className="zh-toolbar-left"><button onClick={()=>{void showShelf();}} aria-label="返回中文书架"><ArrowLeft size={18}/><span>返回书架</span></button><button className={panel==='contents'?'is-active':''} aria-label="章节目录" onClick={()=>setPanel(value=>value==='contents'?null:'contents')}><Menu size={19}/></button><button className="zh-toolbar-title" onClick={()=>{setTitleDraft(state?.title||book.title);setAuthorDraft(state?.author||book.author);setBookInfo(true);}} title="书籍信息">{state?.title||book.title}</button></div><div className="zh-toolbar-actions"><button aria-label="添加书签" onClick={()=>{void addBookmark();}}><Bookmark size={17}/><span>书签</span></button><button className={panel==='notes'?'is-active':''} aria-label="打开笔记" onClick={()=>setPanel(value=>value==='notes'?null:'notes')}><NotebookPen size={17}/><span>笔记</span>{annotations.length>0&&<small>{annotations.length}</small>}</button><button className={panel==='ai'?'is-active':''} aria-label="打开AI助手" onClick={()=>setPanel(value=>value==='ai'?null:'ai')}><Sparkles size={17}/><span>AI 助读</span></button></div></div>
+    </ReadingShelf>:hydratedBook!==book.id?<ShelfRestoringBook/>:<>
+      {mobile&&<MobileBookToolbar directoryButton={directoryButton} jumpActions={jumpActions} title={state?.title||book.title} backLabel={previewing?'返回阅读记录':undefined} onBack={()=>void showShelf()} onAssist={()=>{if(panel!=='ai')hideMobileNativeSelection();setPanel(panel==='ai'?null:'ai');}} assistantOpen={panel==='ai'} immersive={immersive} onImmersiveChange={setImmersive}
+        mode={readingMode}
+        progress={{chapterLabel:book.chapters[chapter]?.title || '',percent:chineseProgress(book,displayedPosition!)}}
+        onOpenContents={()=>{hideMobileNativeSelection();setContentsTab('chapters');setPanel('contents');}}
+        onOpenSettings={()=>{hideMobileNativeSelection();setSettingsTab('reading');}}
+        onOpenMore={hideMobileNativeSelection}
+        actions={[
+        {label:pageBookmarked?'取消书签':'添加书签',run:()=>void toggleBookmark()},
+        {label:'笔记与书签',run:()=>setPanel('notes')},
+        {label:'搜索书中原文',run:()=>{setContentsTab('search');setPanel('contents');}},
+        {label:'阅读设置',run:()=>setSettingsTab('reading')},
+        ...(!scrolling?[{label:showPagePosition?'收起页面位置':'调整页面位置',run:()=>setShowPagePosition(!showPagePosition)}]:[]),
+        {label:'书籍信息',run:()=>{setTitleDraft(state?.title||book.title);setAuthorDraft(state?.author||book.author);setBookInfo(true);}},
+        ...(returnPoint?[{label:'返回刚才位置',run:()=>{setReturnPoint(null);jump(returnPoint,false);}}]:[]),
+      ]}/>}
+      <div className="zh-reader-toolbar"><div className="zh-toolbar-left reader-nav-start"><button onClick={()=>{void showShelf();}} aria-label={previewing?'返回阅读记录':'返回中文书架'}><ArrowLeft size={18}/><span>{previewing?'返回阅读记录':'返回书架'}</span></button>{directoryButton}{jumpActions || <button className="zh-toolbar-title" onClick={()=>{setTitleDraft(state?.title||book.title);setAuthorDraft(state?.author||book.author);setBookInfo(true);}} title="书籍信息">{state?.title||book.title}</button>}</div><div className="zh-toolbar-actions"><button aria-label={pageBookmarked?'取消书签':'添加书签'} aria-pressed={pageBookmarked} className={pageBookmarked?'is-active':''} onClick={()=>void toggleBookmark()}><Bookmark size={17} fill={pageBookmarked?'currentColor':'none'}/><span>书签</span></button><button className={panel==='notes'?'is-active':''} aria-label="打开笔记" onClick={()=>setPanel(value=>value==='notes'?null:'notes')}><NotebookPen size={17}/><span>笔记</span>{annotations.length>0&&<small>{annotations.length}</small>}</button><button className={panel==='ai'?'is-active':''} aria-label="打开AI助手" onClick={()=>setPanel(value=>value==='ai'?null:'ai')}><Sparkles size={17}/><span>AI 助读</span></button>
+        <DesktopReadingSettingsButton onClick={()=>setSettingsTab('reading')}/>
+      </div></div>
       <div className={`zh-workspace ${panel?'has-panel':''}`}>
-        {panel==='contents'&&<aside className="zh-directory zh-drawer" aria-label="目录与搜索"><div className="zh-panel-heading"><h2>目录与搜索</h2><button aria-label="关闭目录" onClick={()=>setPanel(null)}><X size={18}/></button></div><div className="zh-panel-tabs" role="tablist"><button role="tab" aria-selected={contentsTab==='chapters'} onClick={()=>setContentsTab('chapters')}>目录</button><button role="tab" aria-selected={contentsTab==='search'} onClick={()=>setContentsTab('search')}>搜索</button></div>{contentsTab==='chapters'?<ol>{book.chapters.map((item,index)=><li key={item.id}><button aria-current={chapter===index?'location':undefined} onClick={()=>selectChapter(index)}><small>{String(index+1).padStart(2,'0')}</small><span>{item.title}</span></button></li>)}</ol>:<><label className="zh-search"><Search size={15}/><input value={search} aria-label="搜索书中原文" placeholder="搜索书中的文字" onChange={event=>setSearch(event.target.value)}/></label><div className="zh-search-results">{searchHits.map(hit=><button key={`${hit.chapter}-${hit.paragraph}`} onClick={()=>jump(hit)}><small>{book.chapters[hit.chapter].title}</small><p>{hit.text.slice(Math.max(0,hit.offset-18),hit.offset+90)}</p></button>)}{search&&!searchHits.length&&<p>没有找到相关原文。</p>}</div></>}</aside>}
-        <section className="zh-reading-area" aria-label="中文正文"><div ref={scrollRef} className="zh-reading-scroll" onScroll={onScroll}><article ref={textRef} className={`zh-prose ${prefs.indent?'has-indent':''}`} lang="zh-CN" onMouseUp={capture} onTouchEnd={()=>setTimeout(capture,180)}><div className="zh-chapter-heading"><p>第 {chapter+1} / {book.chapters.length} 章</p><h1>{book.chapters[chapter]?.title}</h1><span/></div>{book.chapters[chapter]?.paragraphs.map((text,index)=><Fragment key={`${chapter}-${index}`}><BookIllustrations book={book} chapter={chapter} beforeParagraph={index}/><p data-zh-chapter={chapter} data-zh-paragraph={index} className={`${text.includes('\n')?'zh-preserve-lines':''} ${index===focusParagraph?'zh-source-focus':''}`}>{chineseTextPieces(text,chapter,index,annotations,state!.contentRevision).map(piece=>piece.annotations.length?<mark key={piece.start} data-annotation-id={piece.annotations[0].id} data-color={piece.annotations[0].color} title={piece.annotations.map(item=>item.note).filter(Boolean).join('\n')||'点击编辑高亮'} onClick={event=>chooseAnnotation(piece.annotations[0],event)}>{piece.text}</mark>:<Fragment key={piece.start}>{piece.text}</Fragment>)}</p></Fragment>)}<BookIllustrations book={book} chapter={chapter} beforeParagraph={book.chapters[chapter]?.paragraphs.length||0}/><div className="zh-chapter-navigation"><button disabled={chapter===0} onClick={()=>selectChapter(chapter-1)}><ChevronLeft size={17}/>上一章</button><button disabled={chapter>=book.chapters.length-1} onClick={()=>selectChapter(chapter+1)}>{chapter>=book.chapters.length-1?'已读至本书最后一章':'继续下一章'}<ChevronRight size={17}/></button></div></article></div><footer className="zh-reading-footer"><span>{library.saveError?'有更改待保存':library.saving?'正在保存…':'阅读位置已保存'}</span><button onClick={()=>setPanel('contents')}>{book.chapters[chapter]?.title}</button><span>全书约 {chineseProgress(book,state!.position)}%</span></footer>{returnPoint&&<button className="zh-return" onClick={()=>{const point=returnPoint;setReturnPoint(null);jump(point,false);}}><ArrowUpLeft size={14}/>返回刚才位置</button>}</section>
-        {panel==='notes'&&<aside className="zh-side-panel zh-drawer" aria-label="阅读笔记"><div className="zh-panel-heading"><h2>阅读笔记 <small>{annotations.length}</small></h2><button aria-label="关闭笔记" onClick={()=>setPanel(null)}><X size={18}/></button></div><div className="zh-panel-tabs" role="tablist"><button role="tab" aria-selected={notesTab==='notes'} onClick={()=>setNotesTab('notes')}>摘录与批注</button><button role="tab" aria-selected={notesTab==='bookmarks'} onClick={()=>setNotesTab('bookmarks')}>书签</button></div><div className="zh-notes-list">{displayNotes.map(annotation=>{const point=annotation.range?.start||annotation.position!;return <article key={annotation.id} className="zh-note-card" data-color={annotation.color}><button className="zh-note-locate" onClick={()=>jump(point)}><small>{book.chapters[point.chapter]?.title} · 第 {point.paragraph+1} 段</small><blockquote>{annotation.range?.text||book.chapters[point.chapter]?.paragraphs[point.paragraph]?.slice(0,100)}</blockquote></button>{annotation.note&&<p>{annotation.note}</p>}<div>{annotation.range&&<button onClick={()=>editNote(annotation.range,annotation)}>编辑批注</button>}<button aria-label={`删除${annotation.kind==='bookmark'?'书签':'笔记'} ${annotation.id}`} onClick={()=>{void deleteAnnotation(annotation.id);}}><Trash2 size={12}/>删除</button></div></article>;})}{!displayNotes.length&&<div className="zh-panel-empty"><NotebookPen size={30}/><p>{notesTab==='bookmarks'?'在工具栏添加书签，记住这一页的停留。':'选中文字，留下划线或自己的理解。'}</p></div>}</div><button className="zh-export" aria-label="导出笔记" disabled={!annotations.length} onClick={()=>download(exportChineseNotes({...book,title:state?.title||book.title},annotations),`${state?.title||book.title}_阅读笔记.md`)}><Download size={15}/>导出笔记</button></aside>}
-        {panel==='ai'&&<PanelResizeHandle panel={assistantResize} label="调整中文AI助手宽度"/>}{panel==='ai'&&<aside className="zh-side-panel zh-ai zh-drawer" aria-label="中文AI助手"><div className="zh-panel-heading"><h2><Sparkles size={18}/>AI 助读</h2><button aria-label="关闭AI助手" onClick={()=>setPanel(null)}><X size={18}/></button></div><div className="zh-ai-controls"><label>阅读范围<select aria-label="AI阅读范围" value={scope} onChange={event=>{cancelAI();setScope(event.target.value as typeof scope);}}><option value="read">读到这里</option><option value="chapter">整章，含后文</option><option value="book">全书，含后文</option></select></label><label>阅读类型<select aria-label="阅读类型" value={state!.readingType} onChange={event=>library.patch({readingType:event.target.value as 'general'|'novel'|'nonfiction'|'classic'})}>{Object.entries(typeLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>{scope!=='read'&&<p className="zh-scope-notice">本次允许使用{scope==='book'?'全书':'本章'}内容，回答可能涉及后续情节。</p>}
-          <div className="zh-ai-scroll">{selected&&<div className="zh-ai-selection"><div><small>本轮选文 · {selected.text.length} 字符</small><button aria-label="清除中文选文" onClick={()=>setSelected(null)}><X size={13}/></button></div><blockquote>{selected.text}</blockquote><button disabled={aiBusy} onClick={()=>{void analyze('explain');}}><Sparkles size={13}/>解读这段</button></div>}{!messages.length&&!aiBusy&&<div className="zh-ai-welcome"><span><BookOpen size={25}/></span><h3>从原文出发，读深一点。</h3><p>选择难懂的文字，或聊聊已经读到的内容。</p><button disabled={aiBusy} onClick={()=>{void analyze('summarize');}}><Sparkles size={14}/>梳理读到这里</button><button onClick={()=>{setQuestion(state?.readingType==='nonfiction'?'作者在已读部分提出了哪些核心观点？':'目前有哪些值得留意的人物和线索？');questionRevision.current++;}}>我可以怎样提问？<ChevronRight size={14}/></button></div>}{stoppedAnswer&&<div className="zh-stopped-answer"><small>上次生成已停止，可重新提问</small>{stoppedAnswer.question&&<p className="zh-chat-question">{stoppedAnswer.question}</p>}{stoppedAnswer.text&&<p className="zh-answer-primary">{stoppedAnswer.text}</p>}<button onClick={()=>setStoppedAnswer(undefined)}>清除此片段</button></div>}{messages.map(chat=><div key={chat.id} className="zh-chat"><p className="zh-chat-question">{chat.question}</p><ChineseAnswer value={chat.result} onLocate={point=>jump(point)} onSave={()=>saveAnswer(chat)}/></div>)}{aiBusy&&<div className="zh-ai-pending" role="status"><p><LoaderCircle className="animate-spin" size={15}/>{pendingQuestion}</p>{progress&&<small>{progress.phase==='merging'?'正在汇总':'正在整理'} · {progress.completed}/{progress.total}</small>}{primary&&<p className="zh-answer-primary">{primary}</p>}<button onClick={cancelAI}>停止生成</button></div>}{aiError&&<p className="zh-error" role="alert">{aiError}</p>}<div ref={aiBottom}/></div>
-          <form className="zh-question-form" onSubmit={event=>{event.preventDefault();void analyze('question');}}><label htmlFor="zh-question">围绕这本书继续提问</label><textarea id="zh-question" aria-label="向中文AI提问" value={question} maxLength={2000} placeholder="这段话为什么这样写？它与前文有什么联系？" onChange={event=>{setQuestion(event.target.value);questionRevision.current++;}} onKeyDown={event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();void analyze('question');}}}/><div><button type="button" disabled={aiBusy} onClick={()=>{void analyze('summarize');}}>梳理已读内容</button><button type="submit" disabled={aiBusy||!question.trim()}><Send size={14}/>发送</button></div><small>回答依据当前范围内的原文，重要内容可点击出处核对。</small>{messages.length>0&&<button type="button" className="zh-clear-chat" disabled={aiBusy} onClick={()=>{setMessages([]);if(book)chatMemory.current.delete(book.id);}}>清空本书临时对话</button>}</form>
+        {mobile&&panel&&<button className="mobile-book-panel-shade" aria-label="关闭阅读面板" onClick={()=>setPanel(null)}/>}
+        {panel==='contents'&&<ReaderDirectory mobile={mobile} tab={contentsTab} onTab={setContentsTab} onClose={()=>setPanel(null)}>
+          {contentsTab==='chapters'?<ol className="directory-sections">{book.chapters.map((item,index)=><li key={item.id}><button aria-current={chapter===index?'location':undefined} onClick={()=>selectChapter(index)}><small>{String(index+1).padStart(2,'0')}</small><span>{item.title}</span></button></li>)}</ol>
+            :<BookTextSearch book={book} query={search} onQuery={setSearch} onLocate={visitPassage}/>}
+        </ReaderDirectory>}
+        <section className="zh-reading-area" inert={mobile&&!!panel}>
+          <TextSurface ref={pagedRef} key={book.id} persistViewState={!previewing} book={book} chapter={chapter} position={displayedPosition!} location={locate} ariaLabel="中文正文" mobile={mobile} immersive={immersive} showHorizontal={showPagePosition} onOpenContents={()=>{setContentsTab('chapters');setPanel(panel==='contents'?null:'contents');}} progressText={'第 '+(chapter+1)+' 章 · 全书约 '+chineseProgress(book,displayedPosition!)+'%'} maxWidth={prefs.width} indent={prefs.indent}
+            contentClassName="zh-prose" contentStyle={{fontFamily:'var(--zh-font)',fontSize:prefs.fontSize,lineHeight:prefs.lineHeight,fontWeight:prefs.bold?700:400}} paddingX={mobile?prefs.mobileMargin:prefs.margin} onPositionChange={onPagePosition} onSelection={capture}
+            onChapterChange={(index,edge)=>{const paragraphs=book.chapters[index]?.paragraphs||[],paragraph=edge==='end'?Math.max(0,paragraphs.length-1):0;jump({chapter:index,paragraph,offset:edge==='end'?(paragraphs[paragraph]?.length||0):0},false);}}
+            renderHeading={renderHeading}
+            renderBeforeParagraph={renderIllustrations}
+            externalSelectionControls
+            {...(scrolling?{renderChapterHeading,renderChapterBeforeParagraph:renderChapterIllustration,onRangeStage:setRangeStage}:{})}
+            renderParagraph={renderText}/>
+          <footer className="zh-reading-footer"><span>{library.saveError?'有更改待保存':visitPosition||previewing?'回看中':library.saving?'正在保存…':'阅读位置已保存'}</span><button onClick={()=>setPanel('contents')}>{book.chapters[chapter]?.title}</button><span>全书约 {chineseProgress(book,displayedPosition!)}%</span>{returnPoint&&<button className="zh-return" onClick={()=>{const point=returnPoint;setReturnPoint(null);jump(point,false);}}><ArrowUpLeft size={14}/>返回刚才位置</button>}</footer></section>
+        {panel==='notes'&&<aside className="zh-side-panel zh-drawer" aria-label="阅读笔记"><div className="zh-panel-heading"><h2>阅读笔记 <small>{annotations.length}</small></h2>{mobile&&<MobilePanelExpand/>}<button aria-label="关闭笔记" onClick={()=>setPanel(null)}><X size={18}/></button></div><div className="zh-panel-tabs" role="tablist"><button role="tab" aria-selected={notesTab==='notes'} onClick={()=>setNotesTab('notes')}>摘录与批注</button><button role="tab" aria-selected={notesTab==='bookmarks'} onClick={()=>setNotesTab('bookmarks')}>书签</button></div><div className="zh-notes-list"><BookAnnotationList key={notesTab} book={book} annotations={displayNotes} busy={library.saving} onLocate={visitPassage} editLabel="编辑批注" onEdit={item=>editNote(item.range,item)} onDelete={id=>void deleteAnnotation(id)}/>{!displayNotes.length&&<div className="zh-panel-empty"><NotebookPen size={30}/><p>{notesTab==='bookmarks'?'在工具栏添加书签，记住这一页的停留。':'选中文字，留下划线或自己的理解。'}</p></div>}</div><button className="zh-export" aria-label="导出笔记" disabled={exportingNotes||!annotations.length} onClick={()=>void downloadNotes()}><Download size={15}/>导出笔记</button></aside>}
+        {!mobile&&(panel==='ai'||panel==='notes')&&<PanelResizeHandle panel={assistantResize} label={panel==='notes'?'调整中文笔记宽度':'调整中文AI助手宽度'}/>}
+        {panel==='ai'&&<aside className="zh-side-panel zh-ai zh-drawer reader-assistant" aria-label="中文AI助手">
+          <div className="assistant-head zh-assistant-head"><Sparkles size={19}/>阅读助手<PreprocessButton inReader/>{mobile&&<MobilePanelExpand/>}<Button variant="ghost" size="icon-sm" aria-label="关闭AI助手" onClick={()=>setPanel(null)}><X size={18}/></Button></div>
+          <div className="assistant-tabs zh-assist-tabs reader-assistant-nav" role="tablist" aria-label="中文AI助读模式"><button role="tab" className={aiMode==='lexical'?'active':''} aria-selected={aiMode==='lexical'} onClick={()=>{stopContent();setAIMode('lexical');}}>字词释义</button><button role="tab" className={aiMode==='content'?'active':''} aria-selected={aiMode==='content'} onClick={()=>setAIMode('content')}>内容梳理</button>{mobile&&<button type="button" role="tab" aria-selected={false} aria-label="笔记与书签" onClick={()=>setPanel('notes')}>笔记</button>}</div>
+          {aiMode==='lexical'?<ChineseLexicalPanel owner={owner} book={book} selected={selected} onSave={(text,range)=>{setNoteError('');setNoteEditor({range,note:text.slice(0,5000)});}}/>:<ChineseContentPanel book={book} chapter={chapter} revision={state!.contentRevision} boundary={pagedRef.current?.getVisibleEnd()||positionRef.current}
+            view={contentView} onView={changeContentView} selected={asking?chat.selection:selected} onClearSelection={()=>{questions.setSelection(null);setSelected(null);setSelectionBox(null);}} characters={summaryCharacters} onCharacters={setSummaryCharacters} spoilerFree={scope==='read'} onSpoilerFree={value=>{stopContent();stopQuestions();setScope(value?'read':'book');setAIError('');}}
+            availableExcerpt={selectionBox&&!sameRange(selected??undefined,chat.selection??undefined)?selected:null} onAttachExcerpt={askAboutSelection}
+            chatQuote={asking?chat.chatQuote??null:null} onChatQuote={questions.setChatQuote}
+            conversationId={questionStore.activeId} conversationMenu={<ReadingConversationMenu conversations={questionStore} {...questions.menu} getPreview={data=>data.draft || data.turns.at(-1)?.question}/>}
+            question={chat.draft} onQuestion={questions.setDraft} turns={asking?chat.turns:messages} busy={asking?questions.busy:aiBusy} error={asking?chat.error||'':aiError}
+            primary={asking?chat.interrupted?.text||null:primary} progress={asking?null:progress} pendingQuestion={asking?chat.interrupted?.question||'':pendingQuestion}
+            stopped={asking?chat.interrupted:stoppedAnswer} onClearStopped={asking?questions.clearInterrupted:()=>setStoppedAnswer(undefined)}
+            onSummary={summary=>{void questions.send(pagedRef.current?.getVisibleEnd()||positionRef.current,scope,chapter,summary);}}
+            onRun={()=>{void analyze(contentView==='depth'?'explain':'summarize');}} onSend={()=>{void questions.send(pagedRef.current?.getVisibleEnd()||positionRef.current,scope,chapter);}} onStop={asking?questions.stop:stopContent}
+            onClear={questions.clear} onExample={currentSentence} onLocate={point=>jump(point)} onSave={saveAnswer}/>}
         </aside>}
       </div>
-      {selected&&selectionBox&&<div className="zh-selection-tools" role="toolbar" aria-label="选文操作" style={{left:selectionBox.x,top:selectionBox.y}} onMouseDown={event=>event.preventDefault()}><button aria-label="高亮选文" onClick={()=>{void mark();}}><Highlighter size={16}/></button><select aria-label="高亮颜色" value={color} onChange={event=>{setColor(event.target.value as ChineseColor);if(activeAnnotation)void mark(event.target.value as ChineseColor);}}>{Object.entries(colorLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select><button aria-label="写批注" onClick={()=>editNote()}><NotebookPen size={15}/><span>批注</span></button><button aria-label="AI解读" onClick={()=>{void analyze('explain');}}><Sparkles size={15}/><span>解读</span></button><button aria-label="复制原文" onClick={()=>{void copy();}}>复制</button>{activeAnnotation&&<button aria-label="删除当前高亮" onClick={()=>{void deleteAnnotation(activeAnnotation.id);}}><Trash2 size={14}/></button>}<span className="sr-only">选中 {selectedParagraphs} 段</span></div>}
+      {selected&&selectionBox&&!readingCovered&&<ReaderSelectionToolbar className="zh-selection-tools" role="toolbar"
+        data-reader-selection-actions="" aria-label="选文操作" box={selectionBox} mobileSelection={mobile?selected:undefined}
+        onPointerDown={event=>event.preventDefault()}>
+        <ReaderSelectionActions lexical color={color} savedColor={activeAnnotation&&textAnnotationColor(activeAnnotation)}
+          onExtend={()=>pagedRef.current?.toggleRangeExtension(selected)} onHighlight={mark} onNote={()=>editNote()}
+          onAsk={askAboutSelection} onTranslate={openLexicalSelection} onExplain={()=>{
+            hideMobileNativeSelection();setAIMode('content');changeContentView('depth');setPanel('ai');if(!mobile)setSelectionBox(null);
+          }} onCopy={()=>void copy()} onClose={()=>{pagedRef.current?.dismissSelection();setSelected(null);setSelectionBox(null);}}/>
+        <span className="sr-only">选中 {selectedParagraphs} 段</span>
+      </ReaderSelectionToolbar>}
     </>}
     {(library.busy||importing)&&!importStatus&&<div className="zh-busy" role="status"><LoaderCircle size={17} className="animate-spin"/>正在准备书籍…</div>}{notice&&<div className="zh-toast" role="status">{notice}</div>}
-    <Dialog open={!!noteEditor} onOpenChange={open=>{if(!open&&!noteSaving){if(noteEditor?.note.trim()&&!window.confirm('关闭批注编辑？当前输入尚未确认保存。'))return;setNoteEditor(null);}}}><DialogContent className="zh-note-dialog"><DialogHeader><DialogTitle>为这段原文写批注</DialogTitle><DialogDescription>记录自己的理解，保存后可从笔记回到原文。</DialogDescription></DialogHeader><blockquote>{noteEditor?.range.text}</blockquote><textarea autoFocus aria-label="批注内容" value={noteEditor?.note||''} maxLength={5000} rows={6} onChange={event=>setNoteEditor(value=>value?{...value,note:event.target.value}:null)}/>{noteError&&<p role="alert">{noteError}</p>}<Button disabled={noteSaving} onClick={()=>{void saveNote();}}>{noteSaving?<LoaderCircle size={15} className="animate-spin"/>:<Check size={15}/>}保存批注</Button></DialogContent></Dialog>
-    <Dialog open={bookInfo} onOpenChange={setBookInfo}><DialogContent className="zh-info-dialog"><DialogHeader><DialogTitle>书籍信息</DialogTitle><DialogDescription>调整中文书架上的显示信息。</DialogDescription></DialogHeader><label>书名<input value={titleDraft} maxLength={200} onChange={event=>setTitleDraft(event.target.value)}/></label><label>作者<input value={authorDraft} maxLength={200} onChange={event=>setAuthorDraft(event.target.value)}/></label><p>{book?.format} · {book?.chapters.length} 章{state?.sourceLanguage?` · ${state.sourceLanguage}`:''}</p>{book?.format.startsWith('PDF')&&<a href="/research" onClick={async event=>{event.preventDefault();if(await finishPending())router.push('/research');}}>使用原版 PDF 阅读（需要在科研模式导入原文件）</a>}<Button disabled={!titleDraft.trim()} onClick={async()=>{library.patch({title:titleDraft.trim(),author:authorDraft.trim()});if(await library.flush())setBookInfo(false);}}>保存书籍信息</Button></DialogContent></Dialog>
-    <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}><SheetContent className="overflow-y-auto p-6"><SheetHeader className="p-0"><SheetTitle>AI 接口</SheetTitle><SheetDescription>各阅读模式共用当前账号的 AI 服务配置。</SheetDescription></SheetHeader>{settingsOpen&&account&&<AIConnectionSettings ownerId={account.id} mode="chinese"/>}</SheetContent></Sheet>
-    <ReadingSettings ownerId={owner} mode="chinese" open={readingSettingsOpen} onOpenChange={setReadingSettingsOpen}/>
-    <ChineseImportPreview file={importFile} onCancel={()=>setImportFile(null)} onConfirm={confirmPreview}/>
+    <Dialog open={!!noteEditor} onOpenChange={open=>{if(!open&&!noteSaving){if(noteEditor&&noteEditor.note.trim()!==(state?.annotations.find(item=>item.id===noteEditor.id)?.note||'')&&!window.confirm('关闭批注编辑？当前输入尚未确认保存。'))return;setNoteEditor(null);}}}><DialogContent className="zh-note-dialog"><DialogHeader><DialogTitle>添加批注</DialogTitle><DialogDescription className="sr-only">为所选原文添加批注</DialogDescription></DialogHeader><blockquote>{noteEditor?.range.text}</blockquote><textarea autoFocus aria-label="批注内容" placeholder="写下批注，也可以留空" value={noteEditor?.note||''} maxLength={5000} rows={6} onChange={event=>setNoteEditor(value=>value?{...value,note:event.target.value}:null)}/>{noteError&&<p role="alert">{noteError}</p>}<Button disabled={noteSaving} onClick={()=>{void saveNote();}}>{noteSaving?<LoaderCircle size={15} className="animate-spin"/>:<Check size={15}/>}保存批注</Button></DialogContent></Dialog>
+    <Dialog open={bookInfo} onOpenChange={setBookInfo}><DialogContent className="zh-info-dialog"><DialogHeader><DialogTitle>书籍信息</DialogTitle><DialogDescription className="sr-only">编辑书名与作者</DialogDescription></DialogHeader><label>书名<input value={titleDraft} maxLength={200} onChange={event=>setTitleDraft(event.target.value)}/></label><label>作者<input value={authorDraft} maxLength={200} onChange={event=>setAuthorDraft(event.target.value)}/></label><p>{book?.format} · {book?.chapters.length} 章{state?.sourceLanguage?` · ${state.sourceLanguage}`:''}</p>{book?.format.startsWith('PDF')&&<a href="/research" onClick={async event=>{event.preventDefault();if(await finishPending())router.push('/research');}}>使用原版 PDF 阅读（需要在科研模式导入原文件）</a>}<Button disabled={!titleDraft.trim()} onClick={async()=>{library.patch({title:titleDraft.trim(),author:authorDraft.trim()});if(await library.flush())setBookInfo(false);}}>保存书籍信息</Button></DialogContent></Dialog>
+    <ReadingSettings ownerId={owner} mode="chinese" tab={settingsTab} onTabChange={setSettingsTab} onBookModeChange={book ? switchReadingMode : undefined}/>
+    <ChineseImportPreview file={importFile} onCancel={nextPreview} onConfirm={confirmPreview}/>
     <AlertDialog open={!!removeId} onOpenChange={open=>{if(!open)setRemoveId('');}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>删除这本书？</AlertDialogTitle><AlertDialogDescription>书籍原文及相关记录将被删除。需要保留的笔记请先导出。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>取消</AlertDialogCancel><AlertDialogAction onClick={async event=>{event.preventDefault();if(await library.remove(removeId))setRemoveId('');}}>删除书籍</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </main>;
 }
-
-

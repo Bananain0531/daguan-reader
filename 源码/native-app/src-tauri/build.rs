@@ -1,25 +1,27 @@
 fn main() {
+    // GNU windres does not reliably open icon paths containing non-ASCII characters.
+    let icon = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("transight.ico");
+    println!("cargo:rerun-if-changed=icons/icon.ico");
+    std::fs::copy("icons/icon.ico", &icon).expect("Copy Windows application icon");
     tauri_build::try_build(
-        tauri_build::Attributes::new().app_manifest(
+        tauri_build::Attributes::new().windows_attributes(tauri_build::WindowsAttributes::new().window_icon_path(icon)).app_manifest(
             tauri_build::AppManifest::new().commands(&[
-                "account_service_status",
-                "account_service_clear_local_session",
-                "account_service_request",
-                "account_service_cancel",
-                "account_service_stream_open",
-                "account_service_stream_read",
-                "native_update_status",
-                "native_update_check",
-                "native_update_open_release",
-                "native_update_download",
-                "native_update_download_status",
-                "native_update_cancel",
-                "native_update_prepare_install",
-                "native_update_cancel_prepare",
-                "native_update_install",
 
+                "native_folder_location",
+                "provider_key_status",
+                "provider_key_save",
+                "provider_key_remove",
+                "provider_balance",
+                "provider_request",
+                "provider_cancel",
+                "provider_agent_status",
+                "provider_agent_login",
+                "provider_agent_logout",
+                "provider_agent_open_url",
                 "native_close_ready",
                 "native_close_finish",
+                "native_update_manifest",
+                "native_update_open_download",
                 "native_files_save_begin",
                 "native_files_save_write",
                 "native_files_save_finish",
@@ -28,11 +30,14 @@ fn main() {
                 "native_files_read_import",
                 "native_files_release_import",
                 "native_folder_pick",
+                "native_folder_private_ids",
                 "native_folder_restore",
                 "native_folder_remember",
                 "native_folder_open_location",
                 "native_folder_child",
                 "native_folder_list",
+                "native_folder_query_records",
+                "native_folder_has_research_files",
                 "native_folder_read_begin",
                 "native_folder_write_begin",
                 "native_folder_write",

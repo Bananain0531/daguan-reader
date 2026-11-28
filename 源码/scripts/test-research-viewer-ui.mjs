@@ -116,14 +116,16 @@ try {
   });
   assert.ok(Object.values(textAlignment).every(value => value < 2), 'Text layer must stay aligned with the canvas after zoom.');
   await page.getByRole('button', {name: '论文适应宽度', exact: true}).click(); await settled(2);
-  await page.getByRole('button', {name: '搜索论文文字', exact: true}).click();
+  await page.getByRole('button', {name: '章节目录', exact: true}).click();
+  await page.getByRole('tab',{name:'搜索',exact:true}).click();
   await page.getByRole('textbox', {name: '搜索论文关键词', exact: true}).fill(/fcell-10-994001\.pdf$/i.test(pdfPath) ? 'fatigue' : 'the');
-  await page.getByRole('button', {name: '查找', exact: true}).click();
+  const results = page.getByRole('search',{name:'论文原文搜索'}).getByRole('button');
+  await results.first().waitFor();
+  assert.ok(await results.count() > 0, 'Search results should identify PDF page numbers.');
+  await results.first().click();
   await page.waitForFunction(() => document.querySelectorAll('.rpv-search-markers i').length > 0);
-  assert.ok(await page.locator('.rpv-search-results button').count() > 0, 'Search results should identify PDF page numbers.');
   const markedPage = Number(await pageInput.inputValue());
   await page.screenshot({path: path.join(output, 'research-search.png'), fullPage: true});
-  await page.getByRole('button', {name: '关闭论文搜索', exact: true}).click();
 
   // Rapid page switches must never leave the final page labelled with another page's content.
   for (const number of [3, 5, 4, 2, 3]) {

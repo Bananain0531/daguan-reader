@@ -6,6 +6,7 @@ export type ResearchHighlight = {
   id:string;
   color:ResearchHighlightColor;
   quote:string;
+  note?:string;
   createdAt:number;
   segments:ResearchHighlightSegment[];
 };

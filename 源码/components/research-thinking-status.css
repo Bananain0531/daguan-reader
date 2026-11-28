@@ -1,0 +1,20 @@
+.research-thinking-status{min-width:0;margin:12px 0 4px;color:var(--app-muted);font-size:13px;line-height:1.5;}
+.research-thinking-status>summary{display:flex;align-items:center;gap:8px;min-height:32px;min-width:0;list-style:none;cursor:pointer;border-radius:5px;}
+.research-thinking-status>summary::-webkit-details-marker{display:none;}
+.research-thinking-status>summary:hover{color:var(--app-ink);}
+.research-thinking-status>summary:focus-visible{outline:2px solid var(--app-accent);outline-offset:2px;}
+.research-thinking-mark{display:grid;place-items:center;flex:none;}
+.research-thinking-status[data-pending] .research-thinking-mark{animation:research-thinking-breathe 1.8s ease-in-out infinite;}
+.research-thinking-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.research-thinking-pages{flex:none;margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;}
+.research-thinking-chevron{flex:none;transition:transform 140ms ease-out;}
+.research-thinking-status[open] .research-thinking-chevron{transform:rotate(180deg);}
+.research-thinking-details{max-height:260px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:4px 0 10px;padding:6px 0 6px 24px;border-top:1px solid var(--app-line);}
+.research-thinking-details>p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;}
+.research-thinking-summary{color:var(--app-ink);}
+.research-thinking-stage{color:var(--app-muted);font-size:12px;}
+html:root body .reader-assistant .research-question-tools>button.research-stop-response{min-width:44px;min-height:32px;flex:none;}
+html:root body .reader-assistant .research-stop-response>svg{display:block;}
+@keyframes research-thinking-breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@media(pointer:coarse){.research-thinking-status>summary{min-height:44px;}html:root body .reader-assistant .research-question-tools>button.research-stop-response{min-height:44px;}}
+@media(prefers-reduced-motion:reduce){.research-thinking-mark{animation:none!important;}.research-thinking-chevron{transition:none;}}

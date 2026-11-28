@@ -1,0 +1,114 @@
+/* Portals share an interruptible visual transition. Radix watches animationend
+   to remove a closed portal; the independent presence animation only marks time. */
+html:root body [data-slot][data-state]:is(
+  [data-slot=sheet-content], [data-slot=dialog-content], [data-slot=alert-dialog-content],
+  [data-slot=sheet-overlay], [data-slot=dialog-overlay], [data-slot=alert-dialog-overlay],
+  [data-slot=popover-content], [data-slot^=dropdown-menu][data-side], [data-slot=select-content]
+) {
+  opacity: 1;
+  transform: none;
+  animation: none;
+  transition-property: opacity, transform;
+  /* Let the label become legible before the surface finishes settling. */
+  transition-duration: min(190ms, var(--surface-enter)), var(--surface-enter);
+  transition-timing-function: ease-out, cubic-bezier(.2,.74,.25,1);
+
+  &[data-state=open] {
+    @starting-style {
+      opacity: var(--surface-start-opacity, 0);
+      transform: var(--surface-away, none);
+    }
+  }
+
+  &[data-state=closed] {
+    pointer-events: none;
+    opacity: 0;
+    transform: var(--surface-away, none);
+    transition-duration: var(--surface-exit);
+    transition-timing-function: ease-in, cubic-bezier(.4,0,.8,.6);
+    animation: reader-presence-exit var(--surface-exit) linear;
+  }
+}
+@keyframes reader-presence-exit {
+  from { --reader-exit-complete: 0; }
+  to { --reader-exit-complete: 1; }
+}
+
+html:root body [data-slot=sheet-content] {
+  --surface-enter: 285ms;
+  --surface-exit: 165ms;
+  --surface-start-opacity: .62;
+  --surface-away: translate(var(--panel-x), var(--panel-y));
+  --panel-x: min(19%, 88px);
+  --panel-y: 0px;
+}
+html:root body [data-slot=sheet-content][data-side=left] { --panel-x: max(-19%, -88px); }
+html:root body [data-slot=sheet-content][data-side=top] { --panel-x: 0px; --panel-y: max(-20%, -80px); }
+html:root body [data-slot=sheet-content][data-side=bottom],
+html:root[data-mobile-layout] body [data-slot=sheet-content][data-side] {
+  --panel-x: 0px;
+  --panel-y: min(23%, 96px);
+}
+html:root body :is([data-slot=dialog-content], [data-slot=alert-dialog-content]) {
+  --surface-enter: 215ms;
+  --surface-exit: 140ms;
+  --surface-away: translateY(10px) scale(.985);
+}
+html:root body :is([data-slot=sheet-overlay], [data-slot=dialog-overlay], [data-slot=alert-dialog-overlay]) {
+  --surface-enter: 190ms;
+  --surface-exit: 165ms;
+}
+
+/* The portal positions the wrapper; unfold its content toward the trigger. */
+html:root body :is([data-slot=popover-content], [data-slot^=dropdown-menu][data-side], [data-slot=select-content]) {
+  --surface-enter: 175ms;
+  --surface-exit: 125ms;
+  --surface-away: translate(var(--popup-x, 0px), var(--popup-y, 0px)) scale(.975);
+  transform-origin: var(--radix-popper-transform-origin, center);
+}
+html:root body [data-radix-popper-content-wrapper] > [data-side=top] { --popup-y: 6px; }
+html:root body [data-radix-popper-content-wrapper] > [data-side=bottom] { --popup-y: -6px; }
+html:root body [data-radix-popper-content-wrapper] > [data-side=left] { --popup-x: 6px; }
+html:root body [data-radix-popper-content-wrapper] > [data-side=right] { --popup-x: -6px; }
+
+/* A phone tool must relinquish its modal before the next sheet takes focus. */
+html:root[data-mobile-layout] body [data-slot=sheet-content][data-side]:is(.rpv-phone-sheet,.mobile-book-menu)[data-state=closed] {
+  animation: none;
+  transition: none;
+}
+html:root[data-mobile-layout] body:has(.reading-settings-sheet[data-state=open]) [data-slot=sheet-overlay][data-state=open] {
+  --surface-enter: 0ms;
+}
+html:root[data-mobile-layout] body:has(.reading-settings-sheet[data-state=open]) [data-slot=sheet-overlay][data-state=closed] {
+  visibility: hidden;
+  --surface-exit: 1ms;
+}
+
+/* Inline assistants occupy their final layout from the first frame. The PDF and
+   book text stay still. The mobile research assistant already moves with its sheet. */
+html:root body :is(.book-workspace > .assistant-open, .book-workspace > .en-notes-panel, .research-workspace > .research-assistant:not([hidden]), .zh-drawer) {
+  --panel-x: 32px;
+  --panel-y: 0px;
+  animation: reader-panel-arrive 245ms cubic-bezier(.2,.74,.25,1);
+}
+html:root body .zh-directory.zh-drawer { --panel-x: -32px; }
+html:root[data-mobile-layout] body :is(.book-workspace > .assistant-open, .book-workspace > .en-notes-panel, .zh-drawer) {
+  --panel-x: 0px;
+  --panel-y: 38px;
+}
+
+@keyframes reader-panel-arrive {
+  from { opacity: .65; transform: translate(var(--panel-x), var(--panel-y)); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body [data-slot][data-state]:is(
+    [data-slot=sheet-content], [data-slot=dialog-content], [data-slot=alert-dialog-content],
+    [data-slot=sheet-overlay], [data-slot=dialog-overlay], [data-slot=alert-dialog-overlay],
+    [data-slot=popover-content], [data-slot^=dropdown-menu][data-side], [data-slot=select-content]
+  ),
+  html:root body :is(.book-workspace > .assistant-open, .book-workspace > .en-notes-panel, .research-workspace > .research-assistant, .zh-drawer) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,59 @@
+/* One editor contains the quote, the question and its controls in all modes. */
+html:root body .reader-assistant .reader-chat-input {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;min-width:0;max-height:none;overflow:visible;border:0;border-radius:0;background:transparent;}
+.reader-chat-editor {position:relative;display:grid;width:100%;min-width:0;}
+.reader-chat-context {display:flex;flex-direction:column;gap:6px;width:100%;max-width:100%;min-width:0;padding:4px 0;}
+.plot-message-head,.research-result-head,.research-turn-head {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.research-turn-head {justify-content:flex-end;width:100%;}
+.chat-turn-quote-btn {display:inline-flex;align-items:center;gap:3px;flex:none;padding:2px 7px;min-height:22px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--app-muted);font-size:11px;line-height:1.2;cursor:pointer;opacity:.78;transition:opacity 140ms ease,background-color 140ms ease,color 140ms ease,border-color 140ms ease;}
+.chat-turn-quote-btn:hover,.chat-turn-quote-btn:focus-visible {opacity:1;background:var(--app-soft);border-color:var(--app-line);color:var(--app-accent);}
+.plot-message-user .chat-turn-quote-btn:hover {background:var(--app-surface);}
+.chat-turn-quote-btn:disabled {opacity:.35;cursor:default;}
+.chat-selection-quote-btn {position:absolute;z-index:30;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--app-accent);border-radius:999px;background:var(--app-surface);color:var(--app-accent);box-shadow:0 4px 14px rgba(15,23,42,.15);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;}
+.chat-selection-quote-btn:hover {background:var(--app-selected);}
+.analysis-evidence-compact {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:6px;color:var(--app-muted);font-size:12px;line-height:1.4;}
+.analysis-evidence-link {display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:var(--app-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.analysis-evidence-link:hover {opacity:.85;}
+.composer-quote {display:flex;align-items:flex-start;gap:8px;min-width:0;padding:9px 10px;background:var(--app-soft);color:var(--app-muted);border-radius:7px;}
+.composer-quote>svg {flex:none;margin-top:3px;}
+.composer-quote>div {flex:1;min-width:0;}
+.composer-quote-location {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.5;}
+html:root body .reader-assistant .composer-quote blockquote {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:none;margin:2px 0 0;padding:0;border:0;color:var(--app-ink);font:inherit;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+html:root body .reader-assistant .composer-quote blockquote.is-expanded {display:block;max-height:160px;overflow:auto;white-space:pre-wrap;}
+.composer-quote-replace {display:flex;align-items:center;gap:6px;width:100%;min-width:0;margin-top:7px;padding:6px 0 0;border:0;border-top:1px solid var(--app-line);background:transparent;color:var(--app-ink);font:inherit;font-size:12px;text-align:left;cursor:pointer;}
+.composer-quote-replace>span {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.composer-quote-replace>strong {flex:none;font-weight:500;color:var(--app-accent);}
+.composer-quote>button {display:grid;place-items:center;flex:none;min-width:28px;min-height:28px;padding:2px 5px;border:0;border-radius:4px;background:transparent;color:var(--app-muted);font-size:12px;cursor:pointer;}
+.composer-quote>button:hover {background:var(--app-selected);color:var(--app-ink);}
+.conversation-shortcuts {display:flex;flex:none;flex-wrap:wrap;gap:7px;margin:0;padding:8px 0;}
+.conversation-shortcuts button {display:inline-flex;align-items:center;gap:5px;padding:6px 11px;min-height:32px;border:1px solid var(--app-line);border-radius:6px;background:var(--app-surface);color:var(--app-ink);font-size:12px;cursor:pointer;}
+.conversation-shortcuts button:hover {background:var(--app-selected);border-color:var(--app-accent);}
+.conversation-shortcuts button:disabled {opacity:.55;cursor:default;}
+.chat-reasoning {display:inline-flex;align-items:center;gap:3px;min-width:0;color:var(--app-muted);font-size:12px;}
+.chat-reasoning svg {flex:none;}
+.chat-reasoning select {width:auto;min-width:0;max-width:105px;padding:6px 18px 6px 2px;border:0;border-radius:4px;background-color:transparent;color:inherit;font:inherit;cursor:pointer;}
+.chat-reasoning select:focus-visible,.composer-quote button:focus-visible,.conversation-shortcuts button:focus-visible {outline:2px solid var(--app-accent);outline-offset:2px;}
+html:root body .reader-assistant .plot-composer-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+html:root body .reader-assistant .plot-composer-actions>button:last-child {margin-left:auto;}
+html:root body .reader-assistant .plot-composer-actions>small {display:none;}
+html:root body .reader-assistant .research-question-tools {display:flex;align-items:center;flex-wrap:wrap;gap:7px;}
+html:root body .reader-assistant .research-question-tools>button:last-child {margin-left:auto;}
+html:root body .reader-assistant.assistant-panel:not([hidden]):has(.unified-analysis),
+html:root body .reader-assistant .zh-content-scroll:has(.unified-analysis) {display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+html:root body .reader-assistant:has(.unified-analysis)>:is(.assistant-head,.assistant-tabs) {flex:none;}
+html:root body .reader-assistant .analysis-section.unified-analysis {display:flex;flex:1;flex-direction:column;min-height:0;height:auto;overflow:hidden;}
+html:root body .reader-assistant .unified-analysis>.summary-view-body {display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden;}
+html:root body .reader-assistant .unified-analysis .plot-conversation {flex:1;min-height:0;}
+html:root body .reader-assistant .zh-content-panel {display:flex;flex:1;flex-direction:column;min-height:0;}
+@media(max-width:767px) {
+  html:root[data-mobile-layout] body .reader-assistant :is(.plot-composer,.research-assistant-body-question>.research-paper-composer) {display:flex;flex-direction:column;align-items:stretch;gap:0;padding:6px 8px;border:1px solid var(--app-line);border-radius:10px;background:var(--app-surface);}
+  html:root body .reader-assistant .reader-chat-input {align-self:stretch;min-height:0;max-height:none;outline:0;}
+  html:root body .reader-assistant .reader-chat-editor {min-height:44px;max-height:132px;overflow:hidden;}
+  html:root body .reader-assistant .reader-chat-editor :is(textarea,.reader-chat-input-measure) {padding:8px 2px;}
+  html:root body .reader-assistant :is(.plot-composer-actions,.research-question-tools) {display:flex;flex-wrap:wrap;min-width:0;gap:5px;}
+  html:root body .reader-assistant :is(.plot-composer-actions,.research-question-tools)>button {min-height:44px;}
+  html:root body .reader-assistant .chat-reasoning {margin-left:auto;min-height:44px;}
+  html:root body .reader-assistant .chat-reasoning select {min-height:44px;}
+  html:root body .reader-assistant .conversation-shortcuts button {min-height:44px;}
+  html:root body .reader-assistant .composer-quote>button {min-width:44px;min-height:44px;}
+  html:root body .reader-assistant .composer-quote-replace {min-height:44px;}
+}

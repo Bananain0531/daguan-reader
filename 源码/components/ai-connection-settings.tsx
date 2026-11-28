@@ -1,250 +1,247 @@
-"use client";
-import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
-import {Globe,LoaderCircle,Plug,ShieldCheck} from 'lucide-react';
-import {z} from 'zod';
+'use client';
+
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {KeyRound,LoaderCircle,RefreshCw,Trash2,X} from 'lucide-react';
 import {Button} from './ui/button';
-import {connectionInfoSchema,type ConnectionInfo} from '@/lib/analysis-types';
-import {AI_SERVICE_PRESETS,getAIServicePreset} from '@/lib/ai-provider-presets';
-import {readerJSON} from '@/lib/reader-json';
-import {readerErrorMessage} from '@/lib/reader-error-message';
-import {AI_CONNECTION_CHANGED,notifyAIConnectionRevision,watchAIConnectionRevision} from '@/lib/ai-connection-events';
-import {connectionRequest} from '@/lib/local-assist/connection';
-export {AI_CONNECTION_CHANGED};
+import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from './ui/sheet';
+import {ModelMark} from './model-mark';
+import {ProviderDeck,type ProviderDeckItem} from './ai-provider-deck';
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from './ui/select';
+import {AI_CONNECTION_CHANGED,notifyAIConnectionRevision,notifyProviderKeyChanged} from '@/lib/ai-connection-events';
+import {testDeepSeekConnection} from '@/lib/deepseek-client';
+import {localConnectionInfo,localProviderConfig,clearAgentStatus} from '@/lib/local-assist/connection';
+import {providerError} from '@/lib/local-assist/provider';
+import {connectionPresets,connectionSchema,activeConnection,savedConnection,saveConnection,isAgentConnection,rememberAgentModels,getReasoningOptions,type AIConnection} from '@/lib/local-assist/connections';
+import {providerKeyStatus,providerKeySave,providerKeyRemove,supportsProviderKeyStorage,supportsAgentConnections,providerAgentStatus,providerAgentLogin,providerAgentLogout,providerAgentOpenUrl,cancelProviderRequest,type AgentStatus} from '../native-app/src/provider-ipc';
+import './reading-settings.css';
+import './ai-connection-settings.css';
 
-type Props={ownerId?:string;onSaved?:(connection:ConnectionInfo)=>void;mode?:'reader'|'research'|'chinese'};
-type Action='load'|'test'|'search'|'vision'|'save'|'restore'|'clear';
-type Service=(typeof AI_SERVICE_PRESETS)[number]['id'];
-type SearchProtocol=(typeof AI_SERVICE_PRESETS)[number]['searchProtocol'];
-type Draft={service:Service;baseUrl:string;model:string;visionModel:string;apiKey:string;webSearch:boolean;searchProtocol:SearchProtocol};
-type ProfileMap=Partial<Record<Service,ConnectionInfo>>;
-// Keep one mutation lane per account across settings-sheet mounts. A clear-all
-// waits for an older in-flight save and invalidates queued drafts from old sheets.
-type MutationLane={pending:Promise<unknown>;generation:number};
-const mutationLanes=new Map<string,MutationLane>();
-const mutationLane=(owner:string)=>{
-  let lane=mutationLanes.get(owner);
-  if(!lane){lane={pending:Promise.resolve(),generation:0};mutationLanes.set(owner,lane);}
-  return lane;
-};
-const capabilityCheckSchema=z.object({status:z.enum(['available','unavailable','disabled']),message:z.string(),sources:z.array(z.object({title:z.string(),url:z.string()})).optional()});
-type CapabilityCheck=z.infer<typeof capabilityCheckSchema>;
-const endpointHost=(value:string)=>{try{return new URL(value).host.toLowerCase();}catch{return value.trim().toLowerCase();}};
-const canonicalEndpoint=(value:string)=>{
-  try{
-    const url=new URL(value.trim());
-    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.port||value.includes('\\'))return '';
-    let path=url.pathname.replace(/\/+$/,'');
-    if(/\/(responses|messages)$/.test(path))return '';
-    if(!path)path='/v1';
-    if(!path.endsWith('/chat/completions'))path+='/chat/completions';
-    url.pathname=path;return url.href;
-  }catch{return '';}
-};
-const freshDraft=(service:Service):Draft=>{const preset=getAIServicePreset(service);return {service,baseUrl:preset.baseUrl,model:preset.models[0]||'',visionModel:'',apiKey:'',webSearch:false,searchProtocol:preset.searchProtocol};};
-const profileDraft=(profile:ConnectionInfo):Draft=>({service:profile.service??'generic',baseUrl:profile.baseUrl||'',model:profile.model,visionModel:profile.visionModel||'',apiKey:'',webSearch:profile.webSearch??false,searchProtocol:profile.searchProtocol??'none'});
-const fingerprint=(draft:Draft)=>JSON.stringify({...draft,baseUrl:canonicalEndpoint(draft.baseUrl)||draft.baseUrl.trim(),model:draft.model.trim(),apiKey:undefined});
-const profileMap=(items:unknown):ProfileMap=>{
-  const result:ProfileMap={};
-  if(Array.isArray(items))for(const item of items){const parsed=connectionInfoSchema.safeParse(item);if(parsed.success&&parsed.data.source==='custom')result[parsed.data.service??'generic']=parsed.data;}
-  return result;
-};
-const reusableKey=(draft:Draft,profile?:ConnectionInfo)=>!!profile?.hasKey&&canonicalEndpoint(profile.baseUrl||'')===canonicalEndpoint(draft.baseUrl);
-const validDraft=(draft:Draft,profile?:ConnectionInfo)=>!!canonicalEndpoint(draft.baseUrl)&&/^[A-Za-z0-9][A-Za-z0-9._:/@+\-]{0,119}$/.test(draft.model.trim())&&
-  (!draft.visionModel.trim()||/^[A-Za-z0-9][A-Za-z0-9._:/@+\-]{0,119}$/.test(draft.visionModel.trim()))&&
-  (!draft.webSearch||draft.searchProtocol!=='none')&&(draft.apiKey.trim()?/^[\x21-\x7e]{1,4096}$/.test(draft.apiKey.trim()):reusableKey(draft,profile));
-const requestDraft=(draft:Draft)=>({source:'custom' as const,baseUrl:draft.baseUrl.trim(),model:draft.model.trim(),visionModel:draft.visionModel.trim(),service:draft.service,webSearch:draft.webSearch,searchProtocol:draft.searchProtocol,...(draft.apiKey.trim()?{apiKey:draft.apiKey.trim()}: {})});
-
-export default function AIConnectionSettings({ownerId,onSaved,mode='reader'}:Props){
-  const research=mode==='research',chinese=mode==='chinese';
-  const native = typeof document !== 'undefined' && document.documentElement.classList.contains('transight-native');
-  const id=useId(),[connection,setConnection]=useState<ConnectionInfo|null>(null),[profiles,setProfiles]=useState<ProfileMap>({});
-  const [source,setSource]=useState<'platform'|'custom'>('platform'),[draft,setDraft]=useState<Draft>(()=>freshDraft('generic'));
-  const [connectionCheck,setConnectionCheck]=useState<CapabilityCheck|null>(null),[searchCheck,setSearchCheck]=useState<CapabilityCheck|null>(null);
-  const [visionCheck,setVisionCheck]=useState<CapabilityCheck|null>(null);
-  const [loadAttempt,setLoadAttempt]=useState(0),[busy,setBusy]=useState<Action|null>('load'),[error,setError]=useState(''),[message,setMessage]=useState('');
-  const [autoStatus,setAutoStatus]=useState<{service:Service;state:'saving'|'saved'|'failed'}|null>(null),[confirmClear,setConfirmClear]=useState(false);
-  const controller=useRef<AbortController|null>(null),mounted=useRef(false),ownerRef=useRef(ownerId),epoch=useRef(0),saveGeneration=useRef(0);
-  const loadedGeneration=useRef(-1),loadedOwner=useRef<string|null>(null),profilesRef=useRef<ProfileMap>({}),drafts=useRef<Partial<Record<Service,Draft>>>({}),draftRef=useRef(draft),sourceRef=useRef(source);
-  const timer=useRef<ReturnType<typeof setTimeout>|null>(null),persistRef=useRef<(value:Draft)=>Promise<void>>(async()=>{});
-  useLayoutEffect(()=>{ownerRef.current=ownerId;},[ownerId]);
-  const account=ownerId??'';
-  const update=()=>{setError('');setMessage('');setConfirmClear(false);setConnectionCheck(null);setSearchCheck(null);setVisionCheck(null);};
-  const selectDraft=useCallback((value:Draft)=>{draftRef.current=value;drafts.current[value.service]=value;setDraft(value);},[]);
-  const updateProfiles=useCallback((value:ProfileMap)=>{profilesRef.current=value;setProfiles(value);},[]);
-  const setSourceValue=(value:'platform'|'custom')=>{sourceRef.current=value;setSource(value);};
-  const rememberProfile=useCallback((info:ConnectionInfo,snapshot?:Draft)=>{
-    if(info.source!=='custom')return;
-    const service=info.service??'generic';
-    updateProfiles({...profilesRef.current,[service]:info});
-    const current=drafts.current[service];
-    if(snapshot&&current&&fingerprint(current)===fingerprint(snapshot)&&current.apiKey===snapshot.apiKey){
-      const clean={...current,apiKey:''};drafts.current[service]=clean;
-      if(draftRef.current.service===service)selectDraft(clean);
-    }
-  },[selectDraft,updateProfiles]);
-  const announce=(info:ConnectionInfo)=>{onSaved?.(info);window.dispatchEvent(new CustomEvent(AI_CONNECTION_CHANGED,{detail:info}));notifyAIConnectionRevision(ownerId,info.revision);};
-  const enqueue=<T,>(action:()=>Promise<T>):Promise<T>=>{const lane=mutationLane(account),next=lane.pending.catch(()=>{}).then(action);lane.pending=next.catch(()=>{});return next;};
-  const cancelTimer=()=>{if(timer.current){clearTimeout(timer.current);timer.current=null;}};
-  const safeMessage=(problem:unknown,snapshot:Draft)=>{const text=readerErrorMessage(problem,'操作未完成，请重试。');return snapshot.apiKey?text.split(snapshot.apiKey).join('[已隐藏]'):text;};
-  const persist=async(snapshot:Draft)=>{
-    const activeEpoch=epoch.current,activeOwner=account,generation=saveGeneration.current,lane=mutationLane(account),sharedGeneration=loadedGeneration.current;
-    if(loadedOwner.current!==activeOwner||lane.generation!==sharedGeneration||!validDraft(snapshot,profilesRef.current[snapshot.service]))return;
-    await enqueue(async()=>{
-      if(epoch.current!==activeEpoch||ownerRef.current!==ownerId||saveGeneration.current!==generation||lane.generation!==sharedGeneration)return;
-      const saved=profilesRef.current[snapshot.service];
-      if(!snapshot.apiKey&&saved&&fingerprint(snapshot)===fingerprint(profileDraft(saved)))return;
-      if(mounted.current)setAutoStatus({service:snapshot.service,state:'saving'});
-      try{
-        const response=await connectionRequest('/api/analysis/provider',{method:'PATCH',headers:{'Content-Type':'application/json',...(ownerId?{'X-Reading-Owner':ownerId}:{})},body:JSON.stringify(requestDraft(snapshot))});
-        const data=await readerJSON(response,'配置暂未自动保存，请点击“保存并使用”重试。');
-        if(epoch.current!==activeEpoch||ownerRef.current!==ownerId||saveGeneration.current!==generation||lane.generation!==sharedGeneration)return;
-        const info=connectionInfoSchema.parse(data.profile);
-        if(mounted.current){rememberProfile(info,snapshot);setAutoStatus({service:snapshot.service,state:'saved'});}
-      }catch{
-        if(mounted.current&&epoch.current===activeEpoch&&ownerRef.current===ownerId&&saveGeneration.current===generation&&lane.generation===sharedGeneration)setAutoStatus({service:snapshot.service,state:'failed'});
-      }
-    });
-  };
-  useEffect(()=>{persistRef.current=persist;});
-  useEffect(()=>{
-    mounted.current=true;epoch.current++;saveGeneration.current++;
-    loadedOwner.current=null;loadedGeneration.current=-1;profilesRef.current={};drafts.current={};draftRef.current=freshDraft('generic');sourceRef.current='platform';
-    const abort=new AbortController();controller.current=abort;
-    queueMicrotask(()=>{if(!abort.signal.aborted){setConnection(null);setProfiles({});setDraft(draftRef.current);setSource('platform');setBusy('load');setError('');setMessage('');setAutoStatus(null);setConfirmClear(false);setConnectionCheck(null);setSearchCheck(null);setVisionCheck(null);}});
-    const lane=mutationLane(account),loadGeneration=lane.generation;
-    void connectionRequest('/api/analysis/provider',{signal:abort.signal,cache:'no-store',headers:ownerId?{'X-Reading-Owner':ownerId}:{}}).then(response=>readerJSON(response,'AI 接口设置暂时无法读取，请重试。')).then(data=>{
-      if(abort.signal.aborted||ownerRef.current!==ownerId)return;
-      if(lane.generation!==loadGeneration)throw new Error('配置已更新，请重新读取设置。');
-      const info=connectionInfoSchema.parse(data.connection),saved=profileMap(data.profiles);
-      if(info.source==='custom'&&!saved[info.service??'generic'])saved[info.service??'generic']=info;
-      updateProfiles(saved);
-      for(const [key,profile] of Object.entries(saved))drafts.current[key as Service]=profileDraft(profile);
-      const selected=info.source==='custom'?info.service??'generic':Object.keys(saved)[0] as Service|undefined;
-      selectDraft(selected?drafts.current[selected]!:freshDraft('generic'));
-      setConnection(info);sourceRef.current=info.source??'platform';setSource(sourceRef.current);loadedOwner.current=account;loadedGeneration.current=loadGeneration;setError('');
-    }).catch(problem=>{if(!abort.signal.aborted&&ownerRef.current===ownerId)setError(readerErrorMessage(problem,'AI 接口设置暂时无法读取，请重试。'));}).finally(()=>{if(!abort.signal.aborted&&ownerRef.current===ownerId){setBusy(null);controller.current=null;}});
-    return()=>{
-      if(timer.current){clearTimeout(timer.current);timer.current=null;}
-      // A closing settings sheet flushes a valid draft. The account header keeps
-      // a queued request from ever saving an old account's key into a new account.
-      if(sourceRef.current==='custom'&&ownerId&&ownerRef.current===ownerId)void persistRef.current(draftRef.current);
-      mounted.current=false;abort.abort();controller.current?.abort();drafts.current={};draftRef.current=freshDraft('generic');
-    };
-  },[account,ownerId,loadAttempt,selectDraft,updateProfiles]);
-  useEffect(()=>{
-    if(busy||source!=='custom'||loadedOwner.current!==account)return;
-    const current=draftRef.current,saved=profilesRef.current[current.service];
-    if(!validDraft(current,saved)||(!current.apiKey&&saved&&fingerprint(current)===fingerprint(profileDraft(saved))))return;
-    timer.current=setTimeout(()=>{timer.current=null;void persistRef.current(current);},900);
-    return()=>{if(timer.current){clearTimeout(timer.current);timer.current=null;}};
-  },[draft,source,busy,account]);
-  useEffect(()=>watchAIConnectionRevision(ownerId,()=>{
-    saveGeneration.current++;mutationLane(account).generation++;cancelTimer();controller.current?.abort();loadedOwner.current=null;drafts.current={};draftRef.current=freshDraft('generic');updateProfiles({});setDraft(draftRef.current);setConnection(null);setBusy(null);setAutoStatus(null);setMessage('');setConnectionCheck(null);setSearchCheck(null);setVisionCheck(null);setError('AI 接口已在其他标签页更新，请重新读取设置。');
-  }),[account,ownerId,updateProfiles]);
-  const edit=(change:Partial<Draft>)=>{selectDraft({...draftRef.current,...change});update();setAutoStatus(null);};
-  const chooseService=(next:Service)=>{
-    cancelTimer();void persistRef.current(draftRef.current);
-    selectDraft(drafts.current[next]||(profilesRef.current[next]?profileDraft(profilesRef.current[next]!):freshDraft(next)));
-    update();setAutoStatus(null);
-  };
-  async function run(action:Exclude<Action,'load'>){
-    if(busy||loadedOwner.current!==account)return;
-    if(action==='search'&&research)return;
-    const snapshot={...draftRef.current},activeEpoch=epoch.current;
-    if(action!=='restore'&&action!=='clear'&&source==='custom'&&!validDraft(snapshot,profilesRef.current[snapshot.service])){setError('请填写有效的接口地址、模型名称和 API 密钥；已保存的同一接口可留空使用原密钥。');setMessage('');return;}
-    if(action==='search'&&(!snapshot.webSearch||snapshot.searchProtocol==='none')){setSearchCheck({status:'disabled',message:'请先选择联网方式并开启联网搜索。'});return;}
-    if(action==='vision'&&source==='custom'&&!snapshot.visionModel.trim()){setVisionCheck({status:'disabled',message:'请先填写图像理解模型。'});return;}
-    cancelTimer();
-    const lane=mutationLane(account);
-    if(action==='clear'){saveGeneration.current++;lane.generation++;}
-    const sharedGeneration=lane.generation;
-    const abort=new AbortController();controller.current=abort;setBusy(action);setError('');setMessage('');setConfirmClear(false);
-    if(action==='test')setConnectionCheck(null);if(action==='search')setSearchCheck(null);if(action==='vision')setVisionCheck(null);
-    try{
-      const testing=action==='test'||action==='search'||action==='vision',request=source==='custom'?requestDraft(snapshot):{source:'platform'};
-      const data=await enqueue(async()=>{
-        if(ownerRef.current!==ownerId||epoch.current!==activeEpoch)throw new Error('账号已切换，请重新读取设置。');
-        if(lane.generation!==sharedGeneration)throw new Error('配置已更新，请重新读取设置。');
-        const response=await connectionRequest(`/api/analysis/provider${action==='clear'?'?scope=all':''}`,{method:testing?'POST':action==='restore'||action==='clear'?'DELETE':'PUT',headers:{'Content-Type':'application/json',...(ownerId?{'X-Reading-Owner':ownerId}:{})},...(action==='restore'||action==='clear'?{}:{body:JSON.stringify(testing?{...request,test:action==='vision'?'vision':action==='search'?'search':'connection'}:request)}),signal:abort.signal});
-        return readerJSON(response,action==='search'?'联网检测失败，请检查服务权限与模型。':action==='test'?'连接测试失败，请检查接口设置。':'AI 接口设置暂时无法保存，请重试。');
-      });
-      if(!mounted.current||abort.signal.aborted||ownerRef.current!==ownerId||epoch.current!==activeEpoch||lane.generation!==sharedGeneration)return;
-      if(action==='test'){
-        if(data.connected!==true)throw new Error('连接测试未完成，请检查接口设置。');
-        setConnectionCheck({status:'available',message:'连接成功'});setMessage('连接成功，可以保存并使用。');
-      }else if(action==='vision'){
-        const parsed=capabilityCheckSchema.safeParse(data.vision);
-        if(!parsed.success)throw new Error('图像理解检测未完成，请重试。');
-        setVisionCheck(parsed.data);
-      }else if(action==='search'){
-        const parsed=capabilityCheckSchema.safeParse(data.search);
-        if(!parsed.success)throw new Error('联网检测未完成，请重试。');
-        const check=parsed.data,sources=(check.sources||[]).filter(item=>/^https:\/\//i.test(item.url)).slice(0,3);
-        setSearchCheck({status:check.status,message:snapshot.apiKey?check.message.split(snapshot.apiKey).join('[已隐藏]'):check.message,sources});
-      }else{
-        const info=connectionInfoSchema.parse(data.connection);loadedGeneration.current=sharedGeneration;setConnection(info);
-        if(action==='clear'){loadedGeneration.current=sharedGeneration;drafts.current={};updateProfiles({});selectDraft(freshDraft('generic'));setSourceValue('platform');setAutoStatus(null);setConnectionCheck(null);setSearchCheck(null);setVisionCheck(null);}
-        else if(action==='restore')setSourceValue('platform');
-        else rememberProfile(info,snapshot);
-        announce(info);
-        setMessage(action==='clear'?'本账号的自定义配置已全部清空，已使用平台默认接口。':action==='restore'?'已使用平台默认接口，已保存的服务商配置仍保留。':'已保存并启用，后续查询将使用此接口。');
-      }
-    }catch(problem){if(mounted.current&&!abort.signal.aborted&&ownerRef.current===ownerId&&epoch.current===activeEpoch){
-      if(action==='clear'&&lane.generation===sharedGeneration){loadedOwner.current=null;setConnection(null);}
-      const safe=safeMessage(problem,snapshot);setError(safe);if(action==='test')setConnectionCheck({status:'unavailable',message:'连接失败'});if(action==='search')setSearchCheck({status:'unavailable',message:safe});if(action==='vision')setVisionCheck({status:'unavailable',message:safe});
-    }}finally{if(mounted.current&&!abort.signal.aborted&&ownerRef.current===ownerId&&epoch.current===activeEpoch){setBusy(null);controller.current=null;}}
-  }
-  const {service,baseUrl,model,visionModel,apiKey,webSearch,searchProtocol}=draft,preset=getAIServicePreset(service),saved=profiles[service];
-  const savedEndpoint=reusableKey(draft,saved),searchSupported=searchProtocol!=='none',profileCount=Object.keys(profiles).length;
-  const platformReady=Boolean(connection&&(connection.platformConfigured??(connection.source!=='custom'&&connection.configured)));
-  const visionConfigured=source==='platform'?platformReady:!!visionModel.trim();
-  return <section className="ai-connection-settings" aria-label="AI 接口设置" aria-busy={!!busy} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null)&&source==='custom'){cancelTimer();void persistRef.current(draftRef.current);}}}>
-    <div className="ai-connection-title"><h3><Plug size={16}/>AI 接口</h3>{connection&&<span>{connection.source==='custom'?'正在使用自定义接口':'正在使用平台默认'}</span>}</div>
-    <div className="ai-provider-choices" role="group" aria-label="选择 AI 接口">
-      <button type="button" className={`setting-choice ${source==='platform'?'active':''}`} aria-pressed={source==='platform'} disabled={!!busy} onClick={()=>{cancelTimer();void persistRef.current(draftRef.current);setSourceValue('platform');update();}}>平台默认</button>
-      <button type="button" className={`setting-choice ${source==='custom'?'active':''}`} aria-pressed={source==='custom'} disabled={!!busy} onClick={()=>{setSourceValue('custom');update();}}>自定义接口</button>
-    </div>
-    {busy==='load'?<p className="ai-connection-note" role="status"><LoaderCircle size={14} className="animate-spin"/>正在读取接口设置…</p>:source==='custom'?<div className="ai-connection-fields">
-      <div className="ai-connection-field"><label htmlFor={`${id}-service`}>服务商</label><select id={`${id}-service`} value={service} disabled={!!busy} onChange={event=>chooseService(event.target.value as Service)}>{AI_SERVICE_PRESETS.map(item=><option value={item.id} key={item.id}>{item.label}{profiles[item.id]?'（已保存）':''}</option>)}</select></div>
-      <p className="ai-profile-save-state" role="status">{autoStatus?.service===service&&autoStatus.state==='saving'?'正在保存本账号的配置…':autoStatus?.service===service&&autoStatus.state==='failed'?'配置暂未自动保存，请点击“保存并使用”重试。':saved?'此服务商配置已按账号保存，可随时切换。':'填写完整后自动保存到当前账号；点击“保存并使用”启用。'}</p>
-      <p className="ai-connection-note">{service==='generic'?((research||chinese)?'填写服务商提供的 OpenAI 兼容地址和模型名称。':'支持可输出 JSON 的 OpenAI 兼容接口；中转站的联网能力取决于其实际支持的协议。'):'官方接口已预填，请选择你的账号可用的模型，也可以填写其他模型名称。'}</p>
-      <label htmlFor={`${id}-url`}>接口地址<input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://api.example.com/v1" maxLength={2000} value={baseUrl} readOnly={service!=='generic'&&service!=='qwen'} disabled={!!busy} onChange={event=>edit({baseUrl:event.target.value,...(endpointHost(baseUrl)!==endpointHost(event.target.value)?{apiKey:''}:{})})}/></label>
-      {service==='qwen'&&<p className="ai-connection-note">支持百炼官方通用地址或控制台提供的业务空间兼容地址；地域须与 API 密钥一致。</p>}
-      <label htmlFor={`${id}-model`}>模型名称<input id={`${id}-model`} type="text" list={`${id}-models`} autoComplete="off" spellCheck={false} placeholder="填写服务商提供的模型名称" maxLength={120} value={model} disabled={!!busy} onChange={event=>edit({model:event.target.value})}/></label><datalist id={`${id}-models`}>{preset.models.map(name=><option key={name} value={name}/>)}</datalist>
-      {!chinese&&<><label htmlFor={`${id}-vision-model`}>图像理解模型<input id={`${id}-vision-model`} type="text" list={`${id}-vision-models`} autoComplete="off" spellCheck={false} placeholder="可选，填写支持图片输入的模型" maxLength={120} value={visionModel} disabled={!!busy} onChange={event=>edit({visionModel:event.target.value})}/></label><datalist id={`${id}-vision-models`}>{(preset.visionModels||[]).map(name=><option key={name} value={name}/>)}</datalist></>}
-      {!chinese&&<><p className="ai-connection-note">{research?'用于图片与图表解读。填写支持图片输入的模型，留空则不启用此功能。':'用于科研图片与图表解读，共用此服务商的地址和密钥。可与文字模型相同；留空关闭。图片输入与联网搜索分别检测。'}</p></>}
-      <label htmlFor={`${id}-key`}>API 密钥<input id={`${id}-key`} type="password" autoComplete="new-password" spellCheck={false} placeholder={savedEndpoint?'已保存 · 留空继续使用':'填写你的 API 密钥'} maxLength={4096} value={apiKey} disabled={!!busy} onChange={event=>edit({apiKey:event.target.value})}/></label>
-      {savedEndpoint&&<p className="ai-key-saved"><ShieldCheck size={14}/>密钥已加密保存在账户服务，页面不会读回明文。</p>}
-      {mode==='reader'&&<fieldset className="ai-search-settings">
-        <legend><Globe size={14}/>联网搜索</legend>
-        {service==='generic'&&<div className="ai-connection-field"><label htmlFor={`${id}-protocol`}>联网协议</label><select id={`${id}-protocol`} value={searchProtocol} disabled={!!busy} onChange={event=>{const value=event.target.value as SearchProtocol;edit({searchProtocol:value,...(value==='none'?{webSearch:false}:{})});}}><option value="none">暂不配置</option>{AI_SERVICE_PRESETS.filter(item=>item.searchProtocol!=='none').map(item=><option key={item.id} value={item.searchProtocol}>{item.label}联网协议</option>)}</select></div>}
-        <label className="ai-search-toggle" htmlFor={`${id}-web-search`}><input id={`${id}-web-search`} type="checkbox" checked={webSearch} disabled={!!busy||!searchSupported} onChange={event=>edit({webSearch:event.target.checked})}/>需要资料时允许联网搜索</label>
-        <p className="ai-connection-note">{service==='generic'?'请按中转站提供的文档选择协议；仅提供同名模型不代表支持联网。':preset.searchNote}</p>
-        <p className="ai-connection-note">词句查询使用附近原文。联网不可用时使用正文分析，不会改用平台密钥。</p>
-      </fieldset>}
-      <p className="ai-connection-note">接口配置和加密密钥保存在账户服务，调用时由服务端使用，不随本机资料包导出。可在下方清空本账号已保存的配置与密钥。</p>
-      <p className="ai-connection-note">{(research||chinese)?'分析内容将发送至所选服务商，调用使用该服务商账号的额度。':'查询内容与必要原文将发送到所选服务商。模型、搜索与连接测试均使用你的账号额度。'}</p>
-    </div>:(native||research||chinese)?(connection&&!platformReady&&<p className="ai-connection-note">平台服务暂不可用，请稍后重试或使用自定义接口。</p>):<div className="ai-platform-info"><p className="ai-connection-note">使用平台提供的 AI 服务，已保存的服务商配置会保留。{connection&&!platformReady&&'当前平台接口暂不可用，可以设置自己的接口。'}</p><p className="ai-connection-note">科研图片与图表由 <strong>deepseek-flash</strong> 解读，无需填写个人密钥。文字模型选择不影响此图像模型。</p><p className="ai-connection-note">图像解读与检测使用平台额度，受站点使用限制；文字识别（OCR）仍在浏览器本机完成。</p></div>}
-    {busy!=='load'&&connection&&<div className="ai-capability-checks" aria-label="接口能力检测结果" aria-live="polite">
-      <p data-state={connectionCheck?.status||'untested'}><span>模型连接</span><strong>{busy==='test'?'检测中…':connectionCheck?.status==='available'?'连接成功':connectionCheck?.status==='unavailable'?'连接失败':'未检测'}</strong></p>
-      {mode==='reader'&&source==='custom'&&<p data-state={searchCheck?.status||'untested'}><span>联网搜索</span><strong>{busy==='search'?'检测中…':!webSearch?'未开启':searchCheck?.status==='available'?'可用':searchCheck?.status==='unavailable'?'不可用':searchCheck?.status==='disabled'?'未开启':'待检测'}</strong></p>}
-      {!chinese&&<><p data-state={visionCheck?.status||'untested'}><span>图像理解</span><strong>{busy==='vision'?'检测中…':!visionConfigured?'未配置':visionCheck?.status==='available'?'可用':visionCheck?.status==='unavailable'?'不可用':'待检测'}</strong></p></>}
-      {!chinese&&visionCheck&&<div className="ai-search-check-message"><p>{visionCheck.message}</p></div>}
-      {mode==='reader'&&source==='custom'&&searchCheck&&<div className="ai-search-check-message"><p>{searchCheck.message}</p>{!!searchCheck.sources?.length&&<ul>{searchCheck.sources.map(item=><li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.title||'查看检测来源'}</a></li>)}</ul>}</div>}
-    </div>}
-    {error&&<p className="analysis-error" role="alert">{error}</p>}
-    {!connection&&!busy&&<Button type="button" variant="outline" size="sm" onClick={()=>{setBusy('load');setError('');setLoadAttempt(value=>value+1);}}>重新读取接口设置</Button>}
-    {message&&<p className="ai-connection-success" role="status">{message}</p>}
-    <div className={`ai-connection-actions ${source==='custom'?'ai-connection-actions-custom':'ai-connection-actions-platform'}`}>
-      <Button type="button" variant="outline" size="sm" disabled={!!busy||!connection} onClick={()=>void run('test')}>{busy==='test'?<><LoaderCircle size={14} className="animate-spin"/>测试中…</>:'测试连接'}</Button>
-      {mode==='reader'&&source==='custom'&&<Button type="button" variant="outline" size="sm" disabled={!!busy||!connection||!webSearch||!searchSupported} onClick={()=>void run('search')}>{busy==='search'?<><LoaderCircle size={14} className="animate-spin"/>检测中…</>:'检测联网'}</Button>}
-      {!chinese&&<><Button type="button" variant="outline" size="sm" className="ai-vision-test" disabled={!!busy||!connection||!visionConfigured} onClick={()=>void run('vision')}>{busy==='vision'?<><LoaderCircle size={14} className="animate-spin"/>检测中…</>:'检测图像理解'}</Button></>}
-      <Button type="button" size="sm" className="ai-connection-save" disabled={!!busy||!connection} onClick={()=>void run(source==='platform'?'restore':'save')}>{busy==='save'||busy==='restore'?'保存中…':source==='platform'?'使用平台默认':'保存并使用'}</Button>
-    </div>
-    {(profileCount>0||connection?.source==='custom')&&<div className="ai-profile-clear">
-      {confirmClear?<div className="ai-profile-clear-confirm" role="group" aria-label="确认清空接口配置"><p>清空本账号全部服务商的配置和密钥，并改用平台默认接口？</p><div><Button type="button" variant="outline" size="sm" disabled={!!busy} onClick={()=>setConfirmClear(false)}>取消</Button><Button type="button" variant="destructive" size="sm" disabled={!!busy} onClick={()=>void run('clear')}>确认清空全部</Button></div></div>:<Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={()=>setConfirmClear(true)}>清空本账号全部配置</Button>}
-    </div>}
-  </section>;
+export default function AIConnectionSettings({ownerId,open,onOpenChange}:{ownerId:string;open:boolean;onOpenChange:(open:boolean)=>void}) {
+  const trigger=useRef<HTMLElement|null>(null);
+  return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent className="reading-settings-sheet ai-connection-sheet" showCloseButton={false}
+    onOpenAutoFocus={()=>{trigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;}}
+    onCloseAutoFocus={event=>{if(trigger.current?.isConnected){event.preventDefault();trigger.current.focus({preventScroll:true});}}}
+    onEscapeKeyDown={event=>event.stopPropagation()}>
+    <SheetHeader><div className="reading-settings-title-row"><SheetTitle>AI 设置</SheetTitle><button type="button" className="reading-settings-close" aria-label="关闭 AI 设置" onClick={()=>onOpenChange(false)}><X size={18}/></button></div><SheetDescription className="sr-only">管理 AI 连接与全局翻译模型。</SheetDescription></SheetHeader>
+    <ConnectionForm key={ownerId} owner={ownerId}/>
+  </SheetContent></Sheet>;
 }
 
+function ConnectionForm({owner}:{owner:string}) {
+  const keyStorage=supportsProviderKeyStorage();
+  const [connection,setConnection]=useState<AIConnection>(()=>activeConnection('translation'));
+  const [status,setStatus]=useState<AgentStatus|null>(null),[configured,setConfigured]=useState(false);
+  const [key,setKey]=useState(''),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[error,setError]=useState(''),[dirty,setDirty]=useState(false);
+  const [link,setLink]=useState<{url:string;code:string|null}|null>(null);
+  const [known,setKnown]=useState<Record<string,boolean>>({});
+  const drafts=useRef<Record<string,{connection:AIConnection;key:string;dirty:boolean}>>({});
+  const lastApi=useRef(isAgentConnection(connection)?'deepseek':connection.id);
+  const generation=useRef(0),loginId=useRef<string|null>(null),test=useRef<AbortController|null>(null);
+  const agent=isAgentConnection(connection);
+  const available=agent?supportsAgentConnections(connection.kind):keyStorage;
+  const locked=!!busy&&busy!=='status';
+  const chosen=activeConnection('translation');
+  const selected=chosen.id===connection.id;
+  const apiPresets=connectionPresets.filter(item=>!isAgentConnection(item));
+  const apiId=!agent?connection.id:lastApi.current;
 
+  useEffect(()=>{
+    let cancelled=false;
+    void (async()=>{
+      const next:Record<string,boolean>={};
+      await Promise.all(['codex','kimi','deepseek','doubao'].map(async id=>{
+        try {
+          if(id==='codex'||id==='kimi') {
+            if(!supportsAgentConnections(id))return;
+            const res=await providerAgentStatus(id,'default');
+            rememberAgentModels(id,res.models);
+            next[id]=res.authenticated;
+          } else {
+            if(!keyStorage)return;
+            next[id]=await providerKeyStatus(id);
+          }
+        } catch {}
+      }));
+      if(!cancelled)setKnown(current=>({...next,...current}));
+    })();
+    return()=>{cancelled=true;};
+  },[keyStorage]);
+
+  async function load(c:AIConnection) {
+    const ticket=++generation.current;setStatus(null);setConfigured(false);setBusy('status');
+    try {
+      if(isAgentConnection(c)?!supportsAgentConnections(c.kind):!keyStorage)return;
+      if(isAgentConnection(c)) {
+        const result=await providerAgentStatus(c.kind,c.model);
+        if(ticket!==generation.current)return;
+        rememberAgentModels(c.kind,result.models);setStatus(result);setConfigured(result.authenticated);
+        setKnown(current=>({...current,[c.id]:result.authenticated}));
+      } else {
+        const found=await providerKeyStatus(c.id);
+        if(ticket!==generation.current)return;
+        setConfigured(found);setKnown(current=>({...current,[c.id]:found}));
+      }
+    } catch(problem) {if(ticket===generation.current)setError(providerError(problem).message);}
+    finally {if(ticket===generation.current)setBusy('');}
+  }
+  useEffect(()=>{
+    void load(connection);
+    return()=>{generation.current++;const pending=loginId.current;loginId.current=null;if(pending)void cancelProviderRequest(pending);test.current?.abort();};
+  },[connection.id]);
+
+  function edit(next:Partial<AIConnection>) {setConnection(current=>({...current,...next}));setDirty(true);setNotice('');setError('');}
+  function select(id:string) {
+    if(id===connection.id||locked)return;
+    drafts.current[connection.id]={connection,key,dirty};
+    const draft=drafts.current[id],next=draft?.connection??savedConnection(id,'translation');
+    if(!isAgentConnection(next))lastApi.current=id;
+    setConnection(next);setConfigured(false);setStatus(null);setKey(draft?.key??'');setLink(null);setError('');setNotice('');setDirty(draft?.dirty??false);
+  }
+  async function announce() {
+    clearAgentStatus();const detail=await localConnectionInfo(owner,undefined,'translation');
+    window.dispatchEvent(new CustomEvent(AI_CONNECTION_CHANGED,{detail}));notifyAIConnectionRevision(owner,detail.revision);
+  }
+  async function save(event:FormEvent) {
+    event.preventDefault();setBusy('save');setError('');setNotice('');
+    try {
+      if(!available)throw new Error('此环境暂不支持该连接，请使用 Windows 版。');
+      if(connection.kind==='openai') {
+        const url=new URL(connection.endpoint);
+        if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error('请填写不含参数或密钥的 HTTPS 地址。');
+        if(!connection.model||connection.model==='your-model-id')throw new Error('请填写翻译模型 ID。');
+      }
+      let next=connection;
+      if(agent) {
+        if(!status?.authenticated)throw new Error('请先登录。');
+        const model=connection.model==='default'?status.models[0]:status.models.find(item=>item.id===connection.model);
+        if(!model)throw new Error('当前模型不可用，请刷新后重新选择。');
+        next={...connection,model:model.id,vision:model.vision};
+      }
+      if(!getReasoningOptions(next).some(option=>option.value===next.reasoningEffort))next={...next,reasoningEffort:'default'};
+      const validated=connectionSchema.safeParse(next);
+      if(!validated.success)throw new Error(validated.error.issues.some(issue=>issue.path[0]==='model')?'模型 ID 格式不正确，请选择可用模型或重新填写。':'连接设置格式不正确，请检查服务商、接口地址与推理强度。');
+      next=validated.data;
+      if(key.trim()) {await providerKeySave(key.trim(),connection.id);setConfigured(true);setKnown(current=>({...current,[connection.id]:true}));notifyProviderKeyChanged();}
+      setKey('');saveConnection(next,'translation');setConnection(next);setDirty(false);drafts.current[next.id]={connection:next,key:'',dirty:false};await announce();setNotice('翻译设置已保存。');
+    } catch(problem) {setError(problem instanceof Error?problem.message:providerError(problem).message);}
+    finally {setBusy('');}
+  }
+  async function remove() {
+    setBusy('remove');setError('');setNotice('');
+    try {
+      if(agent)await providerAgentLogout(connection.kind);else await providerKeyRemove(connection.id);
+      setConfigured(false);setKnown(current=>({...current,[connection.id]:false}));setStatus(current=>current?{...current,authenticated:false,models:[]}:current);setKey('');if(drafts.current[connection.id])drafts.current[connection.id].key='';clearAgentStatus();notifyProviderKeyChanged();await announce();setNotice(agent?'已退出登录。':'已移除 Key。');
+    } catch(problem) {setError(providerError(problem).message);}
+    finally {setBusy('');}
+  }
+  function login() {
+    setError('');setNotice('');setLink(null);setBusy('login');const id=crypto.randomUUID();loginId.current=id;
+    const finish=async(code:string|null)=>{
+      if(loginId.current!==id)return;
+      loginId.current=null;setLink(null);setBusy('');
+      if(code) {if(code==='cancelled')setNotice('已取消登录。');else setError(providerError(code).message);}
+      else {setNotice('已登录，选择翻译模型后保存。');setDirty(true);await load(connection);}
+    };
+    void providerAgentLogin(connection.kind,id,event=>{
+      if(loginId.current!==id)return;
+      if(event.type==='link') {setLink(event);if(connection.kind==='codex')void providerAgentOpenUrl(connection.kind,event.url).catch(()=>{});}
+      else void finish(event.error);
+    }).catch(problem=>void finish(typeof problem==='string'?problem:'agent-failed'));
+  }
+  async function validate() {
+    const abort=new AbortController(),ticket=generation.current;test.current=abort;setBusy('test');setError('');setNotice('');
+    try {
+      const result=await testDeepSeekConnection(await localProviderConfig(owner,'connection-test'),abort.signal);
+      if(ticket===generation.current)setNotice(result.message);
+    } catch(problem) {if(ticket===generation.current){if(abort.signal.aborted)setNotice('已取消验证。');else setError(problem instanceof Error?problem.message:'连接验证失败，请重试。');}}
+    finally {if(test.current===abort)test.current=null;if(ticket===generation.current)setBusy('');}
+  }
+  const install=connection.kind==='codex'?'https://developers.openai.com/codex/cli/':'https://www.kimi.com/code/docs/en/kimi-code-cli/guides/getting-started.html';
+  const models=status?.models??[];
+  const modelValue=agent?(connection.model==='default'?models[0]?.id??'':connection.model):connection.model;
+  const efforts=getReasoningOptions(connection);
+  const effortValue=efforts.some(option=>option.value===connection.reasoningEffort)?connection.reasoningEffort:'default';
+  const canSave=available&&(!agent||configured)&&(configured||!!key.trim())&&(dirty||!!key.trim()||!selected);
+
+  function card(id:string,title:string,kind:AIConnection['kind'],isAPI=false):ProviderDeckItem {
+    const editing=isAPI?!agent:connection.id===id;
+    const active=isAPI?!isAgentConnection(chosen):chosen.id===id;
+    const connected=editing?configured:known[id];
+    const state=editing&&busy==='status'?'正在读取…':editing&&busy==='login'?'等待授权':connected?(isAPI?'已保存密钥':'已登录'):connected===false?(isAPI?'未配置':'未登录'):isAPI?'使用服务商密钥':'账户登录';
+    const draft=drafts.current[id];
+    return {id:isAPI?'api':kind==='kimi'?'kimi':'codex',name:title,status:state,active,draft:editing?dirty||!!key:!!draft&&(draft.dirty||!!draft.key),icon:isAPI?<KeyRound size={20}/>:<ModelMark kind={kind} size={22}/>,group:isAPI?'api':'agent'};
+  }
+
+  return <div className="reading-settings-scroll ai-connection-body">
+    <section className="ai-provider-section" aria-labelledby="ai-provider-heading">
+      <div className="ai-section-head">
+        <h3 id="ai-provider-heading">连接方式</h3>
+        {!selected&&<span className="ai-preview-pill">预览中 · 保存后切换</span>}
+      </div>
+      <ProviderDeck value={agent?connection.kind==='kimi'?'kimi':'codex':'api'} onChange={id=>select(id==='api'?apiId:id)} disabled={locked} items={[card('codex','ChatGPT (Codex)','codex'),card('kimi','Kimi Code','kimi'),card(apiId,'API Key 密钥直连','deepseek',true)]}/>
+    </section>
+    <form onSubmit={event=>void save(event)} className="ai-settings-form">
+      <section className="ai-connection-detail" aria-label={agent?connection.name+'账户':'API Key 配置'}>
+        <div className="ai-detail-header">
+          <div className="ai-detail-title">
+            <span className="ai-detail-icon">{agent?<ModelMark kind={connection.kind} size={18}/>:<KeyRound size={17}/>}</span>
+            <strong>{agent?connection.name+' 客户端登录':'API 密钥配置'}</strong>
+            <span className={'ai-status-dot'+(configured?' is-ready':'')}>{busy==='status'?'检测中…':configured?(agent?'已登录':'密钥已就绪'):(agent?'未登录':'待填写密钥')}</span>
+          </div>
+          {agent&&available&&<button type="button" className="ai-refresh-status" disabled={!!busy} onClick={()=>{setError('');void load(connection);}}><RefreshCw size={13}/><span>刷新状态</span></button>}
+          {!agent&&configured&&<button type="button" className="ai-remove-key" disabled={!!busy} onClick={()=>void remove()}><Trash2 size={13}/><span>移除 Key</span></button>}
+        </div>
+        {!available&&<p className="ai-connection-note">{agent?'此环境暂不支持该账户，请使用 Windows 版。':'此环境暂不支持保存 API Key，请使用 Windows 版。'}</p>}
+        {agent?<>
+          <div className="ai-account-actions">
+            {available&&!configured&&busy!=='login'&&<Button type="button" disabled={!!busy} onClick={login}>登录 {connection.name} 客户端</Button>}
+            {configured&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>void remove()}>退出登录</Button>}
+            {busy==='login'&&<Button type="button" variant="outline" onClick={()=>{if(loginId.current)void cancelProviderRequest(loginId.current);}}>取消登录</Button>}
+          </div>
+          {available&&status&&!status.installed&&!configured&&<p className="ai-client-setup-note">若本机尚未配置 {connection.name} CLI 环境，可先<button type="button" className="ai-client-setup-link" disabled={locked} onClick={()=>void providerAgentOpenUrl(connection.kind,install)}>查看客户端配置指引</button>，配置完成后点击上方「登录 {connection.name} 客户端」即可授权。</p>}
+          {link&&<div className="ai-login-step"><Button type="button" variant="outline" onClick={()=>void providerAgentOpenUrl(connection.kind,link.url)}>打开登录授权页面</Button>{link.code&&<p>验证码 <strong className="ai-login-code">{link.code}</strong></p>}<p role="status">完成浏览器登录授权后将自动连接。</p></div>}
+        </>:<fieldset disabled={!!busy||!available} className="ai-connection-fields">
+          <div className="ai-key-field"><span>服务商</span><SettingsChoice key={'provider-'+connection.id} label="API 服务商" value={connection.id} disabled={!!busy||!available} onChange={select} options={apiPresets.map(item=>({value:item.id,label:item.name,connection:item}))}/></div>
+          {connection.kind==='openai'&&<label className="ai-key-field"><span>接口地址</span><input aria-label="接口地址" value={connection.endpoint} autoComplete="off" spellCheck={false} onChange={event=>edit({endpoint:event.target.value})}/></label>}
+          <label className="ai-key-field"><span>API Key</span><input type="password" autoComplete="off" spellCheck={false} value={key} maxLength={4096} placeholder={configured?'已安全保存，留空保持不变':'填写 API Key'} onChange={event=>{setKey(event.target.value);setNotice('');setError('');}}/></label>
+        </fieldset>}
+      </section>
+      <section className="ai-translation-settings" aria-labelledby="ai-translation-heading">
+        <div className="ai-section-head">
+          <h3 id="ai-translation-heading">全局翻译模型</h3>
+        </div>
+        <div className="ai-translation-row">
+          <div className="ai-translation-field">
+            <span className="ai-sub-label">模型</span>
+            <div className="ai-translation-model">
+              {connection.kind==='openai'?<><ModelMark kind={connection.kind} connection={connection} size={18}/><input aria-label="翻译模型 ID" value={connection.model==='your-model-id'?'':connection.model} placeholder="模型 ID" disabled={!!busy||!available} spellCheck={false} onChange={event=>edit({model:event.target.value})}/></>:<SettingsChoice key={'model-'+connection.id} label="翻译模型" value={agent&&!models.length?'__empty__':modelValue||'__empty__'} disabled={!!busy||!available||agent&&!configured||agent&&!models.length} onChange={value=>{
+                const model=models.find(item=>item.id===value),next={...connection,model:value,vision:model?.vision??connection.vision,reasoningEffort:'default'};edit(next);if(connection.kind==='kimi')void load(next);
+              }} options={agent?(models.length?[...models.map(model=>({value:model.id,label:model.name||model.id,connection})),...(!models.some(model=>model.id===modelValue)?[{value:modelValue,label:'当前模型不可用',connection}]:[])]:[{value:'__empty__',label:busy==='status'?'正在读取模型…':configured?'暂无可用模型':'登录后选择模型',connection}]):[{value:connection.model,label:connection.model,connection}]}/>}
+            </div>
+          </div>
+          <div className="ai-translation-field">
+            <span className="ai-sub-label">推理强度</span>
+            <SettingsChoice key={'effort-'+connection.id} className="ai-translation-effort" label="翻译推理强度" value={effortValue} disabled={!!busy||!available||agent&&!configured||efforts.length<=1} onChange={value=>edit({reasoningEffort:value})} options={efforts.map(option=>({value:option.value,label:option.label}))}/>
+          </div>
+        </div>
+        {connection.kind==='openai'&&<label className="ai-thinking-option"><input type="checkbox" checked={connection.vision} disabled={!!busy||!available} onChange={event=>edit({vision:event.target.checked})}/>模型支持图片</label>}
+      </section>
+      <div className="ai-settings-footer">
+        <div className="ai-settings-actions"><Button type="submit" disabled={!canSave||!!busy}>{busy==='save'?<><LoaderCircle size={15} className="ai-settings-spinner"/>保存中…</>:'保存设置'}</Button>
+          {busy==='test'?<Button type="button" variant="outline" onClick={()=>test.current?.abort()}><LoaderCircle size={15} className="ai-settings-spinner"/>取消验证</Button>:<Button type="button" variant="outline" disabled={!available||!selected||!configured||dirty||!!key||!!busy} onClick={()=>void validate()}>验证连接</Button>}
+        </div>
+        <p className="ai-validation-note">{!selected?'点击「保存设置」后，才会将当前查看的连接设为生效翻译连接。':'验证会发送一次简短请求，使用当前账户额度。'}</p>
+        {error&&<p role="alert" className="ai-settings-feedback is-error">{error}</p>}{notice&&<p role="status" className="ai-settings-feedback">{notice}</p>}
+      </div>
+    </form>
+  </div>;
+}
+
+function SettingsChoice({label,value,onChange,disabled,options,className=''}:{label:string;value:string;onChange:(value:string)=>void;disabled?:boolean;options:{value:string;label:string;connection?:AIConnection}[];className?:string}) {
+  return <Select value={value} onValueChange={next=>{if(!disabled&&!!next&&next!==value&&next!=='__empty__'&&options.some(option=>option.value===next))onChange(next);}} disabled={disabled}>
+    <SelectTrigger aria-label={label} className={'ai-settings-select '+className}><SelectValue/></SelectTrigger>
+    <SelectContent className="ai-settings-select-menu" position="popper" align="start" sideOffset={5}>
+      {options.map(option=><SelectItem key={option.value} value={option.value} className="ai-settings-select-item">{option.connection&&<ModelMark kind={option.connection.kind} connection={option.connection} size={17}/>}<span>{option.label}</span></SelectItem>)}
+    </SelectContent>
+  </Select>;
+}

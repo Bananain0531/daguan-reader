@@ -46,7 +46,7 @@ const model=(value,finish='stop',counts={...usage,private:state.config.key})=>Re
 const invalidQuote={...scene(1),summary:privateRaw,quotes:[{sourceId:sources[1].id,quote:'The telephone rang before she left.'}]};
 const issue=(sceneIndex,code,message,sourceIds=[])=>({sceneIndex,code,message,sourceIds});
 const invalidResponse=issue(null,'invalid-response','AI 场景记录未完整返回。');
-const error=(issues,inputCount=0,truncated=false,counts=usage)=>({error:'这一批场景记录未通过原文核对，可在预算内重试。',status:502,errorCode:'preprocess_output_invalid',providerOutcome:'completed',usage:counts,preprocessRecovery:{issues,inputCount,recoveredQuotes:0,truncated}});
+const error=(issues,inputCount=0,truncated=false,counts=usage)=>({error:'这一批场景记录未通过原文核对，可重新处理此批。',status:502,errorCode:'preprocess_output_invalid',providerOutcome:'completed',usage:counts,preprocessRecovery:{issues,inputCount,recoveredQuotes:0,truncated}});
 const quoteIssue={...issue(1,'invalid-quote','场景引文与原文不一致。',[sources[1].id]),quoteIndex:0};
 const cases=[
   {name:'complete grounded response',response:()=>model({scenes:[{...scene(),private:privateRaw}]}),expected:{scenes:[scene()],usage}},
@@ -71,7 +71,7 @@ const request=(stream,source=sources)=>new Request(settings.frontendOrigin+'/api
 let providerReply,providerRequests=0,checked=0;const originalFetch=globalThis.fetch;
 globalThis.fetch=async(url,options)=>{
   providerRequests++;assert.equal(String(url),'https://api.deepseek.com/chat/completions');assert.equal(options.headers.Authorization,'Bearer '+state.config.key);
-  const body=JSON.parse(options.body);assert.equal(body.stream,false,'background preprocessing must never start provider streaming');assert.equal(body.max_tokens,2400);
+  const body=JSON.parse(options.body);assert.equal(body.stream,false,'background preprocessing must never start provider streaming');assert.ok(!('max_tokens' in body));
   assert.match(body.messages[0].content,/严禁翻译、改写/);assert.match(body.messages[0].content,/最多 6 个/);
   assert.deepEqual(JSON.parse(body.messages[1].content),{sources:sources.map(({id,text})=>({id,text}))});
   return providerReply();

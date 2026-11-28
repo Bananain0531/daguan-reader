@@ -1,51 +1,125 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from 'react';
-import {Download,Languages,LoaderCircle,Pause,Play,ScanText,X} from 'lucide-react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Pause,Play,RefreshCw,LoaderCircle,CircleAlert} from 'lucide-react';
+import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle} from './ui/alert-dialog';
+import {useResearchPreparationSnapshot} from './research-preparation';
+import {startResearchPreparation,pauseResearchPreparation} from '@/lib/research-preparation-service';
+import {getResearchPaper} from '@/lib/research-storage';
+import {assistResearchFetch} from '@/lib/local-assist/research-client';
+import {subscribeLocalData} from '@/lib/local-data/database';
+import {translationCachePrefix} from '@/lib/local-data/cache-coordination';
+import {activeConnection,connectionRevision} from '@/lib/local-assist/connections';
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Popover,PopoverContent,PopoverTrigger} from './ui/popover';
 import {createResearchTranslationJob} from '@/lib/research-translation-client';
-import {isResearchTranslationUntranslated} from '@/lib/research-translation-quality';
 import {createResearchTranslationWorkflow,type ResearchTranslationWorkflowState,type ResearchTranslationPreparationActions} from '@/lib/research-translation-workflow';
 import type {ResearchTranslationSnapshot,ResearchTranslationPage} from '@/lib/research-translation-types';
-import {AI_CONNECTION_CHANGED,watchAIConnectionRevision} from '@/lib/ai-connection-events';
+import {AI_CONNECTION_CHANGED,AI_CONNECTION_REFRESH,watchAIConnectionRevision} from '@/lib/ai-connection-events';
+import './reading-settings.css';
 import './research-translation-panel.css';
 
-export type ResearchTranslationDisplayMode='original'|'translation'|'bilingual';
-export type ResearchTranslationActions={retranslatePassage:(id:string)=>Promise<void>};
-type Props={owner:string;accountId?:string;paperId:string;title:string;pages:ResearchTranslationPage[];pageCount:number;currentPage:number;active:boolean;mode:ResearchTranslationDisplayMode;onModeChange:(mode:ResearchTranslationDisplayMode)=>void;onSnapshot:(snapshot:ResearchTranslationSnapshot)=>void;onBusyChange?:(busy:boolean)=>void;onActionsReady?:(actions:ResearchTranslationActions|null)=>void;onRecognizePage:(page:number)=>Promise<{success:boolean;error?:string}>;onPreparePage:ResearchTranslationPreparationActions['preparePage'];onCancelRecognition:()=>void;onClose:()=>void};
+export type ResearchTranslationDisplayMode='original'|'comparison'|'reflow'|'translation';
+export type ResearchTranslationActions={retranslatePassage:(id:string)=>Promise<void>;openReparseDialog:()=>void;canReparse:boolean};
+type Props = {
+  mobile?: boolean; owner: string; paperId: string; title: string; pages: ResearchTranslationPage[];
+  pageCount: number; currentPage: number; active: boolean; expanded: boolean; mode: ResearchTranslationDisplayMode;
+  onModeChange: (mode: ResearchTranslationDisplayMode) => void;
+  onSnapshot: (snapshot: ResearchTranslationSnapshot) => void;
+  onBusyChange?: (busy:boolean) => void;
+  onActionsReady?: (actions: ResearchTranslationActions|null) => void;
+  onPreparePage: ResearchTranslationPreparationActions['preparePage'];
+  onClose: () => void;
+};
 const initial:ResearchTranslationSnapshot={phase:'idle',blocks:[],completed:0,total:0,blockedPages:[],confirmedEmptyPages:[],model:'',providerRevision:''};
-/** Controls stay above the original PDF; translated text is positioned on its source page. */
-export default function ResearchTranslationPanel({owner,accountId,paperId,title,pages,pageCount,currentPage,active,mode,onModeChange,onSnapshot,onBusyChange,onActionsReady,onRecognizePage,onPreparePage,onCancelRecognition,onClose}:Props){
-  const [snapshot,setSnapshot]=useState<ResearchTranslationSnapshot>(initial),[epoch,setEpoch]=useState(0),[recognition,setRecognition]=useState<{done:number;total:number;page:number}|null>(null),[localError,setLocalError]=useState('');
+/** Display choices share one local translation job; folding the comparison leaves this job active. */
+export default function ResearchTranslationPanel({mobile=false,owner,paperId,title,pages,pageCount,currentPage,active,expanded,mode,onSnapshot,onBusyChange,onActionsReady,onPreparePage,onClose}: Props) {
+  const background=useResearchPreparationSnapshot(owner,paperId);
+  const [confirmReparse,setConfirmReparse]=useState(false),[actioned,setActioned]=useState(false);
+  const [taskOpen,setTaskOpen]=useState(false);
+  const [scope,setScope]=useState<'page'|'document'>('page');
+  const [snapshot,setSnapshot]=useState<ResearchTranslationSnapshot>(initial);
   const [preparation,setPreparation]=useState<ResearchTranslationWorkflowState>({running:false,checked:0,total:pageCount,page:0,progress:0,stage:'',finished:false,failures:[]});
   const workflow=useRef<ReturnType<typeof createResearchTranslationWorkflow>|null>(null),prepareCallback=useRef(onPreparePage);
-  const job=useRef<ReturnType<typeof createResearchTranslationJob>|null>(null),recognitionToken=useRef(0),latestPages=useRef(pages),appliedPages=useRef(pages),latestTitle=useRef(title),onCancel=useRef(onCancelRecognition),snapshotCallback=useRef(onSnapshot);
-  const invalidateRecognition=useCallback(()=>{recognitionToken.current++;},[]);
-  useEffect(()=>{latestPages.current=pages;latestTitle.current=title;onCancel.current=onCancelRecognition;snapshotCallback.current=onSnapshot;prepareCallback.current=onPreparePage;},[pages,title,onCancelRecognition,onSnapshot,onPreparePage]);
-  useEffect(()=>{let alive=true;const instance=createResearchTranslationJob({owner,paperId,title:latestTitle.current,pages:latestPages.current,pageCount,onChange:value=>{if(alive){setSnapshot(value);snapshotCallback.current(value);}}});const pipeline=createResearchTranslationWorkflow({job:instance,pageCount,preparePage:(...args)=>prepareCallback.current(...args),onChange:value=>{if(alive)setPreparation(value);}});job.current=instance;workflow.current=pipeline;appliedPages.current=latestPages.current;queueMicrotask(()=>{if(alive)setPreparation(pipeline.getState());});return()=>{alive=false;invalidateRecognition();onCancel.current();pipeline.dispose();instance.dispose();if(job.current===instance)job.current=null;if(workflow.current===pipeline)workflow.current=null;};},[owner,paperId,pageCount,epoch,invalidateRecognition]);
+  const job=useRef<ReturnType<typeof createResearchTranslationJob>|null>(null),latestPages=useRef(pages),appliedPages=useRef(pages),latestTitle=useRef(title),snapshotCallback=useRef(onSnapshot);
+  useEffect(()=>{latestPages.current=pages;latestTitle.current=title;snapshotCallback.current=onSnapshot;prepareCallback.current=onPreparePage;},[pages,title,onSnapshot,onPreparePage]);
+  useEffect(()=>{let alive=true;const instance=createResearchTranslationJob({owner,paperId,title:latestTitle.current,pages:latestPages.current,pageCount,fetcher:(url,init)=>assistResearchFetch(url,init,undefined,{scope:'research-preprocess'}),onChange:value=>{if(alive){setSnapshot(value);snapshotCallback.current(value);}}});const pipeline=createResearchTranslationWorkflow({job:instance,pageCount,preparePage:(...args)=>prepareCallback.current(...args),onChange:value=>{if(alive)setPreparation(value);}});job.current=instance;workflow.current=pipeline;appliedPages.current=latestPages.current;queueMicrotask(()=>{if(alive)setPreparation(pipeline.getState());});return()=>{alive=false;pipeline.dispose();instance.dispose();if(job.current===instance)job.current=null;if(workflow.current===pipeline)workflow.current=null;};},[owner,paperId,pageCount]);
   useEffect(()=>{if(active&&job.current&&appliedPages.current!==pages){appliedPages.current=pages;if(!workflow.current?.isRunning())void job.current.updatePages(pages);}},[pages,active]);
-  useEffect(()=>{const changed=()=>setEpoch(value=>value+1);window.addEventListener(AI_CONNECTION_CHANGED,changed);const stop=watchAIConnectionRevision(accountId,changed);return()=>{window.removeEventListener(AI_CONNECTION_CHANGED,changed);stop();};},[accountId]);
-  useEffect(()=>{if(active){appliedPages.current=latestPages.current;void job.current?.updatePages(latestPages.current);}else{workflow.current?.pause();recognitionToken.current++;onCancel.current();const timer=setTimeout(()=>setRecognition(null),0);return()=>clearTimeout(timer);}},[active,owner,paperId,pageCount,epoch]);
+  useEffect(()=>{
+    let revision=connectionRevision(activeConnection('research-preprocess'));
+    const changed=()=>{const next=connectionRevision(activeConnection('research-preprocess'));if(next===revision)return;revision=next;workflow.current?.pause();void job.current?.load();};
+    window.addEventListener(AI_CONNECTION_CHANGED,changed);window.addEventListener(AI_CONNECTION_REFRESH,changed);
+    const stop=watchAIConnectionRevision(owner,changed);
+    return()=>{window.removeEventListener(AI_CONNECTION_CHANGED,changed);window.removeEventListener(AI_CONNECTION_REFRESH,changed);stop();};
+  },[owner]);
+  useEffect(()=>{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const refresh=()=>{if(timer)clearTimeout(timer);timer=setTimeout(()=>void job.current?.refreshCachedTranslations(),160);};
+    const stop=subscribeLocalData(event=>{if(event.workspace===owner&&event.key.startsWith(translationCachePrefix(paperId)))refresh();});
+    return()=>{stop();if(timer)clearTimeout(timer);};
+  },[owner,paperId]);
+  useEffect(()=>{if(background?.running)workflow.current?.pause();if(background?.phase&&background.phase!=='idle'&&background.phase!=='complete')setScope('document');},[background?.running,background?.phase]);
+  useEffect(()=>{if(active){appliedPages.current=latestPages.current;void job.current?.updatePages(latestPages.current);}else{workflow.current?.pause();}},[active,owner,paperId,pageCount]);
   useEffect(()=>{job.current?.prioritizePage(currentPage);workflow.current?.prioritizePage(currentPage);},[currentPage]);
-  useEffect(()=>{onActionsReady?.({retranslatePassage:async id=>{if(!active||workflow.current?.isRunning())return;setLocalError('');await job.current?.retranslatePassage(id);}});return()=>onActionsReady?.(null);},[onActionsReady,active,owner,paperId,pageCount,epoch]);
-  const busy=preparation.running||snapshot.phase==='translating',loading=snapshot.phase==='loading',blocked=snapshot.blockedPages.includes(currentPage),current=snapshot.blocks.filter(block=>block.page===currentPage);
+  const busy=!!background?.running||preparation.running||snapshot.phase==='translating',loading=snapshot.phase==='loading';
+  useEffect(()=>{onActionsReady?.({retranslatePassage:async id=>{if(!active||busy||workflow.current?.isRunning())return;await job.current?.retranslatePassage(id);},openReparseDialog:()=>setConfirmReparse(true),canReparse:active&&!busy&&!loading&&!!pages.length&&pageCount>0});return()=>onActionsReady?.(null);},[onActionsReady,active,owner,paperId,pageCount,busy,loading,pages.length]);
   useEffect(()=>{onBusyChange?.(active&&(busy||loading));return()=>onBusyChange?.(false);},[onBusyChange,active,busy,loading]);
-  const completedPages=Array.from({length:pageCount},(_,i)=>i+1).filter(number=>snapshot.confirmedEmptyPages.includes(number)||(!snapshot.blockedPages.includes(number)&&snapshot.blocks.some(block=>block.page===number)&&snapshot.blocks.filter(block=>block.page===number).every(block=>block.status==='complete'))).length;
-  const untranslatedCount=snapshot.blocks.filter(block=>block.status!=='complete'&&!!block.translation&&isResearchTranslationUntranslated(block.text,block.translation)).length;
-  const translationStatus=snapshot.retrying?'正在自动补译…':recognition?'识别第 '+recognition.page+' 页 · '+recognition.done+'/'+recognition.total:preparation.running?(preparation.checked<pageCount?'图片文字 '+preparation.checked+'/'+pageCount+' 页 · '+preparation.stage:'正在翻译…'):snapshot.phase==='error'?'部分内容待完成':preparation.failures.length?'图片文字待补全':snapshot.phase==='complete'?'全文文字翻译完成':busy?'正在翻译…':snapshot.completed?'已保留译文':'在原页阅读译文';
-  function start(){setLocalError('');void workflow.current?.start(currentPage);}
-  function pause(){workflow.current?.pause();}
-  function stopRecognition(){recognitionToken.current++;onCancelRecognition();setRecognition(null);setLocalError('文字识别已停止，已完成内容仍保留。');}
-  async function recognizeMissing(){if(recognition||busy)return;setLocalError('');await workflow.current?.start(currentPage);}
-  async function recognizeCurrent(){if(recognition)return;job.current?.pause();setLocalError('');const token=++recognitionToken.current;setRecognition({done:0,total:1,page:currentPage});try{const answer=await onRecognizePage(currentPage);if(token!==recognitionToken.current)return;await new Promise(resolve=>setTimeout(resolve,0));await job.current?.updatePages(latestPages.current);if(!answer.success)setLocalError(answer.error||'此页未新增识别文字，请核对原页。');}catch(error){if(token===recognitionToken.current)setLocalError(error instanceof Error?error.message:'文字识别未完成。');}finally{if(token===recognitionToken.current)setRecognition(null);}}
-  async function confirmEmpty(){if(!blocked)return;setLocalError('');try{await job.current?.confirmEmptyPage(currentPage);}catch(error){setLocalError(error instanceof Error?error.message:'此页状态未保存，请重试。');}}
-  function exportTranslation(){const lines=['# '+title+' — 中英对照','','> 译文来自当前 AI 接口，请结合原文核对术语、公式与数值。',''];for(let number=1;number<=pageCount;number++){lines.push('## 第 '+number+' 页','');const parts=snapshot.blocks.filter(block=>block.page===number);if(snapshot.confirmedEmptyPages.includes(number))lines.push('用户确认本页无可译文字。','');else if(!parts.length)lines.push('本页尚未识别可译文字。','');else for(const block of parts)lines.push('### 段落 '+(block.index+1),'',block.text,'',block.translation||'【此段尚未翻译】','');}const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=title.replace(/[<>:"/\\|?*]/g,'_').slice(0,100)+'_中英对照.md';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  if(!active)return null;
-  return <section className="research-translation-controls" aria-label="全文翻译控制">
-    <div className="translation-control-main"><div className="translation-control-title"><Languages size={17}/><strong>全文翻译</strong><span role="status">{translationStatus}</span></div><div className="translation-control-progress"><progress aria-label="全文翻译进度" value={snapshot.completed} max={Math.max(1,snapshot.total)}/><span>{snapshot.completed}/{snapshot.total} 段 · {completedPages}/{pageCount} 页</span></div><div className="translation-control-actions">{recognition?<button onClick={stopRecognition}><Pause size={13}/>停止识别</button>:busy?<button onClick={pause}><Pause size={13}/>暂停翻译</button>:<button className="translation-primary" disabled={loading||(snapshot.phase==='complete'&&preparation.finished)} onClick={start}>{loading?<LoaderCircle className="animate-spin" size={13}/>:<Play size={13}/>} {snapshot.completed?'继续翻译':'开始全文翻译'}</button>}<button aria-label="导出中英对照译文" disabled={!snapshot.completed} onClick={exportTranslation}><Download size={13}/><span>导出</span></button><button aria-label="关闭全文翻译" onClick={()=>{pause();onClose();}}><X size={15}/></button></div></div>
-    <div className="translation-control-reading"><div className="translation-mode-switch" role="group" aria-label="页面翻译显示方式">{([['original','原文'],['translation','译文'],['bilingual','双语']] as const).map(([value,label])=><button key={value} aria-pressed={mode===value} onClick={()=>onModeChange(value)}>{label}</button>)}</div><p>{mode==='original'?'原版 PDF，可选文、高亮与框选。':mode==='bilingual'?'译文原位显示；点击译段查看英中对照。':'中文直接显示在 PDF 原页，点击译段查看完整内容。'}</p><details className="translation-more-options"><summary>翻译选项</summary><div><p>优先当前页，后台准备后续页面；使用当前 AI 接口，已译内容保存在此浏览器。</p><p>开始后自动识别图片中的文字，与正文一起翻译。保留原页图表，识别与译文均可续用。</p><button disabled={busy||!!recognition||loading} onClick={()=>void recognizeCurrent()}><ScanText size={13}/>补充识别本页</button>{snapshot.blockedPages.length>0&&<><span>{snapshot.blockedPages.length} 页尚无可译文字</span><button disabled={busy||!!recognition||loading} onClick={()=>void recognizeMissing()}>识别待处理页并继续</button></>}{blocked&&<button disabled={!!recognition} onClick={()=>void confirmEmpty()}>确认此页无可译文字</button>}</div></details></div>
-    {blocked&&!recognition&&<div className="translation-control-notice"><span>第 {currentPage} 页尚无可译文字</span><button disabled={busy||loading} onClick={()=>void recognizeMissing()}>识别待处理页并继续</button></div>}{snapshot.confirmedEmptyPages.includes(currentPage)&&<p className="translation-control-coverage">第 {currentPage} 页已由用户确认无可译文字。</p>}{!blocked&&!loading&&!current.some(block=>block.translation)&&current.length>0&&mode!=='original'&&<p className="translation-control-coverage">本页译文尚未生成，暂时显示原文。</p>}
-    {!!preparation.failures.length&&<p className="translation-control-error" role="status">{preparation.failures.slice(0,3).map(item=>'第 '+item.page+' 页：'+item.message).join('；')}{preparation.failures.length>3?'；另有 '+(preparation.failures.length-3)+' 页待检查':''}。已完成译文保留，可继续翻译重试。</p>}
-    {snapshot.retrying&&busy&&<p className="translation-control-coverage" role="status">{snapshot.retrying} 已完成译文保留。</p>}
-    {!!untranslatedCount&&!busy&&!loading&&<p className="translation-control-coverage" role="status">检测到 {untranslatedCount} 段仍为英文，点击“继续翻译”自动补译。其他已完成译文保留。</p>}
-    {(localError||(snapshot.error&&!busy))&&<p className="translation-control-error" role="alert">{localError||snapshot.error}{snapshot.error&&!busy&&!recognition&&<button onClick={start}>重试未完成内容</button>}</p>}{snapshot.cacheWarning&&<p className="translation-control-coverage" role="status">{snapshot.cacheWarning}</p>}
-  </section>;
+  const targetPage=busy&&preparation.scopePage?preparation.scopePage:currentPage;
+  const counts=useMemo(()=>{
+    if(background?.running)return {completed:background.translatedBlocks,total:background.totalBlocks};
+    if(scope==='document')return {completed:snapshot.completed,total:snapshot.total};
+    const blocks=snapshot.blocks.filter(block=>block.page===targetPage);
+    return {completed:blocks.filter(block=>block.status==='complete').length,total:blocks.length};
+  },[scope,targetPage,snapshot,background]);
+  const preparingSource=!pages.length||!pageCount;
+  const backgroundIncomplete=scope==='document'&&(background?.phase==='paused'||background?.phase==='failed');
+
+  const progressLabel=background?.running||backgroundIncomplete?background!.status:busy?'翻译中':loading?'读取中':preparation.failures.length?'待重试':
+    counts.total&&counts.completed===counts.total?(scope==='page'?'本页已译完':'全文已译完'):snapshot.phase==='paused'&&counts.completed?'已暂停':'翻译进度';
+  const [actionError,setActionError]=useState('');
+  const pageFailures=preparation.failures.filter(item=>!snapshot.confirmedEmptyPages.includes(item.page));
+  const issues=[...pageFailures.slice(0,2).map(item=>'第 '+item.page+' 页：'+item.message),actioned?snapshot.error:undefined,background?.failure,snapshot.cacheWarning,actionError].filter(Boolean);
+  const canConfirmBlank=!busy&&snapshot.blockedPages.includes(currentPage)&&pageFailures.some(item=>item.page===currentPage);
+  async function confirmBlank() {
+    setActionError('');
+    try{await job.current?.confirmEmptyPage(currentPage);}
+    catch{setActionError('空白页状态保存失败，请重试。');}
+  }
+  if(!active||!expanded)return null;
+  async function runBackground(reparse=false) {
+    setActioned(true);setScope('document');setActionError('');
+    try{const paper=await getResearchPaper(owner,paperId);await startResearchPreparation(owner,paper,{reparse});}
+    catch(error){setActionError(error instanceof Error?error.message:'处理未能开始，请重试。');}
+  }
+  function run() {
+    setActioned(true);
+    if(busy){
+      if(background?.running)pauseResearchPreparation(owner,paperId);else workflow.current?.pause();return;
+    }
+    if(scope==='page')void workflow.current?.startPage(currentPage);
+    else void runBackground();
+  }
+  return <><Popover open={taskOpen} onOpenChange={setTaskOpen}>
+    <PopoverTrigger asChild><button type="button" className="research-document-reparse" aria-label="翻译任务" title={issues.length?issues.join(' · '):busy?'查看翻译进度':'翻译与重新解析'} data-running={busy||undefined} data-issue={issues.length>0||undefined}>
+      {busy?<LoaderCircle size={16} className="research-translation-spinner"/>:issues.length?<CircleAlert size={16}/>:<RefreshCw size={16}/>}
+    </button></PopoverTrigger>
+    <PopoverContent className={'research-translation-menu'+(mobile?' is-phone':'')} align="end" sideOffset={8} collisionPadding={10} aria-label="翻译任务控制">
+    <div className="research-translation-menu-status" role="status">{progressLabel}<span>{counts.completed}/{counts.total} 段</span></div>
+    <progress className="research-translation-progress" aria-label={progressLabel} value={counts.completed} max={Math.max(1,counts.total)}/>
+    <div className="research-translation-menu-actions">
+      <Select value={scope} disabled={busy} onValueChange={value=>{if(value==='page'||value==='document')setScope(value);}}>
+        <SelectTrigger className="reading-choice-trigger research-translation-choice" aria-label="翻译范围" title={scope==='page'?'翻译第 '+targetPage+' 页':'翻译整篇文献'}><SelectValue>{background?.running||scope==='document'?'全文':'第 '+targetPage+' 页'}</SelectValue></SelectTrigger>
+        <SelectContent className="reading-choice-menu" position="popper" align="start" sideOffset={4} collisionPadding={8}>
+          <SelectItem value="page">本页</SelectItem><SelectItem value="document">全文</SelectItem>
+        </SelectContent>
+      </Select>
+      {(busy||backgroundIncomplete||!counts.total||counts.completed<counts.total)&&<button type="button" className="research-translation-run" disabled={!busy&&(loading||preparingSource)} onClick={run}>
+        {busy?<Pause size={15}/>:<Play size={15}/>}<span>{background?.running?'暂停处理':backgroundIncomplete?'继续处理':busy?'暂停翻译':issues.length?'重试翻译':counts.completed?'继续翻译':scope==='document'?'开始处理':'开始翻译'}</span>
+      </button>}
+    </div>
+    {issues.length>0&&<div className="research-translation-issue" role="status">{issues.join(' · ')}
+      {canConfirmBlank&&<button type="button" onClick={()=>void confirmBlank()}>确认本页无可译文字</button>}
+    </div>}
+    <button type="button" className="research-translation-reparse-action" aria-label="重新解析翻译全文" disabled={busy||loading||preparingSource} onClick={()=>{setTaskOpen(false);setConfirmReparse(true);}}><RefreshCw size={15}/>重新解析翻译全文</button>
+    </PopoverContent>
+  </Popover><AlertDialog open={confirmReparse} onOpenChange={setConfirmReparse}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>重新解析并翻译全文？</AlertDialogTitle><AlertDialogDescription>将在后台重新识别这篇论文，并使用科研预处理模型翻译全文、整理图文，可能产生接口费用。旧译文会保留到新段落成功返回；失败或取消时，未完成段落继续显示旧译文。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>取消</AlertDialogCancel><AlertDialogAction onClick={()=>{void runBackground(true);}}>重新解析翻译</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>;
 }

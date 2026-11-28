@@ -10,7 +10,7 @@ installKindleDOM();
 const root = process.cwd();
 const output = path.resolve('.sites-runtime/import-format-tests');
 fs.mkdirSync(output, {recursive: true});
-for (const name of ['book-import', 'book-images', 'epub-book-import', 'pdf-book-import', 'text-document-import', 'kindle-book-import', 'book-content', 'library-import-client', 'book-cache', 'reader-json']) {
+for (const name of ['book-import', 'book-images', 'epub-book-import', 'pdf-text-content', 'pdf-book-import', 'text-document-import', 'kindle-book-import', 'book-content', 'library-import-client', 'book-cache', 'reader-json']) {
   let source = fs.readFileSync(`lib/${name}.ts`, 'utf8');
   if (name === 'pdf-book-import') source = source.replace("'/vendor/pdf.worker.min.mjs?v=legacy-' + pdfjs.version", 'globalThis.__pdfWorkerUrl');
   const code = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText
@@ -75,8 +75,9 @@ for (const file of fixtures) {
 for (const extension of ['doc', 'docx', 'rtf']) await assert.rejects(() => loadBook(new File(['unsupported'], `example.${extension}`)), /EPUB.*PDF.*TXT.*MOBI.*AZW3/);
 await assert.rejects(() => loadBook(new File([], 'empty.txt')), /为空/);
 await assert.rejects(() => loadBook({size: 40 * 1024 * 1024 + 1, name: 'large.mobi'}), /40 MB/);
-assert.match(fs.readFileSync('components/reader.tsx', 'utf8'), /accept="\.epub,\.pdf,\.txt,\.mobi,\.azw3"/);
+for (const component of ['reader', 'chinese-reader']) {
+  const accept = fs.readFileSync('components/' + component + '.tsx', 'utf8').match(/accept="([^"]*\.epub[^"]*)"/)?.[1];
+  assert.deepEqual(accept?.split(',').sort(), ['.azw3', '.epub', '.mobi', '.pdf', '.txt']);
+}
 assert.doesNotMatch(fs.readFileSync('lib/book-import.ts', 'utf8'), /loadDocxDocument/);
-assert.match(fs.readFileSync('components/bookshelf.tsx', 'utf8'), /EPUB \/ PDF \/ TXT/);
-assert.match(fs.readFileSync('components/bookshelf.tsx', 'utf8'), /MOBI \/ AZW3/);
 console.log('PASS: shared format routing, mixed formats, unsupported/empty/size limits and saved-text reopening.');

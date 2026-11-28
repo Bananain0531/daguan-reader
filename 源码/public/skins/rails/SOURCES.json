@@ -1,0 +1,22 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "shared_prompt_suffix": " Portrait vertical 2:3 artwork. A single uninterrupted full-bleed illustration, not a product mockup or poster. No typography, border, picture frame, seal, icons, wallpaper pattern, UI or extraneous objects. Strong central third composition still identifiable when cropped to a horizontal band in a narrow desktop navigation rail. Quiet at top and bottom with clear graphic silhouettes in the center, beautiful at 200px display width.",
+  "assets": [
+    {
+      "file": "ink-wash.webp",
+      "prompt": "A Song-dynasty-inspired Chinese shanshui album leaf of a mountain cascade. Lean asymmetrical mossy cliff rising from upper right to midleft, white thin waterfall pouring from between black jagged rocks into a pale celadon still pool, a slender elegant crooked stone footbridge near middle, a small cluster of bamboo on the margin. Sharp calligraphic ink contours dissolving into ancient fibrous ivory silk, genuine variations in dragged dry brush and diluted ink, ash-grey, barely-there green and espresso ink. Small details read clearly at thumbnail scale. A quiet handmade gem."
+    },
+    {
+      "file": "mucha-garden.webp",
+      "prompt": "Art nouveau pochoir botanical lithograph on very pale warm champagne paper. A single sinuous bearded iris with a large elegant mauve and terracotta-pink bloom in the central third and an unopened bud wrapped in a long blade; slender olive iris leaves make asymmetrical rhythmic curves downwards behind it. Warm ochre linework and hand-applied dusty salmon, lilac and patinated sage inks. Two very thin incomplete gilt circular arcs like an architectural fan behind flower (no central badge, no square or other frame). Naturalistic freeform ornamental cropping, like original French 1898 botanical endpaper. Beautiful printmaking, crisp distinctive shapes, exquisite color separations."
+    },
+    {
+      "file": "neon-dusk.webp",
+      "prompt": "Downtempo 1991 city-pop vaporwave OVA background painting. A quiet dusk rooftop above a bay. Large windswept palm fronds frame the scene from upper left, low small low-slung seaside building awning at the far bottom side, broad hazy dusky lilac sky, tiny warm apricot half-sun hovering centered just over a very low far-off blue island. Clean graphic horizontal ripple highlights fragment the sun's reflection on rose-purple water. Subtle analogue airbrush glow and VHS grain, vivid watermelon and lavender, layers of serene silhouetted ultramarine. Wide image subject hierarchy in a tall design. No people, no vehicles, no signage, no lettering, no grid, nonphotographic cel painting."
+    },
+    {
+      "file": "xijie-print.webp",
+      "prompt": "Original relief-print architectural study of a West Street lane in Quanzhou Fujian at tea time, for the endpaper of a beautiful travel journal. Dramatic close-up of a Minnan red-brick courtyard's elegant raised swallowtail roof seen just above eye level, long sweeping red gable with two pointed tips and restrained ceramic roof detail clearly silhouetted against a warm blank pale rice-paper sky. Gentler distant tiled roof, sunlit terracotta walls coursed with light granite, a half open teal wooden shutter, a few pale bougainvillea leaves on a branch. Hand-registered muted copper-red, sage, warm charcoal and sand inks, nuanced woodcut grain, architectural proportions, no pagoda, no text or people, artistic but authentic."
+    }
+  ]
+}

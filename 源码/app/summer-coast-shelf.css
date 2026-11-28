@@ -1,0 +1,211 @@
+/* The shelves share the summer shop's painted timber, canvas and small enamel signs. */
+html:root[data-app-skin="summer-coast"][data-app-theme] {
+  --coast-rail: #e5efe2;
+  --coast-plaque: #25635d;
+  --coast-plaque-ink: #fff9e7;
+  --coast-canvas-stripe: #a9d9c8;
+  --coast-cloth: #3c7286;
+  --coast-cloth-ink: #fffae7;
+  --coast-jacket: #fff6df;
+  --coast-jacket-ink: #254b4b;
+  --coast-sky: #e4f2f2;
+  --coast-heading-light: #f3f8e9e8;
+  --coast-daylight: linear-gradient(175deg, #def4ef77, #e7f6f173 49%, #fff3da63);
+  --coast-banner-tint: transparent;
+  --coast-photo-veil: #fff5df08;
+
+  &[data-app-theme="dark"] {
+    --coast-rail: #283f41;
+    --coast-plaque: #a8d8c6;
+    --coast-plaque-ink: #163f3b;
+    --coast-canvas-stripe: #50796d;
+    --coast-cloth: #304f63;
+    --coast-jacket: #2b4346;
+    --coast-jacket-ink: #f8f2d9;
+    --coast-sky: #1e393e;
+    --coast-heading-light: #152e34ed;
+    --coast-daylight: linear-gradient(175deg, #123641a6, #163740ab 49%, #18373c9e);
+    --coast-banner-tint: #12384750;
+    --coast-photo-veil: #213a4466;
+  }
+
+  &[data-shelf-landscape] .reading-shelf {
+    /* Looking down the street from the hillside, with the café seen closer
+       in the resume banner. The light behind the heading follows its corner. */
+    background:
+      radial-gradient(ellipse 540px 190px at 10% 4%, var(--coast-heading-light), transparent),
+      var(--coast-daylight),
+      url('/skins/summer-coast/cover.webp') center 63% / cover no-repeat var(--coast-sky);
+  }
+  .reader-app-header.is-library {
+    border-color: var(--app-line);
+    background-color: var(--coast-rail);
+  }
+  &:not([data-mobile-layout]) .reader-app-header.is-library {
+    background:
+      linear-gradient(to bottom, var(--coast-rail) 55%, transparent 85%),
+      repeating-linear-gradient(0deg, transparent 0 31px, color-mix(in srgb, var(--coast-sea) 6%, transparent) 31px 32px),
+      linear-gradient(var(--coast-rail), var(--coast-mint));
+  }
+  .reader-app-header.is-library .library-brand > svg {
+    width: 34px;
+    height: 34px;
+    stroke: transparent;
+    background: url('/transight-icon.png') center / contain no-repeat;
+  }
+  .reader-app-header.is-library .reading-mode-nav > :is(a,span),
+  .reader-app-header.is-library .app-header-actions > button {
+    border-radius: 6px;
+  }
+  .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+    color: var(--coast-plaque-ink);
+    background:
+      radial-gradient(circle at calc(100% - 10px) 10px, var(--coast-lemon) 0 1.4px, transparent 1.9px),
+      radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), var(--coast-lemon) 0 1.4px, transparent 1.9px),
+      var(--coast-plaque);
+    outline: 1px solid color-mix(in srgb, var(--coast-plaque-ink) 42%, transparent);
+    outline-offset: -4px;
+    box-shadow: inset 0 -2px #16342e1c;
+  }
+  .reader-app-header.is-library .reading-mode-nav > [aria-current=page] > :is(svg,span) { color: inherit; }
+  .reader-app-header.is-library .reading-mode-nav > a:focus-visible {
+    outline: 2px solid var(--coast-sea);
+    outline-offset: 2px;
+  }
+  .reader-app-header.is-library :is(.reading-mode-nav > a, .app-header-actions > button):hover:not(:disabled),
+  .reader-app-header.is-library .app-records-trigger[aria-pressed=true] {
+    background-color: var(--coast-mint);
+    color: var(--app-ink);
+  }
+  .reader-app-header.is-library .app-header-actions > .app-import-trigger {
+    background: var(--coast-shell) !important;
+    color: var(--coast-sea) !important;
+    box-shadow: inset 0 0 0 1px var(--app-line);
+  }
+  .reader-app-header.is-library .app-header-actions > .app-import-trigger:hover:not(:disabled) {
+    background: var(--coast-mint) !important;
+  }
+
+  .reading-shelf .reading-shelf-count,
+  .reading-shelf .reading-shelf-tools > :is(label:first-child,select,div:has(button)),
+  .reading-shelf .shelf-import {
+    border: 1px solid var(--app-line);
+    border-radius: 6px;
+    background: var(--app-surface);
+    color: var(--app-ink);
+  }
+  .reading-shelf .reading-shelf-count {
+    background: var(--coast-mint);
+    color: var(--app-ink);
+  }
+  .reading-shelf .shelf-import { color: var(--coast-sea); }
+  .reading-shelf .shelf-import:hover:not(:disabled) { background: var(--coast-mint); }
+  &:not([data-mobile-layout]) .reading-shelf .book-shelf-tools > div:has(button) {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-evenly;
+    gap: 0;
+  }
+  &:not([data-mobile-layout]) .reading-shelf .book-shelf-tools > div > button {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+
+  .reading-shelf .reading-shelf-card {
+    --cover-paper: var(--coast-jacket);
+    --cover-letter: var(--coast-jacket-ink);
+    --cover-edge: color-mix(in srgb, var(--cover-paper) 77%, var(--cover-letter));
+    border-radius: 4px 9px 6px 4px;
+    background: var(--app-surface);
+    box-shadow: 0 4px 12px #112f3917;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover {
+    background: var(--cover-paper);
+    color: var(--cover-letter);
+    border-radius: 3px 7px 1px 1px;
+  }
+  /* Postcard jacket. A cloud of paper tone leaves an open view along the foot. */
+  .reading-shelf .reading-shelf-card .reading-shelf-cover::before {
+    opacity: 1;
+    background:
+      linear-gradient(to bottom, var(--cover-paper) 1%, color-mix(in srgb, var(--cover-paper) 97%, transparent) 32%, color-mix(in srgb, var(--cover-paper) 79%, transparent) 55%, var(--coast-photo-veil) 77%),
+      url('/skins/summer-coast/cover.webp') center 68% / cover no-repeat;
+  }
+  /* Woven blue linen and a single narrow band of seaside canopy stripes. */
+  .reading-shelf .reading-shelf-slot:nth-child(3n+2) > :where(.reading-shelf-card) {
+    --cover-paper: var(--coast-cloth);
+    --cover-letter: var(--coast-cloth-ink);
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(3n+2) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      repeating-linear-gradient(0deg, transparent 0 2px, #fff8dd0c 2px 3px),
+      repeating-linear-gradient(90deg, transparent 0 2px, #163e4e25 2px 3px),
+      linear-gradient(130deg, var(--coast-cloth), color-mix(in srgb, var(--coast-cloth) 81%, #173d4e));
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(3n) > :where(.reading-shelf-card) {
+    --cover-paper: var(--coast-mint);
+    --cover-letter: var(--app-ink);
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(3n) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      linear-gradient(var(--cover-edge), var(--cover-edge)) left bottom 24% / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, var(--coast-canvas-stripe) 0 14px, var(--coast-shell) 14px 28px) left bottom / 100% 24% no-repeat,
+      var(--cover-paper);
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    height: auto;
+    opacity: 1;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--cover-edge), transparent 65%, var(--cover-edge));
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > h2 {
+    color: var(--cover-letter);
+    text-wrap: pretty;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-format,
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-author {
+    color: var(--cover-letter);
+    background: var(--cover-paper);
+    opacity: 1;
+    border-radius: 2px;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-format {
+    border: 1px solid var(--cover-edge);
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-author {
+    padding-inline: 4px;
+  }
+  .reading-shelf :is(.zh-shelf-footnote,.research-shelf-local) {
+    max-width: 100%;
+    width: fit-content;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--app-surface);
+    color: var(--app-muted);
+  }
+  .mobile-library-nav { background: var(--coast-rail); border-color: var(--app-line); }
+  .mobile-library-nav button[aria-current=page] { color: var(--coast-sea); }
+  .mobile-library-nav button[aria-current=page] svg {
+    color: var(--coast-plaque-ink);
+    background: var(--coast-plaque);
+    border-radius: 5px;
+  }
+  &[data-mobile-layout] {
+    .reader-app-header.is-library .library-brand > svg { width: 28px; height: 28px; }
+    .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+      color: var(--coast-sea);
+      background: var(--coast-mint);
+      outline-color: color-mix(in srgb, var(--coast-sea) 26%, transparent);
+      box-shadow: inset 0 -2px var(--coast-sea);
+    }
+    .reader-app-header.is-library .reading-mode-nav > [aria-current=page]::after { content: none; }
+    .reading-shelf .reading-shelf-card .reading-shelf-cover::after {
+      inset: 0 auto 0 0;
+      width: 4px;
+    }
+  }
+}

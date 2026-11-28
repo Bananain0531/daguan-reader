@@ -1,19 +1,50 @@
 import type {ReaderBook} from '../sample-book';
+import {bookLayout} from '../book-content';
+import {validatedContextClues,type SceneContextClue} from './reading-background-clues';
 export type ScenePoint={chapter:number;paragraph:number;offset:number};
 export type PreprocessSource={id:string;text:string;anchor:{chapter:number;paragraph:number;start:number;end:number}};
 export type PreprocessBatch={id:string;chapter:number;sources:PreprocessSource[];tokens:number;maxAnchor:ScenePoint};
-export type SceneRecord={id:string;batchId:string;revision:string;summary:string;entities:string[];locations:string[];events:string[];keywords:string[];sourceIds:string[];quotes:Array<{sourceId:string;quote:string}>;provenanceMaxAnchor:ScenePoint;status:'explicit'|'inferred'|'unresolved';sources:PreprocessSource[]};
+export type SceneRecord={contextClues?:SceneContextClue[];id:string;batchId:string;revision:string;summary:string;entities:string[];locations:string[];events:string[];keywords:string[];sourceIds:string[];quotes:Array<{sourceId:string;quote:string}>;provenanceMaxAnchor:ScenePoint;status:'explicit'|'inferred'|'unresolved';sources:PreprocessSource[]};
 export type SceneParseIssue={sceneIndex:number|null;code:'invalid-response'|'empty-scenes'|'too-many-scenes'|'invalid-scene'|'invalid-summary'|'invalid-source'|'missing-quotes'|'invalid-quote';message:string;sourceIds:string[];quoteIndex?:number};
 export type SceneParseResult={scenes:SceneRecord[];issues:SceneParseIssue[];inputCount:number;recoveredQuotes:number};
 export const PREPROCESS_VERSION='scenes-v1';
 export function estimateTokens(text:string){let han=0;for(const char of text)if(/[\u3400-\u9fff]/.test(char))han++;return Math.ceil(han*.7+(text.length-han)*.35);}
 export function compareScenePoint(a:ScenePoint,b:ScenePoint){return a.chapter-b.chapter||a.paragraph-b.paragraph||a.offset-b.offset;}
-export function preprocessingBatches(book:ReaderBook,chapters?:number[]):PreprocessBatch[]{
+// Exact identity leaves need no generated scene. Do not generalize this to
+// all information pages: author biographies, dedications and short prose can
+// contain useful reading material. Classification never edits source positions.
+const titleIdentity=(text:string)=>text.normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu,'');
+export function isTitleOnlyPreprocessChapter(book:ReaderBook,chapterIndex:number){
+  const chapter=book.chapters[chapterIndex];if(!chapter)return false;
+  const namedLeaf=/^(?:title(?: page)?|half title|cover|封面|扉页)$/i.test(chapter.title.trim());
+  if(chapter.kind==='content'||chapter.kind==='heading')return false;
+  const title=titleIdentity(book.title),author=titleIdentity(book.author);
+  if(!title)return false;
+  const original=chapter.paragraphs.join(' ');
+  if(!original.trim()||original.length>Math.max(1000,(book.title.length+book.author.length)*3))return false;
+  const identity=titleIdentity(original);
+  const exact=identity===title||!!author&&(identity===title+author||identity===author+title);
+  return exact&&(chapter.kind==='information'||namedLeaf||bookLayout(book).kinds[chapterIndex]==='information');
+}
+export function preprocessingBatches(book:ReaderBook,chapters?:number[],options?:{mergeShortChapters?:boolean}):PreprocessBatch[]{
   const batches:PreprocessBatch[]=[];
+  const eligible=book.chapters.filter((_,c)=>(!chapters||chapters.includes(c))&&!isTitleOnlyPreprocessChapter(book,c));
+  const multiParagraphCount=eligible.filter(chapter=>chapter.paragraphs.length>1).length;
+  const mergeShort=(options?.mergeShortChapters??(!chapters&&eligible.length>12&&multiParagraphCount>=4))&&!chapters;
+  let sources:PreprocessSource[]=[],tokens=0,firstChapter=-1,chapterBatch=0;
+  const flush=()=>{
+    if(!sources.length)return;
+    const last=sources[sources.length-1];
+    const chapterTag=firstChapter===last.anchor.chapter?`c${firstChapter}`:`c${firstChapter}-${last.anchor.chapter}`;
+    batches.push({id:`${PREPROCESS_VERSION}:${chapterTag}:b${chapterBatch++}`,chapter:firstChapter,sources,tokens,maxAnchor:{chapter:last.anchor.chapter,paragraph:last.anchor.paragraph,offset:last.anchor.end}});
+    sources=[];tokens=0;
+  };
   book.chapters.forEach((chapter,c)=>{
-    if(chapters&&!chapters.includes(c))return;
-    let sources:PreprocessSource[]=[],tokens=0,chapterBatch=0;
-    const flush=()=>{if(!sources.length)return;const last=sources[sources.length-1];batches.push({id:`${PREPROCESS_VERSION}:c${c}:b${chapterBatch++}`,chapter:c,sources,tokens,maxAnchor:{chapter:c,paragraph:last.anchor.paragraph,offset:last.anchor.end}});sources=[];tokens=0;};
+    if(chapters&&!chapters.includes(c)||isTitleOnlyPreprocessChapter(book,c))return;
+    const chapterTokens=chapter.paragraphs.reduce((sum,text)=>sum+estimateTokens(text),0);
+    const shouldMerge=mergeShort&&sources.length>0&&(tokens<900||chapterTokens<900)&&tokens+chapterTokens<=3800&&sources.length+chapter.paragraphs.length<=350;
+    if(!shouldMerge)flush();
+    if(!sources.length){firstChapter=c;chapterBatch=0;}
     chapter.paragraphs.forEach((text,p)=>{
       for(let start=0;start<text.length;){
         let end=Math.min(text.length,start+5500);
@@ -21,11 +52,15 @@ export function preprocessingBatches(book:ReaderBook,chapters?:number[]):Preproc
         // Anchors use UTF-16 offsets, but a source must never contain half a code point.
         if(end<text.length&&/[\uD800-\uDBFF]/.test(text[end-1])&&/[\uDC00-\uDFFF]/.test(text[end]))end--;
         const part=text.slice(start,end),n=estimateTokens(part);
-        if(tokens+n>4200||sources.length>=400)flush();
+        if(tokens+n>4200||sources.length>=400){flush();firstChapter=c;}
+        if(!sources.length)firstChapter=c;
         sources.push({id:`c${c}p${p}o${start}`,text:part,anchor:{chapter:c,paragraph:p,start,end}});tokens+=n;start=end;
       }
-    });flush();
-  });return batches;
+    });
+    if(!mergeShort)flush();
+  });
+  flush();
+  return batches;
 }
 type CanonicalText={text:string;starts:number[];ends:number[]};
 const ligatures:Record<string,string>={'ﬀ':'ff','ﬁ':'fi','ﬂ':'fl','ﬃ':'ffi','ﬄ':'ffl','ﬅ':'st','ﬆ':'st'};
@@ -74,7 +109,7 @@ export function parseSceneRecords(raw:unknown,batch:PreprocessBatch,revision:str
   const list=(raw as {scenes:unknown[]}).scenes;result.inputCount=list.length;
   if(!list.length){issue(null,'empty-scenes','AI 未返回可核对的场景记录。');return result;}
   if(list.length>40)issue(null,'too-many-scenes','场景记录数量无效。');
-  const cache=new Map<string,CanonicalText>();
+  const cache=new Map<string,CanonicalText>();let remainingClues=4;
   const strings=(v:unknown,max=20)=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'&&x.length>0&&x.length<240).slice(0,max):[];
   list.slice(0,40).forEach((item,index)=>{
     if(!item||typeof item!=='object'||Array.isArray(item)){issue(index,'invalid-scene','场景记录格式无效。');return;}
@@ -102,7 +137,8 @@ export function parseSceneRecords(raw:unknown,batch:PreprocessBatch,revision:str
     });
     if(invalid)return;
     result.recoveredQuotes+=recovered;
-    result.scenes.push({id:`${batch.id}:s${index}`,batchId:batch.id,revision,summary,entities:strings(row.entities),locations:strings(row.locations),events:strings(row.events),keywords:strings(row.keywords),sourceIds:uniqueIds,quotes,provenanceMaxAnchor:batch.maxAnchor,status:row.status==='inferred'?'inferred':row.status==='unresolved'?'unresolved':'explicit',sources:uniqueIds.map(id=>byId.get(id)!)});
+    const contextClues=remainingClues>0?validatedContextClues(row.contextClues,quotes,Math.min(2,remainingClues)):[];remainingClues-=contextClues.length;
+    result.scenes.push({id:`${batch.id}:s${index}`,batchId:batch.id,revision,summary,...(contextClues.length?{contextClues}:{}),entities:strings(row.entities),locations:strings(row.locations),events:strings(row.events),keywords:strings(row.keywords),sourceIds:uniqueIds,quotes,provenanceMaxAnchor:batch.maxAnchor,status:row.status==='inferred'?'inferred':row.status==='unresolved'?'unresolved':'explicit',sources:uniqueIds.map(id=>byId.get(id)!)});
   });
   return result;
 }
@@ -111,5 +147,5 @@ export function validateSceneRecords(raw:unknown,batch:PreprocessBatch,revision:
 }
 export function estimatePreprocessCost(batches:PreprocessBatch[]){
   const input=batches.reduce((n,b)=>n+b.tokens+400,0),output=batches.length*1000;
-  return {input,output,total:input+output,deepseekIdle:input/1e6+output/1e6*4,deepseekPeak:input/1e6*2+output/1e6*8};
+  return {input,output,total:input+output};
 }

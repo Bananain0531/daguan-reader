@@ -14,10 +14,24 @@ function failure(error: unknown): Error {
   return new Error(typeof error === 'string' ? error : '系统文件操作未完成，请重试。');
 }
 
+function markdownFilename(name: string) {
+  const stem = name.slice(0, -3).replace(/[^\p{L}\p{N}_. -]+/gu, '-').replace(/^[. -]+|[. -]+$/g, '');
+  // The native dialog accepts at most 160 UTF-8 bytes.
+  const encoder = new TextEncoder();
+  let prefix = '', bytes = 3;
+  for (const character of stem) {
+    bytes += encoder.encode(character).byteLength;
+    if (bytes > 160) break;
+    prefix += character;
+  }
+  return (prefix.trimEnd() || '大观阅读器-阅读记录') + '.md';
+}
+
 /** Renderer never submits a path. Rust owns the user's system-dialog selection. */
 async function createWriter(name: string): Promise<PortableFileWriter> {
+  const suggestedName = /\.md$/i.test(name) ? markdownFilename(name) : name;
   let selected: {id: string; name: string} | null;
-  try {selected = await invoke('native_files_save_begin', {suggestedName: name});} catch (error) {throw failure(error);}
+  try {selected = await invoke('native_files_save_begin', {suggestedName});} catch (error) {throw failure(error);}
   if (!selected) throw cancelled();
   const descriptor = selected;
   const digest = portableFileHasher();
@@ -87,7 +101,7 @@ async function chooseArchives(): Promise<File[]> {
         if (!writable) {
           await temporary?.remove().catch(() => {});
           memory += item.bytes;
-          if (memory > MEMORY_IMPORT_LIMIT) throw new Error('当前设备没有可写临时文件空间。这组资料包过大，请释放设备空间或使用较小的分卷。');
+          if (memory > MEMORY_IMPORT_LIMIT) throw new Error('当前设备没有可写临时文件空间，最多可在内存中读取 192 MiB。请释放空间后重新导入。');
         }
         const diskBacked = !!writable;
         const chunks: Uint8Array<ArrayBuffer>[] = [];

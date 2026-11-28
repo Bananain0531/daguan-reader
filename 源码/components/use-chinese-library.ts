@@ -1,8 +1,9 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from 'react';
-import {chineseLocalRequest,loadLocalChineseBook,saveLocalChineseBook} from '@/lib/local-data/chinese';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {chineseLocalRequest,loadLocalChineseBook,patchLocalChineseState,saveLocalChineseBook,type OpenChineseText} from '@/lib/local-data/chinese';
 import {archiveMergeKey,localGet,localSet,localDelete,subscribeLocalData} from '@/lib/local-data/database';
 import {chineseContentRevision,defaultChinesePreferences,validateChinesePreferences,type ChineseAnnotation,type ChineseBookPatch,type ChineseBookState,type ChineseLibraryEntry,type ChinesePreferences} from '@/lib/chinese-types';
+import {chineseShelf} from '@/lib/shelf-catalog';
 import type {ReaderBook} from '@/lib/sample-book';
 
 type Opened={book:ReaderBook;state:ChineseBookState};
@@ -29,25 +30,43 @@ function sameImportDetails(a:ReaderBook,b:ReaderBook){
   ]);
   return details(a)===details(b);
 }
-export function useChineseLibrary(owner:string,options:{sharedPreferences?:boolean}={}) {
+export function useChineseLibrary(owner:string,options:{sharedPreferences?:boolean;recordPreview?:boolean}={}) {
   const sharedPreferences=options.sharedPreferences===true;
+  const recordPreview=options.recordPreview===true;
   const request=useCallback(async<T,>(url:string,init?:RequestInit)=>await chineseLocalRequest(owner,url,init) as T,[owner]);
-  const [entries,setEntries]=useState<ChineseLibraryEntry[]>([]);
+  const [entries,setEntries]=useState<ChineseLibraryEntry[]>(()=>chineseShelf.peek(owner) ?? []);
   const [opened,setOpened]=useState<Opened|null>(null),[preferences,setPreferences]=useState(defaultChinesePreferences);
-  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saveError,setSaveError]=useState(''),[saving,setSaving]=useState(false);
+  const [loading,setLoading]=useState(()=>!chineseShelf.peek(owner)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saveError,setSaveError]=useState(''),[saving,setSaving]=useState(false);
   const current=useRef<Opened|null>(null),states=useRef(new Map<string,ChineseBookState>()),pending=useRef(new Map<string,Partial<ChineseBookPatch>>());
+  const openedText=useRef<OpenChineseText|undefined>(undefined);
   const committed=useRef(new Map<string,ChineseBookState>()),conflicts=useRef(new Set<string>()),preferencesLoaded=useRef(false);
   const versions=useRef(new Map<string,number>()),queue=useRef(Promise.resolve()),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const pendingPreferences=useRef<ChinesePreferences|null>(null),prefRef=useRef(preferences),stopped=useRef(false);
-  const draftKey=useCallback((id:string)=>`transight-chinese-draft:v1:${owner}:${id}`,[owner]);
+  // Preview annotations have a separate recovery draft. A preview must never
+  // replace or flush a normal reader's pending position.
+  const draftKey=useCallback((id:string)=>`transight-chinese-${recordPreview?'record-preview-':''}draft:v1:${owner}:${id}`,[owner,recordPreview]);
   const keepDraft=useCallback((state:ChineseBookState,patch:Partial<ChineseBookPatch>)=>{
     void localSet(owner,draftKey(state.bookId),{contentRevision:state.contentRevision,patch}).catch(()=>{});
   },[draftKey]);
-  const refresh=useCallback(async()=>{
-    setError('');
-    try{const data=await request<{entries:ChineseLibraryEntry[]}>('/api/chinese/library');if(!stopped.current)setEntries(data.entries);}
-    catch(failure){if(!stopped.current)setError(message(failure));}
-  },[request]);
+  const shelfQueue=useMemo(()=>({tail:Promise.resolve(),waiting:new Set<string>()}),[owner]);
+  const currentShelf=useRef(shelfQueue);
+  currentShelf.current=shelfQueue;
+  const refresh=useCallback((id?:string,initial=false)=>{
+    if(id && shelfQueue.waiting.has(id))return shelfQueue.tail;
+    if(id)shelfQueue.waiting.add(id);
+    const active=()=>!stopped.current && currentShelf.current===shelfQueue;
+    const read=async()=>{
+      if(id)shelfQueue.waiting.delete(id);
+      if(!active())return;
+      try{
+        if(!id)setError('');
+        const rows=await chineseShelf.read(owner,!id&&!initial);
+        if(active())setEntries(rows);
+      }catch(failure){if(active())setError(message(failure));}
+    };
+    shelfQueue.tail=shelfQueue.tail.then(read);
+    return shelfQueue.tail;
+  },[owner,shelfQueue]);
   const loadPreferences=useCallback(async()=>{
     if(sharedPreferences){preferencesLoaded.current=true;return;}
     const data=await request<{preferences:ChinesePreferences}>('/api/chinese/preferences');
@@ -58,25 +77,27 @@ export function useChineseLibrary(owner:string,options:{sharedPreferences?:boole
   },[draftKey,sharedPreferences,request,owner]);
   useEffect(()=>{
     stopped.current=false;
-    void Promise.resolve().then(()=>Promise.all([refresh(),loadPreferences().catch(failure=>{if(!stopped.current)setSaveError(message(failure)+' 阅读设置尚未载入，可点击重试。');})])).finally(()=>{if(!stopped.current)setLoading(false);});
-    return()=>{stopped.current=true;clearTimeout(timer.current);};
+    void Promise.resolve().then(()=>Promise.all([refresh(undefined,true),loadPreferences().catch(failure=>{if(!stopped.current)setSaveError(message(failure)+' 阅读设置尚未载入，可点击重试。');})])).finally(()=>{if(!stopped.current)setLoading(false);});
+    const onFocus=()=>{void refresh(undefined,true);};
+    window.addEventListener('focus',onFocus);
+    return()=>{stopped.current=true;clearTimeout(timer.current);window.removeEventListener('focus',onFocus);};
   },[refresh,loadPreferences]);
   const flush=useCallback(async(retryConflicts=false)=>{
     clearTimeout(timer.current);
     const run=async()=>{
       if(conflicts.current.size&&!retryConflicts)return false;
       if(retryConflicts)conflicts.current.clear();
+      if(!pending.current.size && (sharedPreferences || !pendingPreferences.current))return true;
       setSaving(true);setSaveError('');
       try{
         while(pending.current.size){
           const [id,patch]=pending.current.entries().next().value as [string,Partial<ChineseBookPatch>];
           pending.current.delete(id);const state=states.current.get(id);if(!state)continue;
           try{
-            const body=JSON.stringify({...patch,contentRevision:state.contentRevision,expectedVersion:versions.current.get(id)??state.version});
-            const data=await request<{state:ChineseBookState}>(`/api/chinese/books/${encodeURIComponent(id)}`,writeOptions(body));
-            versions.current.set(id,data.state.version);
-            committed.current.set(id,data.state);
-            const latest=states.current.get(id)!;const updated={...latest,version:data.state.version,updatedAt:data.state.updatedAt};states.current.set(id,updated);
+            const saved=await patchLocalChineseState(owner,id,{...patch,contentRevision:state.contentRevision,expectedVersion:versions.current.get(id)??state.version},openedText.current);
+            versions.current.set(id,saved.version);
+            committed.current.set(id,saved);
+            const latest=states.current.get(id)!;const updated={...latest,version:saved.version,updatedAt:saved.updatedAt,lastReadAt:saved.lastReadAt};states.current.set(id,updated);
             if(current.current?.book.id===id){current.current={book:current.current.book,state:updated};if(!stopped.current)setOpened(current.current);}
             if(pending.current.has(id))keepDraft(updated,pending.current.get(id)!);else try{void localDelete(owner,draftKey(id));}catch{}
           }catch(failure){
@@ -118,10 +139,13 @@ export function useChineseLibrary(owner:string,options:{sharedPreferences?:boole
   },[flush,sharedPreferences]);
   const patch=useCallback((value:Partial<ChineseBookPatch>)=>{
     const active=current.current;if(!active)return;
-    const state={...active.state,...value};current.current={book:active.book,state};states.current.set(active.book.id,state);setOpened(current.current);
-    const merged={...pending.current.get(active.book.id),...value};pending.current.set(active.book.id,merged);keepDraft(state,merged);
+    const state={...active.state,...value,...(!recordPreview&&value.position?{lastReadAt:Date.now()}: {})};current.current={book:active.book,state};states.current.set(active.book.id,state);setOpened(current.current);
+    const persistent={...value};
+    if(recordPreview)delete persistent.position;
+    if(!Object.keys(persistent).length)return;
+    const merged={...pending.current.get(active.book.id),...persistent};pending.current.set(active.book.id,merged);keepDraft(state,merged);
     setSaving(true);clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush();},500);
-  },[flush,keepDraft]);
+  },[flush,keepDraft,recordPreview]);
   const changePreferences=useCallback((value:Partial<ChinesePreferences>)=>{
     if(sharedPreferences)return;
     if(!preferencesLoaded.current){setSaveError('阅读设置尚未载入，请先点击“重试保存”载入后再调整。');return;}
@@ -139,23 +163,32 @@ export function useChineseLibrary(owner:string,options:{sharedPreferences?:boole
       // source into the Chinese shelf. Only a fresh import initializes state.
       if(state.readingProfile==='english'||needsMembership&&!initializeNewImport)throw new Error('这本书不在中文书架中，请单独导入文件后阅读。');
       versions.current.set(id,state.version);committed.current.set(id,state);
-      try{const draft=await localGet<{contentRevision:string;patch:Partial<ChineseBookPatch>}>(owner,draftKey(id));if(draft?.contentRevision===state.contentRevision&&draft.patch){const restored={...draft.patch};delete restored.readingProfile;if(Object.keys(restored).length){state={...state,...restored};pending.current.set(id,restored);setSaveError('已恢复尚未提交的更改，请重试保存。');}}}catch{}
+      try{const draft=await localGet<{contentRevision:string;patch:Partial<ChineseBookPatch>}>(owner,draftKey(id));if(draft?.contentRevision===state.contentRevision&&draft.patch){const restored={...draft.patch};delete restored.readingProfile;if(recordPreview)delete restored.position;if(Object.keys(restored).length){state={...state,...restored};pending.current.set(id,restored);setSaveError('已恢复尚未提交的更改，请重试保存。');}}}catch{}
+      openedText.current={owner,contentRevision:state.contentRevision,book:loaded.book};
       states.current.set(id,state);current.current={book:loaded.book,state};setOpened(current.current);
-      if(needsMembership){pending.current.set(id,{...pending.current.get(id),position:state.position,readingType:state.readingType});if(!await flush())return true;}
-      await refresh();return true;
+      if(needsMembership){pending.current.set(id,{...pending.current.get(id),...(!recordPreview?{position:state.position}:{}),readingType:state.readingType});if(!await flush())return true;}
+      if(!recordPreview)patch({position:state.position});
+      return true;
     }catch(failure){setError(message(failure));return false;}finally{setBusy(false);}
-  },[draftKey,flush,owner,refresh,request]);
+  },[draftKey,flush,owner,patch,request,recordPreview]);
   useEffect(()=>subscribeLocalData(event=>{
     if(event.workspace!==owner)return;
-    if(event.key===archiveMergeKey||event.key.startsWith('chinese:'))void refresh();
+    if(event.key===archiveMergeKey)void refresh();
+    else if(event.key.startsWith('chinese:state:'))void refresh(event.key.slice('chinese:state:'.length));
+    else if(event.key.startsWith('chinese:entry:'))void refresh(event.key.slice('chinese:entry:'.length));
     const active=current.current;
     if(event.key!==archiveMergeKey||!active||pending.current.has(active.book.id))return;
-    void request<{state:ChineseBookState}>('/api/chinese/books/'+encodeURIComponent(active.book.id)).then(({state})=>{
-      if(stopped.current||current.current!==active||pending.current.has(active.book.id)||state.version<=active.state.version)return;
+    void request<{state:ChineseBookState}>('/api/chinese/books/'+encodeURIComponent(active.book.id)).then(async({state})=>{
+      const obsolete=()=>stopped.current||current.current!==active||pending.current.has(active.book.id);
+      const changed=state.contentRevision!==active.state.contentRevision;
+      if(obsolete()||(!changed && state.version<=active.state.version))return;
+      const book=changed?(await loadLocalChineseBook(owner,active.book.id)).book:active.book;
+      if(obsolete())return;
       versions.current.set(active.book.id,state.version);
       committed.current.set(active.book.id,state);
       states.current.set(active.book.id,state);
-      current.current={book:active.book,state};
+      openedText.current={owner,contentRevision:state.contentRevision,book};
+      current.current={book,state};
       setOpened(current.current);
     }).catch(failure=>{if(!stopped.current)setError(message(failure));});
   }),[owner,refresh,request]);
@@ -178,11 +211,27 @@ export function useChineseLibrary(owner:string,options:{sharedPreferences?:boole
     }
     catch(failure){setError(message(failure));throw failure;}finally{setBusy(false);}
   },[open,openChineseBook,owner]);
-  const showShelf=useCallback(async()=>{if(!await flush())return false;current.current=null;setOpened(null);await refresh();return true;},[flush,refresh]);
+  const showShelf=useCallback(async()=>{if(!await flush())return false;current.current=null;openedText.current=undefined;setOpened(null);return true;},[flush]);
   const remove=useCallback(async(id:string)=>{
     if(!await flush())return false;setBusy(true);
-    try{await request(`/api/library/${encodeURIComponent(id)}`,{method:'DELETE'});states.current.delete(id);versions.current.delete(id);try{void localDelete(owner,draftKey(id));}catch{}await refresh();return true;}
+    try{await request(`/api/library/${encodeURIComponent(id)}`,{method:'DELETE'});states.current.delete(id);versions.current.delete(id);try{void localDelete(owner,draftKey(id));}catch{}await refresh(id);return true;}
     catch(failure){setError(message(failure));return false;}finally{setBusy(false);}
   },[draftKey,flush,refresh,request,owner]);
-  return {entries,opened,preferences,loading,busy,error,saveError,saving,refresh,open,importBook,patch,changePreferences,flush,retrySave,showShelf,remove};
+  const rename=useCallback(async(id:string,rawTitle:string)=>{
+    const title=rawTitle.trim();
+    if(!title)throw new Error('请输入有效的书籍标题。');
+    if(!await flush())throw new Error('有未保存的更改，请稍后重试。');
+    if(current.current?.book.id===id){
+      patch({title});
+      if(!await flush())throw new Error('标题未保存，请重试。');
+      return;
+    }
+    const {state}=await request<{state:ChineseBookState}>(`/api/chinese/books/${encodeURIComponent(id)}`);
+    const saved=await patchLocalChineseState(owner,id,{title,contentRevision:state.contentRevision,expectedVersion:versions.current.get(id)??state.version});
+    versions.current.set(id,saved.version);
+    committed.current.set(id,saved);
+    states.current.set(id,saved);
+    await refresh(id);
+  },[flush,owner,patch,refresh,request]);
+  return {entries,opened,preferences,loading,busy,error,saveError,saving,refresh,open,importBook,patch,changePreferences,flush,retrySave,showShelf,remove,rename};
 }

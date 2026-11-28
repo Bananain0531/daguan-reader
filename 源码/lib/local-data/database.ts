@@ -1,6 +1,6 @@
 'use client';
 import {discardStagedDiskLibrary,diskRecords,isDiskLibraryWorkspace} from './disk-library';
-const DATABASE='transight-local-v1',STORE='records',WORKSPACE_KEY='transight.active-workspace';
+const DATABASE='transight-open-local-v1',STORE='records',WORKSPACE_KEY='transight.active-workspace';
 type Row={id:string;workspace:string;key:string;value:unknown};
 let opened:Promise<IDBDatabase>|undefined;
 const listeners=new Set<(event:{workspace:string;key:string})=>void>();
@@ -45,14 +45,28 @@ export async function localMutate<T=unknown>(workspace:string,key:string,fn:(val
   });
 }
 export async function localSet<T=unknown>(workspace:string,key:string,value:T):Promise<void>{await localMutate<T>(workspace,key,()=>value);}
-/** Atomic publication of related records in the WebView's IndexedDB library.
- * File bytes must be staged before this synchronous transaction callback runs.
- * Folder libraries retain their own append-only per-record commit protocol. */
+/** Publish related records together, using an IndexedDB transaction or the
+ * folder library's existing atomic batch marker. */
 export async function localRecordsTransaction<T>(workspace:string,keys:string[],change:(current:ReadonlyMap<string,unknown>)=>{changes:ReadonlyMap<string,unknown>;result:T}):Promise<T>{
   const owner=workspaceId(workspace);
-  if(isDiskLibraryWorkspace(owner))throw new Error('文件夹资料库不支持浏览器多记录事务。');
   if(!keys.length||keys.length>64||new Set(keys).size!==keys.length)throw new Error('本机资料事务范围无效。');
   for(const key of keys)rowId(owner,key);
+  if (isDiskLibraryWorkspace(owner)) {
+    const changed: string[] = [];
+    const result = await diskRecords(owner).merge(async (source, stage) => {
+      const current = new Map<string, unknown>();
+      for (const key of keys) current.set(key, await source.get(key));
+      const updated = change(current);
+      for (const [key, value] of updated.changes) {
+        if (!current.has(key)) throw new Error('本机资料写入超出事务范围。');
+        await stage(key, value);
+        changed.push(key);
+      }
+      return updated.result;
+    }, () => {}, true);
+    for (const key of changed) notify(owner, key);
+    return result;
+  }
   const db=await openLocalDatabase();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),current=new Map<string,unknown>();

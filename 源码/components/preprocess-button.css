@@ -1,0 +1,52 @@
+.reading-shelf .reading-shelf-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.reading-shelf .shelf-heading-actions > .preprocess-button,
+.reader-assistant .assistant-head > .preprocess-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  color: var(--app-accent);
+  background: var(--app-surface);
+  font: 600 13px/1.4 var(--app-ui-font, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.reading-shelf .shelf-heading-actions > .preprocess-button:hover:enabled,
+.reader-assistant .assistant-head > .preprocess-button:hover:enabled {
+  background: var(--app-selected);
+}
+
+.preprocess-button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.preprocess-button:disabled { opacity: .6; cursor: default; }
+
+html:root body .reader-assistant .assistant-head > .preprocess-button {
+  gap: 4px;
+  padding-inline: 6px;
+  color: var(--app-accent);
+  background: transparent;
+  border-color: transparent;
+}
+
+.preprocess-button-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--app-selected, rgba(40, 88, 75, 0.12));
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

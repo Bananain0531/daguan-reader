@@ -1,0 +1,140 @@
+/* The phone's tabs use the same palette and scenery as the shelf. */
+:root[data-mobile-layout] :is(.mobile-hub-page, .mobile-favorites-page) {
+  color: var(--app-ink);
+  background-color: var(--app-bg);
+}
+
+:root[data-mobile-layout][data-shelf-landscape] :is(.mobile-hub-page, .mobile-favorites-page) {
+  background-image: var(--mobile-skin-page-wash, var(--skin-scene-wash)), var(--shelf-landscape-image);
+  background-position: center, var(--mobile-skin-page-position, var(--skin-mobile-position, center bottom));
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+:root[data-mobile-layout][data-app-skin="ink-wash"] {
+  --mobile-skin-page-wash: linear-gradient(180deg, #f1eee6f7, #f1eee6de 52%, #f1eee65c);
+}
+
+:root[data-mobile-layout][data-app-skin="mucha-garden"] {
+  --mobile-skin-page-wash: linear-gradient(180deg, #f1e8ddf7, #f1e8dde8 52%, #f1e8dd66);
+}
+
+:root[data-mobile-layout][data-app-skin="ink-wash"][data-app-theme="dark"] {
+  --mobile-skin-page-wash: linear-gradient(180deg, #22221ef9, #22221ee8 52%, #22221eae);
+}
+
+:root[data-mobile-layout][data-app-skin="mucha-garden"][data-app-theme="dark"] {
+  --mobile-skin-page-wash: linear-gradient(180deg, #2b222af9, #2b222ae8 52%, #2b222aaa);
+}
+
+@supports (color: color-mix(in srgb, white 80%, transparent)) {
+  :root[data-mobile-layout][data-shelf-landscape] :is(.mobile-hub-page, .mobile-favorites-page) {
+    background-image: var(--mobile-skin-page-wash, linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--app-bg) 96%, transparent),
+      color-mix(in srgb, var(--app-bg) 89%, transparent) 64%,
+      color-mix(in srgb, var(--app-bg) 66%, transparent)
+    )), var(--shelf-landscape-image);
+  }
+}
+
+:root[data-mobile-layout] .mobile-hub-heading {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] .mobile-favorites-header {
+  color: var(--app-ink);
+  background: transparent;
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) {
+  --favorite-card-fill: var(--app-surface);
+  --favorite-review-fill: var(--app-soft);
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  :root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) {
+    --favorite-card-fill: color-mix(in srgb, var(--app-surface) 72%, transparent);
+    --favorite-review-fill: color-mix(in srgb, var(--app-soft) 76%, transparent);
+  }
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .favorite-definition, .review-card, .review-stats > div, .favorite-tabs .setting-choice
+) {
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(.favorite-book-card, .favorite-review-entry) {
+  color: var(--app-ink);
+  background: var(--favorite-card-fill);
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) .favorite-review-entry {
+  background: var(--favorite-review-fill);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) .favorite-review-entry > svg {
+  color: var(--app-accent);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .favorite-tabs .setting-choice.active, .favorite-book-card:active, .favorite-review-entry:active
+) {
+  color: var(--app-accent);
+  background: var(--app-selected);
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) .favorite-book-icon {
+  color: var(--app-brand-ink);
+  background: var(--app-brand-surface);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .review-heading > span, .review-done > svg, .favorite-list blockquote
+) {
+  color: var(--app-ink);
+  background: var(--app-soft);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .favorite-book-caption strong, .favorite-meaning, .favorite-dictionary-text, .favorite-ai-module li,
+  .review-card h4, .review-card blockquote, .favorite-word-header h4
+) {
+  color: var(--app-ink);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .favorite-location, .favorite-empty, .favorite-book-count, .favorite-book-caption > span, .favorite-book-caption small,
+  .favorite-definition-source, .favorite-phonetic, .favorite-review-entry small, .review-heading p,
+  .review-stats span, .review-card-label, .review-progress, .review-notice, .review-done p, .analysis-help
+) {
+  color: var(--app-muted);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(
+  .favorite-definition h5, .favorite-ai-module h6, .favorite-word-header button, .favorite-word-highlight,
+  .favorite-book-detail > button, .review-heading h3, .review-stats strong, .review-done h4
+) {
+  color: var(--app-accent);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) :is(.review-answer, .favorite-list article) {
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) .review-ratings button:first-child {
+  color: var(--app-danger);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+:root[data-mobile-layout] :is(.mobile-favorites-page, .favorites-sheet) .review-progress progress {
+  accent-color: var(--app-accent);
+}

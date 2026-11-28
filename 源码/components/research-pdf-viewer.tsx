@@ -1,57 +1,115 @@
 "use client";
 
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
-import {ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileScan, FileSearch, Image as ImageIcon, Maximize2, Minus, Plus, ScanText, Search, X} from 'lucide-react';
-import type {PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask, TextLayer} from 'pdfjs-dist/legacy/build/pdf.mjs';
-import {cleanResearchText, orderedPdfLines, researchPageText, researchSelectionContext, searchResearchPages,
-  RESEARCH_PDF_MAX_BYTES, RESEARCH_PDF_MAX_PAGES, type ResearchPdfInfo, type ResearchPdfPage, type ResearchPdfSelection} from '@/lib/research-pdf';
-import {cropResearchCanvas, mergeResearchOcrText, normalizedResearchRegion, recognizeResearchImage, RESEARCH_FULL_PAGE_REGION, researchOcrRegionKey,
-  type ResearchImageRegion, type ResearchImageSelection, type ResearchOcrResult} from '@/lib/research-ocr';
-import {loadResearchOcrCache, saveResearchOcrCache} from '@/lib/research-ocr-cache';
+import {createPortal} from 'react-dom';
+import {measureResearchRenderSpans} from './research-render-stage';
+import {useContinuousResearchPdf, type ContinuousPdfPage} from './use-continuous-research-pdf';
+import {DirectoryButton, ReaderDirectory, type DirectoryTab} from './reader-directory';
+import {MobileReadingMenu, type MobileReadingAction} from './mobile-book-toolbar';
+import ResearchReadingToolbar, {ResearchDisplayModes} from './research-reading-toolbar';
+import ResearchReflow, {type ResearchReflowAnchor,type ResearchReflowFocusRequest} from './research-reflow';
+import {useResearchReadingPreferences} from './use-research-reading-preferences';
+import {buildResearchReflow,enclosingRegion,resolveResearchReflowTranslation,researchReflowContainsBlock,type ResearchReflowBlock} from '@/lib/research-reflow';
+import {extractResearchPageFigures,type ResearchFigure} from '@/lib/research-figures';
+import {readResearchComparisonLayout} from '@/lib/research-focus-layout';
+import {researchSentenceLinks} from '@/lib/research-sentence-links';
+import {researchReflowLocation} from '@/lib/research-reflow-location';
+import {readPdfTextContent} from '@/lib/pdf-text-content';
+import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref} from 'react';
+import {ArrowLeftRight,ArrowUpDown,Rows2,Columns2,FileSearch, Search, X} from 'lucide-react';
+import {researchSourceTap, useResearchTouchReading} from './use-research-touch-reading';
+import {readResearchPhoneState, saveResearchPhoneState} from './research-phone-state';
+import type {PDFDocumentProxy} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {cleanResearchText, researchPageText, researchSelectionContext, searchResearchPages,
+  type ResearchPdfInfo, type ResearchPdfPage, type ResearchPdfSelection} from '@/lib/research-pdf';
+import {mergeResearchOcrText, normalizedResearchRegion, type ResearchImageRegion, type ResearchOcrResult} from '@/lib/research-ocr';
+import {retainResearchTextDocument,queueResearchTextRecognition,prioritizeResearchTextPage} from '@/lib/research-import-recognition';
+import {clearPaperSelection} from '@/lib/paged-reader';
 import {captureResearchSelectionRects} from '@/lib/research-highlight-geometry';
+import {placeSelectionToolbar,selectionToolbarFrame} from '@/lib/reader-selection-position';
 import type {ResearchHighlight} from '@/lib/research-highlight-types';
-import type {ResearchTranslationBlockState} from '@/lib/research-translation-types';
+import type {ResearchTranslationBlockState,ResearchTranslationPage} from '@/lib/research-translation-types';
 import {mapResearchTranslationRegions,type TranslationTextSpan} from '@/lib/research-translation-geometry';
 import {researchTranslationPageText,mergeResearchTranslationPage,researchTranslationOcrWords,researchTranslationOcrWordKey} from '@/lib/research-translation-layout';
-import {createResearchTranslationOcrSession} from '@/lib/research-translation-ocr';
 import type {ResearchTranslationPreparationActions} from '@/lib/research-translation-workflow';
 import type {ResearchTranslationDisplayMode} from './research-translation-panel';
 import {ResearchPageTranslationOverlay} from './research-page-translations';
+import {ResearchMobileZoomMenu,ResearchPaneZoomControls,ResearchPaneDivider,type ResearchPdfHandle,type TranslatedPanePosition} from './research-document-pane';
+import {useReaderHorizontalPosition} from './use-reader-horizontal-position';
+import './paged-reader.css';
+import 'pdfjs-dist/web/pdf_viewer.css';
 import './research-pdf-viewer.css';
 
 type PdfModule = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
+type PdfDisplayMode = 'original'|'translation';
+export type ResearchReadingPosition = {
+  page: number;
+  zoom: number | 'fit' | 'page';
+  relativeTop: number;
+  relativeLeft: number;
+  translation?: TranslatedPanePosition;
+  reflow?: ResearchReflowAnchor;
+  mode?: ResearchTranslationDisplayMode;
+  sourcePage?: number;
+};
+export type ResearchPositionControls = {
+  capture: () => ResearchReadingPosition | null;
+  goToSource: (page: number, region?: ResearchImageRegion, top?: number) => void;
+  clearLocationHint: () => void;
+  restore: (position: ResearchReadingPosition) => void;
+};
 type Props = {
+  positionControls?: Ref<ResearchPositionControls>;
   file: Blob;
   initialPage?: number;
-  onPageChange?: (page: number) => void;
+  onPageChange?: (page: number, resetPosition?: boolean) => void;
   onReady?: (info: ResearchPdfInfo) => void;
   onSelection?: (selection: ResearchPdfSelection | null) => void;
-  requestedPage?: {page: number; nonce: number; region?: ResearchImageRegion};
+  onDismissSelectionTools?: () => void;
+  requestedPage?: {page: number; nonce: number; region?: ResearchImageRegion; relativeTop?: number};
   ownerId?: string;
   paperId?: string;
-  onImageSelection?: (selection: ResearchImageSelection | null) => void;
   highlights?: ResearchHighlight[];
-  highlightTool?: ReactNode;
+  onSelectHighlight?: (id:string) => void;
+  documentTitle?: string;
+  mobileActions?: MobileReadingAction[];
+  sidePanelOpen?: boolean;
+  onShowDirectory?: () => void;
+  onBeforeSearchJump?: () => boolean;
   navigationTools?: ReactNode;
+  jumpActions?: ReactNode;
   assistantTools?: ReactNode;
-  translationTools?: ReactNode;
+  settingsTool?: ReactNode;
+  documentActions?: ReactNode;
+  onOpenTranslation?: () => void;
+  translationOpen?: boolean;
   translationControls?: ReactNode;
+  selectionTools?: ReactNode;
+  mobile?: boolean;
+  persistViewState?: boolean;
+  selectionAnchor?: Pick<ResearchPdfSelection,'page'|'rects'> & {keepToolsVisible?:boolean};
+  comparisonMode?: boolean;
+  onPaneFocus?: (translated:boolean)=>void;
+  comparisonCollapsed?: boolean;
+  onComparisonCollapsedChange?: (collapsed:boolean)=>void;
+  onComparisonPageChange?: (page:number)=>void;
   translationBlocks?: ResearchTranslationBlockState[];
+  indexedFigures?: ReadonlyArray<{page:number;region:ResearchImageRegion}>;
   translationBusy?: boolean;
   onRetranslatePassage?: (id:string)=>void;
   onTranslationPreparationReady?: (actions:ResearchTranslationPreparationActions|null)=>void;
-  translationMode?: ResearchTranslationDisplayMode;
-  onTranslationModeChange?: (mode:ResearchTranslationDisplayMode)=>void;
+  translationMode?: PdfDisplayMode;
+  onTranslationModeChange?: (mode:PdfDisplayMode)=>void;
+  readingMode?:ResearchTranslationDisplayMode;
+  onReadingModeChange?:(mode:ResearchTranslationDisplayMode)=>void;
   requestedText?: {page:number;text:string;nonce:number};
-  requestedOcrPage?: {page:number;nonce:number};
-  onRequestedOcrComplete?: (result:{page:number;nonce:number;success:boolean;error?:string})=>void;
   defaultFit?: 'width'|'page';
   pageBrightness?: number;
   initialZoom?: number|'fit'|'page';
   initialRelativeTop?: number;
   onViewChange?: (view:{zoom:number|'fit'|'page';relativeTop:number})=>void;
 };
-type LoadedPdf = {pdf: PDFDocumentProxy; module: PdfModule};
+type LoadedPdf = {pdf: PDFDocumentProxy; module: PdfModule; textDocument: ReturnType<typeof retainResearchTextDocument>['doc']};
+const noOcr:ResearchOcrResult[]=[];
 type Marker = {left: number; top: number; width: number; height: number};
 
 function message(error: unknown): string {
@@ -99,133 +157,294 @@ function searchMarkers(layer: {textDivs: HTMLElement[]}, pageHost: HTMLElement, 
 }
 
 /** Original PDF pixels and a matching selectable text layer share one viewport. */
-export default function ResearchPdfViewer({file, initialPage = 1, onPageChange, onReady, onSelection, requestedPage, ownerId, paperId, onImageSelection, highlights = [], highlightTool,navigationTools,assistantTools,translationTools,translationControls,translationBlocks=[],translationBusy=false,onRetranslatePassage,onTranslationPreparationReady,translationMode='original',onTranslationModeChange,requestedText,requestedOcrPage,onRequestedOcrComplete,defaultFit='width',pageBrightness=1,initialZoom,initialRelativeTop=0,onViewChange}: Props) {
+export default function ResearchPdfViewer({file, positionControls, initialPage: storedPage = 1, onPageChange, onReady, onSelection, onDismissSelectionTools, requestedPage, ownerId, paperId, highlights = [], onSelectHighlight, documentTitle='',mobileActions=[],sidePanelOpen=false,onShowDirectory,onBeforeSearchJump,navigationTools,jumpActions,assistantTools,settingsTool,documentActions,onOpenTranslation,translationOpen=false,translationControls,selectionTools,mobile=false,persistViewState=true,selectionAnchor,comparisonMode=false,onPaneFocus,comparisonCollapsed=false,onComparisonCollapsedChange,onComparisonPageChange,translationBlocks=[],indexedFigures,translationBusy=false,onRetranslatePassage,onTranslationPreparationReady,translationMode='original',onTranslationModeChange,readingMode,onReadingModeChange,requestedText,defaultFit:legacyDefaultFit='width',pageBrightness:legacyBrightness=1,initialZoom: storedZoom,initialRelativeTop: storedTop=0,onViewChange}: Props) {
+  const {preferences:researchPreferences,ready:researchPreferencesReady}=useResearchReadingPreferences(ownerId,paperId);
+  const defaultFit=researchPreferencesReady?researchPreferences.defaultFit:legacyDefaultFit,pageBrightness=researchPreferencesReady?researchPreferences.pageBrightness:legacyBrightness;
+  const displayMode=readingMode??(comparisonMode?'comparison':translationMode),textOnly=displayMode==='reflow'||displayMode==='translation';
+  const [phoneView] = useState(() => {
+    if (!mobile || !persistViewState || !ownerId || !paperId) return;
+    const view = readResearchPhoneState(ownerId, paperId, 'viewport');
+    if (view) return {...view, page: storedPage, top: storedTop, left: view.page === storedPage ? view.left : 0};
+    // Version 2.1 saved a separate position when reading the translated document.
+    const layout = readResearchPhoneState(ownerId, paperId, 'layout');
+    if (layout?.open && layout.mode === 'translation' && !layout.legacyInline) {
+      return readResearchPhoneState(ownerId, paperId, 'translation');
+    }
+  });
+  const initialPage = phoneView?.page ?? storedPage;
+  const initialZoom = phoneView?.zoom ?? storedZoom;
+  const initialRelativeTop = phoneView?.top ?? storedTop;
   const [loaded, setLoaded] = useState<LoadedPdf | null>(null);
   const [page, setPage] = useState(initialPage), [pageInput, setPageInput] = useState(String(initialPage));
   const [pages, setPages] = useState<ResearchPdfPage[]>([]), [indexProgress, setIndexProgress] = useState(0);
   const [error, setError] = useState(''), [pageError, setPageError] = useState(''), [textWarning, setTextWarning] = useState('');
+  const [paintedPage,setPaintedPage]=useState(0);
   const [rendering, setRendering] = useState(false), [renderVersion, setRenderVersion] = useState(0);
   const [retry, setRetry] = useState(0), [width, setWidth] = useState(800);
   const [zoom, setZoom] = useState<number | 'fit'|'page'>(initialZoom??(defaultFit==='page'?'page':'fit')), [actualScale, setActualScale] = useState(1);
-  const [height,setHeight]=useState(700),[outline,setOutline]=useState<Array<{title:string;page:number}>>([]),[outlineOpen,setOutlineOpen]=useState(false);
+  const [outline,setOutline]=useState<Array<{title:string;page:number}>>([]),[directoryOpen,setDirectoryOpen]=useState(false),[directoryTab,setDirectoryTab]=useState<DirectoryTab>('chapters');
   const relativeTop=useRef(initialRelativeTop),viewTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),fitRef=useRef(defaultFit);
   const viewCallback=useRef(onViewChange);useEffect(()=>{viewCallback.current=onViewChange;},[onViewChange]);
   useEffect(()=>{if(fitRef.current!==defaultFit){fitRef.current=defaultFit;setZoom(defaultFit==='page'?'page':'fit');}},[defaultFit]);
-  const [searchOpen, setSearchOpen] = useState(false), [queryInput, setQueryInput] = useState(''), [query, setQuery] = useState('');
+  const [query, setQuery] = useState('');
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [translationMarkers,setTranslationMarkers]=useState<Marker[]>([]);
   const [translationSpans,setTranslationSpans]=useState<TranslationTextSpan[]>([]),[pageSize,setPageSize]=useState({width:0,height:0});
   const [locatedTranslationBlock,setLocatedTranslationBlock]=useState<string|null>(null);
+  const [reflowBlocks,setReflowBlocks]=useState<ResearchReflowBlock[]>([]),[hoveredSentence,setHoveredSentence]=useState<string>();
+  const reflowBlocksRef=useRef(reflowBlocks);reflowBlocksRef.current=reflowBlocks;
+  const [focusedBlock,setFocusedBlock]=useState<string>();
+  const [focusRequest,setFocusRequest]=useState<ResearchReflowFocusRequest>();
+  const focusRequestToken=useRef(0);
+  const [focusTarget,setFocusTarget]=useState<{id:string;page:number;region:ResearchImageRegion;image:boolean}>();
+  const focusGeometry=useRef('');
+  const cancelSourceFocus=useRef<()=>void>(()=>{});
+  const focusFigureCache=useRef(new Map<number,ResearchFigure[]>());
+  const focusReturn=useRef<(ResearchReadingPosition&{offset:number})|null>(null);
   const originalZoom=useRef<number|'fit'|'page'>(initialZoom??(defaultFit==='page'?'page':'fit')),translatedZoom=useRef<number|'fit'|'page'>('fit'),previousMode=useRef<ResearchTranslationDisplayMode>('original');
-  const displayModeRef=useRef(translationMode),modeCallback=useRef(onTranslationModeChange),restoringDisplayScroll=useRef(false);
-  useLayoutEffect(()=>{displayModeRef.current=translationMode;modeCallback.current=onTranslationModeChange;},[translationMode,onTranslationModeChange]);
+  const modeCallback=useRef(onTranslationModeChange),restoringDisplayScroll=useRef(false);
+  useLayoutEffect(()=>{modeCallback.current=mode=>{if(comparisonMode&&mode==='original')return;onTranslationModeChange?.(mode);};},[onTranslationModeChange,comparisonMode]);
+  const horizontalPosition=useReaderHorizontalPosition({mode:'research',owner:ownerId,viewportWidth:width,contentWidth:pageSize.width+2,persist:persistViewState});
+  const horizontalPositionRef=useRef(horizontalPosition);horizontalPositionRef.current=horizontalPosition;
   const currentTranslationBlocks=useMemo(()=>translationBlocks.filter(block=>block.page===page),[translationBlocks,page]);
   const pageTranslationGeometry=useMemo(()=>mapResearchTranslationRegions(translationSpans,currentTranslationBlocks),[translationSpans,currentTranslationBlocks]);
-  const inlineTranslation=translationMode!=='original';
-  useEffect(()=>{const previous=previousMode.current;previousMode.current=translationMode;if(previous==='original'&&translationMode!=='original'){originalZoom.current=zoom;setZoom(translatedZoom.current);}else if(previous!=='original'&&translationMode==='original'){translatedZoom.current=zoom;setZoom(originalZoom.current);}},[translationMode,zoom]);
+  const inlineTranslation=!readingMode&&translationMode!=='original';
+  // The phone keeps a single PDF transform; only the translated text overlay changes.
+  const desktopInlineTranslation = !mobile && inlineTranslation;
+  useEffect(()=>{
+    const previous=previousMode.current;
+    previousMode.current=translationMode;
+    if (mobile) return;
+    if(previous==='original'&&translationMode!=='original'){originalZoom.current=zoom;setZoom(translatedZoom.current);}
+    else if(previous!=='original'&&translationMode==='original'){translatedZoom.current=zoom;setZoom(originalZoom.current);}
+  },[mobile,translationMode,zoom]);
 
-  const handledOcr=useRef<number|undefined>(undefined),requestedOcrCallback=useRef(onRequestedOcrComplete);
-  useEffect(()=>{requestedOcrCallback.current=onRequestedOcrComplete;},[onRequestedOcrComplete]);
-  const [currentHasText, setCurrentHasText] = useState(true);
-  const [ocrResults, setOcrResults] = useState<ResearchOcrResult[]>([]);
-  const [ocrProgress, setOcrProgress] = useState<{progress: number; stage: string} | null>(null), [ocrNotice, setOcrNotice] = useState('');
-  const [regionMode, setRegionMode] = useState<'ocr' | 'vision' | null>(null), [regionDraft, setRegionDraft] = useState<ResearchImageRegion | null>(null);
+  const [ocrByPage,setOcrByPage]=useState(new Map<number,ResearchOcrResult[]>());
+  const currentOcr=ocrByPage.get(page)??noOcr;
+  const allOcr=useMemo(()=>[...ocrByPage.values()].flat(),[ocrByPage]);
+  useEffect(()=>{focusFigureCache.current.clear();setFocusTarget(undefined);setFocusRequest(undefined);setFocusedBlock(undefined);focusReturn.current=null;focusGeometry.current='';},[loaded]);
+  useEffect(()=>{let live=true;const abort=new AbortController();setHoveredSentence(undefined);setReflowBlocks([]);if(loaded){void buildResearchReflow(loaded.pdf,page,[],currentOcr).then(value=>{if(live)setReflowBlocks(value);}).catch(()=>{});if(researchPreferences.paragraphFocus&&!focusFigureCache.current.has(page))void extractResearchPageFigures(loaded.pdf,page,abort.signal).then(value=>{if(!live)return;focusFigureCache.current.set(page,value);while(focusFigureCache.current.size>10)focusFigureCache.current.delete(focusFigureCache.current.keys().next().value!);}).catch(()=>{});}return()=>{live=false;abort.abort();};},[loaded,page,currentOcr,researchPreferences.paragraphFocus]);
+  const sourceSentences=useMemo(()=>{const translated=new Map(currentTranslationBlocks.map(block=>[block.id,block]));return reflowBlocks.flatMap(block=>researchSentenceLinks(resolveResearchReflowTranslation(block,translated)).map(link=>({id:link.id,page:block.page,index:link.index,text:link.source}))).map((sentence,index)=>({...sentence,index}));},[reflowBlocks,currentTranslationBlocks]);
+  const sentenceGeometry=useMemo(()=>mapResearchTranslationRegions(translationSpans,sourceSentences),[translationSpans,sourceSentences]);
+  const hoveredRects=useMemo(()=>researchPreferences.sentenceHover?sentenceGeometry.regions.filter(region=>region.blockId===hoveredSentence).flatMap(region=>region.rects):[],[sentenceGeometry,hoveredSentence,researchPreferences.sentenceHover]);
+  const ocrByPageRef=useRef(ocrByPage);
+  const indexedPages=useRef(new Map<number,{ocr:ResearchOcrResult[];search:ResearchPdfPage;translation:ResearchTranslationPage}>());
+  const translationIndex=useRef<ResearchTranslationPage[]>([]);
   const [sourceRegion, setSourceRegion] = useState<{page: number; region: ResearchImageRegion} | null>(null);
-  const ocrController = useRef<AbortController | null>(null), ocrResultsRef = useRef<ResearchOcrResult[]>([]);
-  const nativeInfoRef = useRef<ResearchPdfInfo | null>(null), fileGeneration = useRef(0), nativeTextRef = useRef(new Map<number, string>());
+  const [locationHint,setLocationHint]=useState<{page:number;blockId?:string;region:ResearchImageRegion}>();
+  const locationHintOperation=useRef(0);
+  const clearLocationHint=useCallback(()=>{++locationHintOperation.current;setLocationHint(undefined);setSourceRegion(null);},[]);
+  useEffect(()=>{clearLocationHint();},[loaded,clearLocationHint]);
+  const ocrResultsRef=useRef<ResearchOcrResult[]>([]);
+  const nativeInfoRef=useRef<ResearchPdfInfo|null>(null), fileGeneration=useRef(0);
+  const figureIndexRef=useRef(indexedFigures);
+  useLayoutEffect(()=>{figureIndexRef.current=indexedFigures;},[indexedFigures]);
   const nativeTranslationRef=useRef(new Map<number,string>());
-  const dragStart = useRef<{x: number; y: number} | null>(null);
-  const viewportRef = useRef<HTMLDivElement>(null), pageRef = useRef<HTMLDivElement>(null), searchRef = useRef<HTMLInputElement>(null);
-  const layerRef = useRef<TextLayer | null>(null), pageTextRef = useRef(new Map<number, string>());
-  const callbacks = useRef({onPageChange, onReady, onSelection, onImageSelection});
-  useEffect(() => {callbacks.current = {onPageChange, onReady, onSelection, onImageSelection};}, [onPageChange, onReady, onSelection, onImageSelection]);
+  const translatedPaneRef=useRef<ResearchPdfHandle>(null),spreadRef=useRef<HTMLDivElement>(null);
+  const comparisonKey='research-comparison-layout:'+ownerId+':'+paperId;
+  const [comparisonLayout,setComparisonLayout]=useState(()=>{let value=null;try{value=localStorage.getItem(comparisonKey);}catch{}return {...readResearchComparisonLayout(value),...(!value&&mobile?{stacked:true}:{}),key:comparisonKey};});
+  useEffect(()=>{let value=null;try{value=localStorage.getItem(comparisonKey);}catch{}setComparisonLayout({...readResearchComparisonLayout(value),...(!value&&mobile?{stacked:true}:{}),key:comparisonKey});},[comparisonKey]);
+  useEffect(()=>{if(persistViewState&&ownerId&&paperId&&comparisonLayout.key===comparisonKey)try{localStorage.setItem(comparisonKey,JSON.stringify(comparisonLayout));}catch{}},[comparisonKey,comparisonLayout,persistViewState,ownerId,paperId]);
+  const comparisonRatio=comparisonLayout.ratio;
+  const changeRatio=useCallback((ratio:number)=>setComparisonLayout(value=>({...value,ratio})),[]);
+  const comparisonStacked=comparisonLayout.stacked,comparisonSwapped=comparisonLayout.swapped;
+  const viewportRef = useRef<HTMLDivElement>(null), pageRef = useRef<HTMLDivElement>(null);
+  const continuousPagesRef=useRef<HTMLDivElement>(null);
+  const layerRef = useRef<{textDivs:HTMLElement[]} | null>(null), pageTextRef = useRef(new Map<number, string>());
+  const callbacks = useRef({onPageChange, onReady, onSelection, onDismissSelectionTools});
+  useEffect(() => {callbacks.current = {onPageChange, onReady, onSelection, onDismissSelectionTools};}, [onPageChange, onReady, onSelection, onDismissSelectionTools]);
   const matches = useMemo(() => searchResearchPages(pages, query), [pages, query]);
   const pageCount = loaded?.pdf.numPages || 0;
+  const horizontalScroll=useRef(phoneView?.left ?? 0);
+  const scrollPaper=mobile||comparisonMode;
+  const touchReading=mobile&&!!loaded;
+  useResearchTouchReading(viewportRef,touchReading);
+  const originalPage=useRef(initialPage), sourceSyncUntil=useRef(0);
+  const sourceUserScroll=useRef(false);
+  const [reflowNavigation,setReflowNavigation]=useState<{page:number;blockId?:string;fraction?:number;token:number}>();
+  const reflowScrolled=useRef(false);
+  const reflowNavigationToken=useRef(0),sourceIdle=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const continuous=useContinuousResearchPdf({pdf:loaded?.pdf,module:loaded?.module,viewportRef,pagesRef:continuousPagesRef,initialPage,initialTop:initialRelativeTop,zoom,onZoom:setZoom,
+    focus:focusTarget?{...focusTarget,comparison:comparisonMode}:undefined,fitOnResize:comparisonMode,active:!textOnly,
+    onProgrammaticScroll:()=>{sourceUserScroll.current=false;clearTimeout(sourceIdle.current);},
+    onActive:(active:ContinuousPdfPage)=>{
+      const changed=originalPage.current!==active.page;
+      originalPage.current=active.page;pageRef.current=active.host;
+      layerRef.current={textDivs:active.textDivs};
+      setPage(active.page);setPageInput(String(active.page));setPaintedPage(active.rendered?active.page:0);
+      setActualScale(active.scale);setPageSize({width:active.host.clientWidth,height:active.host.clientHeight});
+      setRendering(!active.rendered);
+      setTranslationSpans(measureResearchRenderSpans(active.host,active.textDivs));
+      setRenderVersion(value=>value+1);
+      if(changed){
+        setMarkers([]);setTranslationMarkers([]);
+        const viewport=viewportRef.current;
+        if(viewport)relativeTop.current=Math.max(0,(viewport.getBoundingClientRect().top-active.host.getBoundingClientRect().top)/Math.max(1,active.host.clientHeight));
+        if(!textOnly)callbacks.current.onPageChange?.(active.page,false);
+      }
+    },onError:error=>{setPageError(message(error));setRendering(false);}});
+
+  const savePhoneViewport = useCallback(() => {
+    if (mobile && persistViewState && ownerId && paperId && loaded) {
+      saveResearchPhoneState(ownerId, paperId, 'viewport', {
+        page, zoom, top: relativeTop.current, left: horizontalScroll.current,
+      });
+    }
+  }, [mobile, persistViewState, ownerId, paperId, loaded, page, zoom]);
+  const saveOriginalScroll = useCallback((source: HTMLDivElement) => {
+    if (rendering || restoringDisplayScroll.current || source.hasAttribute('data-pinch-zoom') || !pageRef.current) return;
+    if (mobile) {
+      const range = source.scrollWidth - source.clientWidth;
+      horizontalScroll.current = range > 0 ? source.scrollLeft / range : 0;
+    }
+    relativeTop.current = Math.max(0, Math.min(1, (source.scrollTop-continuous.offsetOf(pageRef.current)) / Math.max(1, pageRef.current.offsetHeight)));
+    clearTimeout(viewTimer.current);
+    viewTimer.current = setTimeout(() => {
+      if (restoringDisplayScroll.current) return;
+      viewCallback.current?.({zoom, relativeTop: relativeTop.current});
+      savePhoneViewport();
+    }, 450);
+    clearTimeout(sourceIdle.current);
+    if(comparisonMode&&sourceUserScroll.current&&Date.now()>sourceSyncUntil.current)sourceIdle.current=setTimeout(()=>{
+      const viewport=viewportRef.current,host=pageRef.current;if(!viewport||!host||!sourceUserScroll.current||Date.now()<sourceSyncUntil.current)return;
+      const mid=(viewport.getBoundingClientRect().top+viewport.clientHeight*.5-host.getBoundingClientRect().top)/host.clientHeight;
+      const blocks=reflowBlocksRef.current;
+      const block=blocks.find(block=>{const region=enclosingRegion(block.rects);return region&&mid>=region.y&&mid<=region.y+region.height;})??blocks.reduce<ResearchReflowBlock|undefined>((nearest,block)=>{const region=enclosingRegion(block.rects),previous=nearest&&enclosingRegion(nearest.rects);return region&&(!previous||Math.abs(region.y-mid)<Math.abs(previous.y-mid))?block:nearest;},undefined);
+      const region=block&&enclosingRegion(block.rects);
+      setReflowNavigation({page:originalPage.current,blockId:block?.id,fraction:region?Math.max(0,Math.min(1,(mid-region.y)/region.height)):Math.max(0,Math.min(1,mid)),token:++reflowNavigationToken.current});
+    },160);
+  }, [rendering, zoom, mobile, savePhoneViewport,continuous.offsetOf,comparisonMode,reflowBlocks]);
+  useEffect(()=>()=>clearTimeout(sourceIdle.current),[]);
+  useEffect(savePhoneViewport, [savePhoneViewport]);
   const savedMarkers = useMemo(() => highlights.flatMap(highlight => highlight.segments.flatMap((segment, segmentIndex) => segment.page === page
     ? segment.rects.map((rect, index) => ({...rect, color: highlight.color, id: highlight.id, key: `${highlight.id}:${segmentIndex}:${index}`})) : [])), [highlights, page]);
 
-  // Both languages use the same physical PDF page and normalized reading position.
-  useLayoutEffect(()=>{const viewport=viewportRef.current;if(!viewport)return;restoringDisplayScroll.current=true;clearTimeout(viewTimer.current);let release=0;const frame=requestAnimationFrame(()=>{viewport.scrollTop=relativeTop.current*pageSize.height;release=requestAnimationFrame(()=>{restoringDisplayScroll.current=false;});});return()=>{cancelAnimationFrame(frame);cancelAnimationFrame(release);restoringDisplayScroll.current=false;};},[translationMode,page]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
-    if(!locatedTranslationBlock||translationMode!=='original'||rendering||!pageRef.current||!viewportRef.current)return;
+    const viewport=viewportRef.current;
+    if(!viewport || !highlights.length || !onSelectHighlight)return;
+    const activate=(event:Event)=>{
+      const target=event.target instanceof Element?event.target:event.target instanceof Node?event.target.parentElement:null;
+      const host=target?.closest<HTMLElement>('.rpv-continuous-pages .page');
+      if(!host || window.getSelection()?.isCollapsed===false)return;
+      if(event instanceof MouseEvent && (event.button!==0 || !event.detail))return;
+      const point=event instanceof MouseEvent ? {x:event.clientX,y:event.clientY} : (event as CustomEvent<{x:number;y:number}>).detail;
+      const bounds=host.getBoundingClientRect();
+      const x=(point.x-bounds.left)/bounds.width, y=(point.y-bounds.top)/bounds.height;
+      const marker=highlights.find(highlight=>highlight.segments.some(segment=>segment.page===Number(host.dataset.pageNumber)&&segment.rects.some(rect=>x>=rect.x&&x<=rect.x+rect.width&&y>=rect.y&&y<=rect.y+rect.height)));
+      if(marker)onSelectHighlight(marker.id);
+    };
+    viewport.addEventListener('click',activate);
+    viewport.addEventListener(researchSourceTap,activate);
+    return ()=>{
+      viewport.removeEventListener('click',activate);
+      viewport.removeEventListener(researchSourceTap,activate);
+    };
+  },[highlights,onSelectHighlight]);
+
+  useEffect(()=>{
+    if (!locatedTranslationBlock) return;
+    if (mobile && inlineTranslation) {
+      setLocatedTranslationBlock(null);
+      setTranslationMarkers([]);
+      return;
+    }
+    if(translationMode!=='original'||rendering||!pageRef.current||!viewportRef.current)return;
     const frame=requestAnimationFrame(()=>{const host=pageRef.current!,viewport=viewportRef.current!,regions=pageTranslationGeometry.regions.filter(region=>region.blockId===locatedTranslationBlock);let found=regions.flatMap(region=>region.rects.map(rect=>({left:rect.x*pageSize.width,top:rect.y*pageSize.height,width:rect.width*pageSize.width,height:rect.height*pageSize.height})));
       if(!found.length){const block=currentTranslationBlocks.find(block=>block.id===locatedTranslationBlock),spans=[...(layerRef.current?.textDivs||[]),...host.querySelectorAll<HTMLElement>('.rpv-ocr-text-layer span')];if(block)found=searchMarkers({textDivs:spans},host,block.text.trim().replace(/\s+/g,' ').slice(0,80));}
-      setTranslationMarkers(found);if(found[0])viewport.scrollTo({top:Math.max(0,host.offsetTop+found[0].top-viewport.clientHeight*.2),behavior:'instant'});
+      setTranslationMarkers(found);if(found[0])viewport.scrollTo({top:Math.max(0,continuous.offsetOf(host)+found[0].top-viewport.clientHeight*.2),behavior:'instant'});
     });const hide=setTimeout(()=>{setLocatedTranslationBlock(null);setTranslationMarkers([]);},6500);return()=>{cancelAnimationFrame(frame);clearTimeout(hide);};
-  },[locatedTranslationBlock,translationMode,rendering,pageTranslationGeometry,pageSize,currentTranslationBlocks]);
+  },[locatedTranslationBlock,translationMode,rendering,pageTranslationGeometry,pageSize,currentTranslationBlocks,mobile,inlineTranslation]);
 
   const publishOcrIndex = useCallback((results: ResearchOcrResult[]) => {
-    const info = nativeInfoRef.current;
-    if (!info) return;
-    const merged = info.pages.map(sheet => ({page: sheet.page, text: mergeResearchOcrText(sheet.text, results.filter(result => result.page === sheet.page))}));
-    const translationPages=info.pages.map(sheet=>mergeResearchTranslationPage(sheet.page,nativeTranslationRef.current.get(sheet.page)??sheet.text,results.filter(result=>result.page===sheet.page)));
-    pageTextRef.current = new Map(merged.map(sheet => [sheet.page, sheet.text]));
+    const groups=new Map<number,ResearchOcrResult[]>();
+    for(const result of results){
+      const items=groups.get(result.page);
+      if(items)items.push(result);else groups.set(result.page,[result]);
+    }
+    // Keep the visible selection layer intact when recognition finishes elsewhere.
+    for(const [page,items] of groups){
+      const previous=ocrByPageRef.current.get(page);
+      if(previous?.length===items.length && items.every((item,i)=>item===previous[i]))groups.set(page,previous);
+    }
+    ocrByPageRef.current=groups;
+    setOcrByPage(groups);
+    const info=nativeInfoRef.current;
+    if(!info)return;
+    const merged:ResearchPdfPage[]=[],translationPages:ResearchTranslationPage[]=[];
+    for(const sheet of info.pages){
+      const ocr=groups.get(sheet.page)??noOcr;
+      let row=indexedPages.current.get(sheet.page);
+      if(!row || row.ocr!==ocr){
+        row={ocr,search:ocr.length?{page:sheet.page,text:mergeResearchOcrText(sheet.text,ocr)}:sheet,
+          translation:mergeResearchTranslationPage(sheet.page,nativeTranslationRef.current.get(sheet.page)??sheet.text,ocr)};
+        indexedPages.current.set(sheet.page,row);
+        pageTextRef.current.set(sheet.page,row.search.text);
+      }
+      merged.push(row.search);translationPages.push(row.translation);
+    }
+    translationIndex.current=translationPages;
     setPages(merged);
     callbacks.current.onReady?.({...info, pages: merged,translationPages});
   }, []);
 
   useEffect(()=>{
     if(!loaded){onTranslationPreparationReady?.(null);return;}
-    const generation=fileGeneration.current,session=createResearchTranslationOcrSession({pdf:loaded.pdf,module:loaded.module,getCachedResults:()=>ocrResultsRef.current});
+    const generation=fileGeneration.current;
     let alive=true;
-    onTranslationPreparationReady?.({preparePage:async(number,signal,onProgress)=>{
+    onTranslationPreparationReady?.({preparePage:async(number,signal,onProgress,recheck)=>{
       const valid=()=>alive&&generation===fileGeneration.current&&!signal.aborted;
-      const prepared=await session.preparePage(number,{signal,onProgress});
+      const prepared=await loaded.textDocument.preparePage(number,signal,onProgress,recheck);
       if(!valid())throw new DOMException('翻译准备已取消','AbortError');
-      if(prepared.result){
-        const result=prepared.result,key=researchOcrRegionKey(result.region),previous=ocrResultsRef.current.find(item=>item.page===number&&researchOcrRegionKey(item.region)===key);
-        if(previous!==result){
-          const next=[...ocrResultsRef.current.filter(item=>item.page!==number||researchOcrRegionKey(item.region)!==key),result];
-          ocrResultsRef.current=next;setOcrResults(next);publishOcrIndex(next);
-          if(ownerId&&paperId&&prepared.status!=='cached')try{await saveResearchOcrCache(ownerId,paperId,result,{signal});}catch{if(valid())setOcrNotice('图片文字已识别，本次可继续翻译；浏览器未能保存识别缓存。');}
-        }
-      }
-      if(!valid())throw new DOMException('翻译准备已取消','AbortError');
-      const pages=(nativeInfoRef.current?.pages||[]).map(sheet=>mergeResearchTranslationPage(sheet.page,nativeTranslationRef.current.get(sheet.page)??sheet.text,ocrResultsRef.current.filter(result=>result.page===sheet.page)));
-      return {pages,status:prepared.status,...(!pages.find(sheet=>sheet.page===number)?.text.trim()?{warning:'此页没有识别到可译文字，请核对原页。'}:{})};
+      const pages=translationIndex.current;
+      const figureTexts=recheck?await (await import('@/lib/research-figures')).readResearchChartLabels(
+        await loaded.pdf.getPage(number),ocrResultsRef.current.filter(result=>result.page===number),signal,
+        figureIndexRef.current?.filter(figure=>figure.page===number).map(figure=>figure.region)
+      ):undefined;
+      return {pages,status:prepared.status,figureTexts,...(!pages.find(sheet=>sheet.page===number)?.text.trim()?{warning:'此页没有识别到可译文字，请核对原页。'}:{})};
     }});
-    return()=>{alive=false;session.dispose();onTranslationPreparationReady?.(null);};
+    return()=>{alive=false;onTranslationPreparationReady?.(null);};
   },[loaded,ownerId,paperId,onTranslationPreparationReady,publishOcrIndex]);
 
-  const cancelOcr = useCallback(() => {
-    ocrController.current?.abort(); ocrController.current = null; setOcrProgress(null);
-  }, []);
-  useEffect(()=>{if(!requestedOcrPage&&ocrController.current){const timer=setTimeout(cancelOcr,0);return()=>clearTimeout(timer);}},[requestedOcrPage,cancelOcr]);
+  useEffect(()=>{
+    if(ownerId && paperId) return prioritizeResearchTextPage(ownerId,paperId,page);
+  },[ownerId,paperId,page]);
 
   useEffect(() => {
     const target = viewportRef.current;
     if (!target) return;
-    const observer = new ResizeObserver(entries => {const rect=entries[0]?.contentRect;if(rect&&rect.width>0){setWidth(rect.width);setHeight(rect.height||700);}});
+    const observer = new ResizeObserver(entries => {const rect=entries[0]?.contentRect;if(rect&&rect.width>0){setWidth(rect.width);}});
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    let disposed = false, task: PDFDocumentLoadingTask | undefined;
-    const generation = ++fileGeneration.current;
-    ocrController.current?.abort(); ocrController.current = null;
+    let disposed = false;
+    ++fileGeneration.current;
+    const lease = retainResearchTextDocument(file,ownerId,paperId);
     // A newly supplied external file invalidates the previous PDF.js document.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoaded(null); setPages([]); setIndexProgress(0); setError(''); setPageError(''); setTextWarning('');
-    setQuery(''); setQueryInput(''); setMarkers([]);setTranslationMarkers([]);handledOcr.current=undefined; setZoom(initialZoom??(defaultFit==='page'?'page':'fit'));relativeTop.current=initialRelativeTop;setOutline([]);setPage(initialPage); setPageInput(String(initialPage));
+    const openingZoom = initialZoom ?? (defaultFit === 'page' ? 'page' : 'fit');
+    setQuery(''); setDirectoryOpen(false); setMarkers([]);setTranslationMarkers([]);setZoom(openingZoom);relativeTop.current=initialRelativeTop;setOutline([]);setPage(initialPage); setPageInput(String(initialPage));
+    horizontalScroll.current = phoneView?.left ?? 0;
+    returningPosition.current = {page: initialPage, zoom: openingZoom, relativeTop: initialRelativeTop, relativeLeft: horizontalScroll.current};
     pageTextRef.current = new Map();
-    nativeTextRef.current = new Map();nativeTranslationRef.current=new Map(); nativeInfoRef.current = null; ocrResultsRef.current = [];
-    setOcrResults([]); setOcrProgress(null); setOcrNotice(''); setRegionMode(null); setRegionDraft(null); setSourceRegion(null); dragStart.current = null;
+    nativeTranslationRef.current=new Map(); nativeInfoRef.current = null; ocrResultsRef.current = [];
+    indexedPages.current.clear();translationIndex.current=[];setSourceRegion(null);
     callbacks.current.onSelection?.(null);
-    callbacks.current.onImageSelection?.(null);
+    let displayedWarning='';
+    const unsubscribe = lease.doc.subscribe((results,warning)=>{
+      if(disposed) return;
+      if(warning && warning!==displayedWarning){displayedWarning=warning;setTextWarning(warning);}
+      ocrResultsRef.current=results;
+      publishOcrIndex(results);
+    });
     async function load() {
       try {
-        if (file.size > RESEARCH_PDF_MAX_BYTES) throw new Error('科研模式支持不超过 60 MB 的 PDF，请拆分较大的文件。');
-        const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+        const {pdf,module} = await lease.doc.ready;
         if (disposed) return;
-        pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs?v=legacy-' + pdfjs.version;
-        const data = new Uint8Array(await file.arrayBuffer());
-        if (disposed) return;
-        task = pdfjs.getDocument({data, useSystemFonts: true});
-        const pdf = await task.promise;
-        if (disposed) return;
-        if (pdf.numPages > RESEARCH_PDF_MAX_PAGES) throw new Error('科研模式支持不超过 500 页的 PDF，请拆分后导入。');
-        setLoaded({pdf, module: pdfjs});
+        setLoaded({pdf,module,textDocument:lease.doc});
+        if(ownerId && paperId) queueResearchTextRecognition(file,ownerId,paperId);
         const first = Math.max(1, Math.min(pdf.numPages, initialPage));
         setPage(first); setPageInput(String(first));
         callbacks.current.onPageChange?.(first);
@@ -241,13 +460,12 @@ export default function ResearchPdfViewer({file, initialPage = 1, onPageChange, 
         for (let number = 1; number <= pdf.numPages && !disposed; number++) {
           try {
             const sheet = await pdf.getPage(number);
-            const content = await sheet.getTextContent();
+            const content = await readPdfTextContent(sheet);
             if (disposed) return;
             const items = content.items.filter(item => 'str' in item);
             const text = researchPageText(items, sheet.getViewport({scale: 1, rotation: 0}).width);
             extracted.push({page: number, text});
             pageTextRef.current.set(number, text);
-            nativeTextRef.current.set(number, text);
             nativeTranslationRef.current.set(number,researchTranslationPageText(items,sheet.getViewport({scale:1,rotation:0}).width));
             // Page proxies stay alive until the document closes, so a visible
             // page is never cleaned up while its canvas is rendering.
@@ -256,148 +474,145 @@ export default function ResearchPdfViewer({file, initialPage = 1, onPageChange, 
             failedPages++;
             extracted.push({page: number, text: ''});
           }
-          setIndexProgress(number);
-          if (number % 8 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+          if (number === pdf.numPages || number % 8 === 0) {
+            setIndexProgress(number);
+            await new Promise(resolve=>setTimeout(resolve,0));
+          }
         }
         if (disposed) return;
         nativeInfoRef.current = {title, pageCount: pdf.numPages, pages: extracted};
         publishOcrIndex(ocrResultsRef.current);
         if (failedPages) setTextWarning(`${failedPages} 页文字暂时无法提取，可查看原页；AI 仅使用已提取的内容。`);
-        if (ownerId && paperId) {
-          try {
-            const cached = await loadResearchOcrCache(ownerId, paperId);
-            if (disposed || generation !== fileGeneration.current) return;
-            const combined = [...cached.filter(item => !ocrResultsRef.current.some(current => current.page === item.page && researchOcrRegionKey(current.region) === researchOcrRegionKey(item.region))), ...ocrResultsRef.current];
-            ocrResultsRef.current = combined; setOcrResults(combined); publishOcrIndex(combined);
-          } catch {if (!disposed) setOcrNotice('本地识别缓存暂不可用，当前文献仍可正常阅读和识别。');}
-        }
       } catch (failure) {
         if (disposed) return;
         setError(message(failure));
         setLoaded(null);
-        await task?.destroy().catch(() => {});
+        lease.release();
       }
     }
     void load();
-    return () => {disposed = true; ocrController.current?.abort(); void task?.destroy().catch(() => {});};
+    return () => {disposed=true;unsubscribe();lease.release();};
     // The file owns document lifecycle; callbacks and initial reading position
     // must not reopen a PDF on every parent state update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file, retry, ownerId, paperId, publishOcrIndex]);
 
-  const goToPage = useCallback((next: number) => {
+  // Preserve a returned page's fractional scroll through asynchronous PDF rendering.
+  const currentView = useRef({page,zoom,rendering,hasReadingMode:!!readingMode});
+  currentView.current = {page,zoom,rendering,hasReadingMode:!!readingMode};
+  const returningPosition = useRef<ResearchReadingPosition | null>(null);
+  const goToPage = useCallback((next: number, atEnd = false, synchronizeTranslation = true) => {
     if (!pageCount || !Number.isFinite(next)) return;
     const clamped = Math.max(1, Math.min(pageCount, Math.round(next)));
-    relativeTop.current=0;
+    returningPosition.current = atEnd ? {page: clamped, zoom: currentView.current.zoom, relativeTop: 1, relativeLeft: 0} : null;
+    clearTimeout(viewTimer.current);
+    clearLocationHint();
+    if(mobile)horizontalScroll.current=0;
+    relativeTop.current=atEnd ? 1 : 0;
     setPage(clamped); setPageInput(String(clamped)); setPageError('');
-    setRegionMode(null); setRegionDraft(null); dragStart.current = null;
     callbacks.current.onSelection?.(null);
-    callbacks.current.onImageSelection?.(null);
-    callbacks.current.onPageChange?.(clamped);
-    if (viewportRef.current) viewportRef.current.scrollTop = 0;
-  }, [pageCount]);
+    callbacks.current.onPageChange?.(clamped,true);
+    sourceSyncUntil.current=Date.now()+500;
+    continuous.jump(clamped,atEnd?1:0);
+    const token=++reflowNavigationToken.current;
+    if(synchronizeTranslation)setReflowNavigation({page:clamped,token});
+  }, [pageCount,mobile,continuous.jump,clearLocationHint]);
+
+  const goToSource = useCallback((target: number, region?: ResearchImageRegion, top?: number) => {
+    // A note visit replaces any earlier focus/synchronization operation. Its
+    // saved rectangle belongs to the PDF; the matching translation block must
+    // be resolved separately rather than jumping both panes to the page top.
+    cancelSourceFocus.current();
+    sourceUserScroll.current=false;clearTimeout(sourceIdle.current);
+    focusReturn.current=null;focusGeometry.current='';
+    setFocusTarget(undefined);setFocusRequest(undefined);setFocusedBlock(undefined);setHoveredSentence(undefined);
+    continuous.clearFocusInsets();
+    if(!currentView.current.hasReadingMode)modeCallback.current?.('original');
+    const resolveAnchor=!!loaded&&(!!region||top!==undefined);
+    const initialTargetTop=top??(region?Math.max(0,region.y-.15):0);
+    goToPage(target,false,!resolveAnchor);
+    const operation=reflowNavigationToken.current,hintOperation=locationHintOperation.current,number=Math.max(1,Math.min(pageCount,Math.round(target)));
+    if(region)setLocationHint({page:number,region:normalizedResearchRegion(region)});
+    if(loaded&&resolveAnchor)void buildResearchReflow(loaded.pdf,number,[],ocrByPageRef.current.get(number)||noOcr).then(blocks=>{
+      if(operation!==reflowNavigationToken.current)return;
+      const anchor=researchReflowLocation(blocks,region,top);
+      const matched=anchor&&blocks.find(block=>researchReflowContainsBlock(block,anchor.blockId)),bounds=matched&&enclosingRegion(matched.rects);
+      if(anchor&&bounds&&hintOperation===locationHintOperation.current)setLocationHint({page:number,blockId:anchor.blockId,region:bounds});
+      setReflowNavigation({page:number,...anchor,token:++reflowNavigationToken.current});
+    }).catch(()=>{if(operation===reflowNavigationToken.current)setReflowNavigation({page:number,token:++reflowNavigationToken.current});});
+    if (top !== undefined || region) {
+      relativeTop.current = initialTargetTop;
+      if(target!==currentView.current.page||currentView.current.rendering){
+        returningPosition.current = {page: target, zoom: currentView.current.zoom, relativeTop: initialTargetTop, relativeLeft: 0};
+      }
+      const host = pageRef.current, viewport = viewportRef.current;
+      if (host && viewport) continuous.jump(target,initialTargetTop);
+    }
+    setSourceRegion(region ? {page: target, region: normalizedResearchRegion(region)} : null);
+  }, [goToPage,continuous.jump,continuous.clearFocusInsets,loaded,pageCount]);
+
+  useImperativeHandle(positionControls, () => ({
+    capture() {
+      if (!pageCount) return null;
+      const viewport = viewportRef.current;
+      const range = viewport ? viewport.scrollWidth - viewport.clientWidth : 0;
+      const stream=viewport?.closest('.rpv-viewer')?.querySelector<HTMLElement>('.research-reflow-scroll');
+      const midpoint=stream?stream.getBoundingClientRect().top+stream.clientHeight*.5:0;
+      const blocks=stream?[...stream.querySelectorAll<HTMLElement>('[data-block-id]')]:[];
+      const block=blocks.find(node=>node.getBoundingClientRect().bottom>midpoint)??blocks.at(-1);
+      const bounds=block?.getBoundingClientRect();
+      const reflow=block&&bounds?{page:Number(block.dataset.blockPage),blockId:block.dataset.blockId,fraction:Math.max(0,Math.min(1,(midpoint-bounds.top)/Math.max(1,bounds.height)))}:undefined;
+      return {page:textOnly&&reflow?reflow.page:page, sourcePage:page,zoom, relativeTop: relativeTop.current,mode:displayMode,reflow,
+        relativeLeft: viewport && range > 0 ? viewport.scrollLeft / range : 0,
+        translation: translatedPaneRef.current?.capturePosition()};
+    },
+    goToSource,
+    clearLocationHint,
+    restore(position) {
+      if (position.translation) translatedPaneRef.current?.restorePosition(position.translation);
+      goToPage(position.sourcePage??position.page);
+      setZoom(position.zoom);
+      relativeTop.current = position.relativeTop;
+      horizontalScroll.current = position.relativeLeft;
+      returningPosition.current = position;
+      // Also cover a return to another location on the same already-painted page.
+      const viewport = viewportRef.current, host = pageRef.current;
+      if (viewport && host) viewport.scrollTo({top: continuous.offsetOf(host)+position.relativeTop * host.offsetHeight,
+        left: position.relativeLeft * (viewport.scrollWidth - viewport.clientWidth), behavior: 'instant'});
+      if (position.page === page && position.zoom === zoom && !rendering) returningPosition.current = null;
+      if(position.mode&&position.mode!=='original')onReadingModeChange?.(position.mode);
+      if(position.reflow)setReflowNavigation({...position.reflow,token:++reflowNavigationToken.current});
+    },
+  }), [pageCount, page, zoom, rendering, goToSource, goToPage,clearLocationHint,displayMode,textOnly,onReadingModeChange,continuous.offsetOf]);
 
   useEffect(() => {
     if (!requestedPage || !pageCount) return;
     const scheduled = setTimeout(() => {
-      modeCallback.current?.('original');
-      goToPage(requestedPage.page);
-      setSourceRegion(requestedPage.region ? {page: requestedPage.page, region: normalizedResearchRegion(requestedPage.region)} : null);
+      goToSource(requestedPage.page, requestedPage.region, requestedPage.relativeTop);
     }, 0);
-    const hide = setTimeout(() => setSourceRegion(null), 6500);
-    return () => {clearTimeout(scheduled); clearTimeout(hide);};
-  }, [requestedPage?.nonce, requestedPage?.page, pageCount, goToPage]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => clearTimeout(scheduled);
+  }, [requestedPage?.nonce, requestedPage?.page, pageCount, goToSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!sourceRegion) return;
+    const hide = setTimeout(() => setSourceRegion(null), 6500);
+    return () => clearTimeout(hide);
+  }, [sourceRegion]);
   useEffect(() => {
     if (rendering || sourceRegion?.page !== page || !pageRef.current || !viewportRef.current) return;
     const viewport = viewportRef.current, host = pageRef.current;
     const top = host.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop + sourceRegion.region.y * host.offsetHeight;
-    viewport.scrollTo({top: Math.max(0, top - viewport.clientHeight * .3), behavior: 'smooth'});
-  }, [sourceRegion, page, rendering, renderVersion]);
-
-  useEffect(() => {
-    const host = pageRef.current;
-    if (!loaded || !host || page < 1 || page > loaded.pdf.numPages) return;
-    let cancelled = false, renderTask: RenderTask | undefined, textLayer: TextLayer | undefined;
-    setRendering(true); setPageError(''); setMarkers([]);
-    layerRef.current = null;
-    async function render() {
-      try {
-        const sheet = await loaded!.pdf.getPage(page);
-        if (cancelled) return;
-        const original = sheet.getViewport({scale: 1});
-        const fitWidth=Math.max(.2,Math.min(2.5,(width-48)/original.width));
-        const scale = zoom === 'fit' ? (inlineTranslation?Math.max(1,fitWidth):fitWidth) : zoom==='page'?Math.max(.2,Math.min(fitWidth,(height-40)/original.height)):zoom;
-        const viewport = sheet.getViewport({scale});
-        const canvas = document.createElement('canvas');
-        canvas.lang = 'en';
-        // Supersample small journal type even on ordinary 1× displays; the
-        // pixel budget bounds memory use when a page is enlarged.
-        const density = Math.min(2, Math.sqrt(16_000_000 / (viewport.width * viewport.height)));
-        canvas.width = Math.max(1, Math.floor(viewport.width * density));
-        canvas.height = Math.max(1, Math.floor(viewport.height * density));
-        canvas.style.width = `${viewport.width}px`; canvas.style.height = `${viewport.height}px`;
-        canvas.setAttribute('aria-hidden', 'true');
-        const textContainer = document.createElement('div');
-        textContainer.className = 'rpv-text-layer';
-        textContainer.setAttribute('role', 'document');
-        textContainer.setAttribute('aria-label', `论文第 ${page} 页可选文字`);
-        host!.style.width = `${viewport.width}px`; host!.style.height = `${viewport.height}px`;
-        host!.style.setProperty('--total-scale-factor', String(viewport.scale * sheet.userUnit));
-        host!.replaceChildren(canvas, textContainer);
-        setPageSize({width:viewport.width,height:viewport.height});
-        setActualScale(scale);
-        renderTask = sheet.render({canvas, viewport, transform: density === 1 ? undefined : [density, 0, 0, density, 0, 0], background: '#ffffff'});
-        await renderTask.promise;
-        if (cancelled) return;
-        canvas.dataset.renderedPage=String(page);
-        try {
-          const content = await sheet.getTextContent();
-          if (cancelled) return;
-          const language = content.lang || 'en';
-          textContainer.lang = language;
-          // PDF.js measures fallback fonts in a canvas before positioning the
-          // DOM text. Explicit Latin families keep both measurements consistent
-          // on Windows when the surrounding interface is Chinese.
-          const styles = Object.fromEntries(Object.entries(content.styles).map(([name, style]) => [name, {
-            ...style,
-            fontFamily: style.fontFamily === 'serif' ? '"Times New Roman", serif'
-              : style.fontFamily === 'sans-serif' ? 'Arial, sans-serif'
-                : style.fontFamily === 'monospace' ? '"Courier New", monospace' : style.fontFamily,
-          }]));
-          const originalItems = content.items.filter(item => 'str' in item);
-          const ordered = orderedPdfLines(originalItems, sheet.getViewport({scale: 1, rotation: 0}).width)
-            .flatMap(line => line.map((item, index) => ({...item, hasEOL: index === line.length - 1})));
-          setCurrentHasText(ordered.some(item => item.str.trim()));
-          textLayer = new loaded!.module.TextLayer({textContentSource: {...content, styles, lang: language, items: ordered}, container: textContainer, viewport});
-          await textLayer.render();
-          if (cancelled) return;
-          layerRef.current = textLayer;
-          setRenderVersion(value => value + 1);
-        } catch (failure) {
-          if (cancelled) return;
-          setCurrentHasText(false);
-          setTextWarning(`此页文字图层暂时无法加载，原页仍可查看。${message(failure)}`);
-        }
-        if (!cancelled){setRendering(false);if(viewportRef.current)viewportRef.current.scrollTop=relativeTop.current*host!.offsetHeight;}
-      } catch (failure) {
-        if (cancelled) return;
-        setPageError(message(failure)); setRendering(false);
-      }
-    }
-    void render();
-    return () => {cancelled = true; renderTask?.cancel(); textLayer?.cancel(); layerRef.current = null;};
-  }, [loaded, page, zoom, width,height,inlineTranslation]);
+    const left=mobile?host.offsetLeft+sourceRegion.region.x*host.offsetWidth-viewport.clientWidth*.25:undefined;
+    viewport.scrollTo({top: Math.max(0, top - viewport.clientHeight * .3),left, behavior: 'instant'});
+  }, [sourceRegion, page, rendering, renderVersion,mobile]);
 
   useEffect(()=>{if(loaded)viewCallback.current?.({zoom,relativeTop:relativeTop.current});},[loaded,zoom]);
   useEffect(()=>()=>{clearTimeout(viewTimer.current);},[]);
-  useEffect(()=>{const escape=(event:KeyboardEvent)=>{if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('[role="dialog"][data-state="open"]'))return;setOutlineOpen(false);setRegionMode(null);setRegionDraft(null);document.querySelectorAll('.rpv-more-tools[open]').forEach(node=>node.removeAttribute('open'));};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);},[]);
-
   useEffect(() => {
     const host = pageRef.current;
     if (!host || rendering) return;
     host.querySelector('.rpv-ocr-text-layer')?.remove();
-    const relevant = ocrResults.filter(result => result.page === page);
+    const relevant = currentOcr;
     if (!relevant.length) return;
     const bounds = host.getBoundingClientRect(), overlay = document.createElement('div');
     overlay.className = 'rpv-ocr-text-layer'; overlay.lang = 'en';
@@ -436,220 +651,433 @@ export default function ResearchPdfViewer({file, initialPage = 1, onPageChange, 
       overlay.appendChild(span);
     }
     host.appendChild(overlay);
-  }, [ocrResults, renderVersion, page, rendering, actualScale]);
+  }, [currentOcr, renderVersion, page, rendering, actualScale]);
 
-  useEffect(()=>{if(rendering||!pageRef.current)return;const host=pageRef.current,frame=requestAnimationFrame(()=>{const bounds=host.getBoundingClientRect();if(!bounds.width||!bounds.height)return;const spans=[...host.querySelectorAll<HTMLElement>('.rpv-text-layer span,.rpv-ocr-text-layer span[data-translation="true"]')].sort((a,b)=>{const order=(span:HTMLElement)=>span.closest('.rpv-ocr-text-layer')?Number(span.dataset.translationOrder??Number.MAX_SAFE_INTEGER):-1;return order(a)-order(b);}).map(span=>{const rect=span.getBoundingClientRect();return {text:span.textContent||'',x:(rect.left-bounds.left)/bounds.width,y:(rect.top-bounds.top)/bounds.height,width:rect.width/bounds.width,height:rect.height/bounds.height,source:span.closest('.rpv-ocr-text-layer')?'ocr' as const:'native' as const};}).filter(span=>span.text.trim()&&span.width>0&&span.height>0);setTranslationSpans(spans);});return()=>cancelAnimationFrame(frame);},[renderVersion,page,rendering,ocrResults,actualScale]);
+  useEffect(()=>{if((!inlineTranslation&&!locatedTranslationBlock)||rendering||!pageRef.current)return;const host=pageRef.current,frame=requestAnimationFrame(()=>{const bounds=host.getBoundingClientRect();if(!bounds.width||!bounds.height)return;const spans=[...host.querySelectorAll<HTMLElement>('.rpv-text-layer span,.rpv-ocr-text-layer span[data-translation="true"]')].sort((a,b)=>{const order=(span:HTMLElement)=>span.closest('.rpv-ocr-text-layer')?Number(span.dataset.translationOrder??Number.MAX_SAFE_INTEGER):-1;return order(a)-order(b);}).map(span=>{const rect=span.getBoundingClientRect();return {text:span.textContent||'',x:(rect.left-bounds.left)/bounds.width,y:(rect.top-bounds.top)/bounds.height,width:rect.width/bounds.width,height:rect.height/bounds.height,source:span.closest('.rpv-ocr-text-layer')?'ocr' as const:'native' as const};}).filter(span=>span.text.trim()&&span.width>0&&span.height>0);setTranslationSpans(spans);});return()=>cancelAnimationFrame(frame);},[renderVersion,page,rendering,currentOcr,actualScale,inlineTranslation,locatedTranslationBlock]);
 
   useEffect(() => {
     if (!pageRef.current || rendering) return;
+    if(!query.trim()){setMarkers(previous=>previous.length?[]:previous);return;}
     const textDivs = [...(layerRef.current?.textDivs || []), ...pageRef.current.querySelectorAll<HTMLElement>('.rpv-ocr-text-layer span')];
     setMarkers(searchMarkers({textDivs}, pageRef.current, query));
-  }, [query, renderVersion, page, rendering, ocrResults, actualScale]);
+  }, [query, renderVersion, page, rendering, currentOcr, actualScale]);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const readSelection = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const selection = window.getSelection(), host = pageRef.current;
-        if (!selection || selection.isCollapsed || !selection.rangeCount || !host) return;
-        if (!host.contains(selection.anchorNode) || !host.contains(selection.focusNode)) return;
-        const sourceLayer=(node:Node|null)=>(node instanceof Element?node:node?.parentElement)?.closest('.rpv-text-layer,.rpv-ocr-text-layer');
-        if(!sourceLayer(selection.anchorNode)||!sourceLayer(selection.focusNode))return;
-        const text = cleanResearchText(selection.toString());
-        if (!text) return;
-        if (text.length > 12000) {
-          setTextWarning('选中文字超过 12,000 字符，请缩小选区后再进行 AI 分析。');
-          callbacks.current.onSelection?.(null);
-          return;
-        }
-        const geometry = captureResearchSelectionRects(selection, host);
-        if (geometry.overflow) setTextWarning('当前选区过长，无法完整添加高亮。请分段选择后标记；仍可翻译或解读当前文字。');
-        callbacks.current.onSelection?.({text, page, context: researchSelectionContext(pageTextRef.current.get(page) || '', text), rects: geometry.rects});
-      }, 180);
+    let draggingText=false;
+    let outsidePress:{id:number;x:number;y:number;time:number}|null=null;
+    const inTools=(target: EventTarget | null)=>target instanceof Element &&
+      !!target.closest('.rpv-selection-tools,.reader-selection-color-picker');
+    const captureSelection = () => {
+      const selection = window.getSelection();
+      const anchor=selection?.anchorNode,element=anchor instanceof Element?anchor:anchor?.parentElement;
+      const host=element?.closest<HTMLDivElement>('.rpv-continuous-pages .page');
+      if (!selection || selection.isCollapsed || !selection.rangeCount || !host || !viewportRef.current?.contains(host)) return;
+      const selectedPage=Number(host.dataset.pageNumber)||page;
+      if (!host.contains(selection.anchorNode) || !host.contains(selection.focusNode)) return;
+      const sourceLayer=(node:Node|null)=>(node instanceof Element?node:node?.parentElement)?.closest('.rpv-text-layer,.rpv-ocr-text-layer');
+      if(!sourceLayer(selection.anchorNode)||!sourceLayer(selection.focusNode))return;
+      const text = cleanResearchText(selection.toString());
+      if (!text) return;
+      if (text.length > 12000) {
+        setTextWarning('选中文字超过 12,000 字符，请缩小选区后再进行 AI 分析。');
+        callbacks.current.onSelection?.(null);
+        return;
+      }
+      const geometry = captureResearchSelectionRects(selection, host);
+      if (geometry.overflow) setTextWarning('当前选区过长，无法完整添加高亮。请分段选择后标记；仍可翻译或解读当前文字。');
+      callbacks.current.onSelection?.({text, page:selectedPage, context: researchSelectionContext(pageTextRef.current.get(selectedPage) || '', text), rects: geometry.rects});
     };
-    document.addEventListener('selectionchange', readSelection);
-    return () => {clearTimeout(timer); document.removeEventListener('selectionchange', readSelection);};
+    // Avoid resizing the reading pane mid-drag. Keyboard and mobile handle
+    // changes must be captured before focus moves to an assistant control.
+    const selectionChanged=()=>{if(!draggingText)captureSelection();};
+    const beginSelection=(event:PointerEvent)=>{
+      const menu=selectionMenuRef.current;
+      outsidePress=event.isPrimary && event.button===0 && menu && !inTools(event.target) &&
+        !menu.querySelector('[aria-pressed="true"].research-cross-page-button')
+        ? {id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp} : null;
+      draggingText=event.pointerType==='mouse' && event.button===0 && event.target instanceof Node && !!viewportRef.current?.contains(event.target);
+    };
+    const finishSelection = (event:PointerEvent) => {
+      const endedDrag=draggingText;
+      draggingText=false;
+      const press=outsidePress;
+      outsidePress=null;
+      if (event.type==='pointercancel') return;
+      if (press && press.id===event.pointerId && !inTools(event.target) &&
+          event.timeStamp-press.time<450 && Math.hypot(event.clientX-press.x,event.clientY-press.y)<8) {
+        // A quick tap may suppress the browser click on the PDF's touch text layer.
+        // Hide the strip independently of an excerpt already attached to the assistant.
+        clearPaperSelection(pageRef.current);
+        callbacks.current.onDismissSelectionTools?.();
+        return;
+      }
+      if(endedDrag || event.target instanceof Node && viewportRef.current?.contains(event.target))captureSelection();
+    };
+    document.addEventListener('selectionchange', selectionChanged);
+    document.addEventListener('pointerdown', beginSelection, true);
+    document.addEventListener('pointerup', finishSelection);
+    document.addEventListener('pointercancel', finishSelection);
+    return () => {
+      document.removeEventListener('selectionchange',selectionChanged);
+      document.removeEventListener('pointerdown',beginSelection,true);
+      document.removeEventListener('pointerup',finishSelection);
+      document.removeEventListener('pointercancel',finishSelection);
+    };
   }, [page]);
 
-  async function recognize(image: ResearchImageSelection):Promise<boolean> {
-    cancelOcr();
-    const controller = new AbortController(), generation = fileGeneration.current;
-    ocrController.current = controller;
-    setRegionMode(null); setRegionDraft(null); setOcrNotice(''); setOcrProgress({progress: 0, stage: '正在准备文字识别'});
-    const host = pageRef.current, bounds = host?.getBoundingClientRect();
-    const nativeRects = bounds ? [...host!.querySelectorAll('.rpv-text-layer span')].map(span => {
-      const rect = span.getBoundingClientRect();
-      return {x: (rect.left - bounds.left) / bounds.width, y: (rect.top - bounds.top) / bounds.height, width: rect.width / bounds.width, height: rect.height / bounds.height};
-    }) : [];
-    try {
-      const recognized = await recognizeResearchImage(image, {signal: controller.signal, onProgress: (progress, stage) => {
-        if (generation === fileGeneration.current && !controller.signal.aborted) setOcrProgress({progress, stage: stage === '正在准备本地识别引擎' ? '正在准备文字识别' : stage});
-      }});
-      if (controller.signal.aborted || generation !== fileGeneration.current) return false;
-      const words = recognized.words.filter(word => !nativeRects.some(rect => word.x + word.width / 2 >= rect.x && word.x + word.width / 2 <= rect.x + rect.width
-        && word.y + word.height / 2 >= rect.y - .002 && word.y + word.height / 2 <= rect.y + rect.height + .002));
-      if (!words.length) {setOcrNotice('本次未新增可识别文字。请核对原页；已有文字可直接使用，图片内小字可尝试“框选识别”。'); return false;}
-      // Build the index from the very same boxes exposed by the selection
-      // layer, so full-page OCR never duplicates an existing native text layer.
-      const lines = new Map<number, string[]>();
-      for (const word of words) {const line = lines.get(word.line) || []; line.push(word.text); lines.set(word.line, line);}
-      const result: ResearchOcrResult = {...recognized, words, text: [...lines.values()].map(line => line.join(' ')).join('\n')};
-      const next = [...ocrResultsRef.current.filter(previous => previous.page !== result.page || researchOcrRegionKey(previous.region) !== researchOcrRegionKey(result.region)), result];
-      ocrResultsRef.current = next; setOcrResults(next); publishOcrIndex(next);
-      setOcrNotice(`第 ${result.page} 页识别完成 · 可直接拖选识别文字进行翻译、解读或收藏。识别结果请结合原图核对。`);
-      if (ownerId && paperId) {
-        try {await saveResearchOcrCache(ownerId, paperId, result);}
-        catch {if (generation === fileGeneration.current) setOcrNotice('识别已完成，但浏览器存储空间不足或缓存不可用；本次仍可拖选，刷新后需重新识别。');}
-      }
-      return true;
-    } catch (failure) {
-      if (!controller.signal.aborted && generation === fileGeneration.current) setOcrNotice(`文字识别未完成：${message(failure)}`);
-      return false;
-    } finally {
-      if (ocrController.current === controller) {ocrController.current = null; setOcrProgress(null);}
-    }
-  }
-
-  function recognizePage() {
-    const canvas = pageRef.current?.querySelector('canvas');
-    if (!canvas) return;
-    try {void recognize(cropResearchCanvas(canvas, page, RESEARCH_FULL_PAGE_REGION, 'page'));}
-    catch (failure) {setOcrNotice(message(failure));}
-  }
-
-  const recognizeRef=useRef(recognize);
-  useEffect(()=>{recognizeRef.current=recognize;});
-  useEffect(()=>{
-    if(!requestedOcrPage||!pageCount||handledOcr.current===requestedOcrPage.nonce)return;
-    if(page!==requestedOcrPage.page){const timer=setTimeout(()=>goToPage(requestedOcrPage.page),0);return()=>clearTimeout(timer);}
-    const canvas=pageRef.current?.querySelector('canvas');
-    if(rendering||ocrProgress||!canvas||canvas.dataset.renderedPage!==String(page))return;
-    handledOcr.current=requestedOcrPage.nonce;const task=requestedOcrPage,generation=fileGeneration.current;
-    void (async()=>{try{const success=await recognizeRef.current(cropResearchCanvas(canvas,page,RESEARCH_FULL_PAGE_REGION,'page'));if(generation===fileGeneration.current)requestedOcrCallback.current?.({...task,success,...(!success?{error:'此页未获得可识别文字，请核对原页后重试。'}:{})});}catch(error){if(generation===fileGeneration.current)requestedOcrCallback.current?.({...task,success:false,error:message(error)});}})();
-  },[requestedOcrPage,pageCount,page,rendering,renderVersion,ocrProgress,goToPage]);
   useEffect(()=>{
     if(!requestedText||!pageCount)return;const timer=setTimeout(()=>{modeCallback.current?.('original');goToPage(requestedText.page);},0);return()=>clearTimeout(timer);
   },[requestedText?.nonce,requestedText?.page,pageCount,goToPage]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
     if(!requestedText||requestedText.page!==page||rendering||!pageRef.current||!viewportRef.current)return;
     const host=pageRef.current,viewport=viewportRef.current,text=requestedText.text.trim().replace(/\s+/g,' ').slice(0,120),spans=[...(layerRef.current?.textDivs||[]),...host.querySelectorAll<HTMLElement>('.rpv-ocr-text-layer span')];
-    const found=text?searchMarkers({textDivs:spans},host,text):[];const timer=setTimeout(()=>{setTranslationMarkers(found);if(found[0])viewport.scrollTo({top:Math.max(0,host.offsetTop+found[0].top-viewport.clientHeight*.25),behavior:'smooth'});},0),hide=setTimeout(()=>setTranslationMarkers([]),6500);return()=>{clearTimeout(timer);clearTimeout(hide);};
-  },[requestedText,page,rendering,renderVersion,ocrResults]);
+    const found=text?searchMarkers({textDivs:spans},host,text):[];const timer=setTimeout(()=>{setTranslationMarkers(found);if(found[0])viewport.scrollTo({top:Math.max(0,continuous.offsetOf(host)+found[0].top-viewport.clientHeight*.25),behavior:'smooth'});},0),hide=setTimeout(()=>setTranslationMarkers([]),6500);return()=>{clearTimeout(timer);clearTimeout(hide);};
+  },[requestedText,page,rendering,renderVersion,currentOcr]);
 
-  function regionPoint(event: React.PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return {x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))};
+  function visitDirectoryPage(target: number, searchResult = false) {
+    if (searchResult && onBeforeSearchJump?.() === false) return;
+    if ((mobile && inlineTranslation) || (searchResult && !comparisonMode)) modeCallback.current?.('original');
+    goToPage(target);
+    setDirectoryOpen(false);
   }
-  function updateRegion(event: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStart.current) return null;
-    const current = regionPoint(event), start = dragStart.current;
-    const rect = normalizedResearchRegion({x: Math.min(current.x, start.x), y: Math.min(current.y, start.y), width: Math.abs(current.x - start.x), height: Math.abs(current.y - start.y)});
-    setRegionDraft(rect); return rect;
-  }
-  function finishRegion(event: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStart.current) return;
-    const region = updateRegion(event), mode = regionMode;
-    dragStart.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    const canvas = pageRef.current?.querySelector('canvas');
-    if (!region || !canvas || !mode) return;
-    try {
-      const image = cropResearchCanvas(canvas, page, region, 'region');
-      setRegionMode(null); setRegionDraft(null);
-      if (mode === 'ocr') void recognize(image);
-      else {callbacks.current.onImageSelection?.(image); setOcrNotice('已框选图表，可在右侧提出问题并进行图像解读。');}
-    } catch (failure) {setOcrNotice(message(failure)); setRegionDraft(null);}
-  }
+  useEffect(()=>{if(sidePanelOpen)setDirectoryOpen(false);},[sidePanelOpen]);
+  const directoryButton = <DirectoryButton open={directoryOpen} disabled={!loaded} onClick={()=>{
+    if (!directoryOpen) onShowDirectory?.();
+    setDirectoryOpen(!directoryOpen);
+  }}/>;
+  const navigation = <>{navigationTools}{!jumpActions && directoryButton}{jumpActions ||
+    <span className="research-toolbar-title" title={documentTitle}>{documentTitle}</span>}</>;
+  const selectionMenuRef=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const menu=selectionMenuRef.current, viewport=viewportRef.current;
+    const paper=selectionAnchor?.page?continuousPagesRef.current?.querySelector<HTMLDivElement>(`[data-page-number="${selectionAnchor.page}"]`):pageRef.current;
+    const viewer=menu?.parentElement;
+    if(!menu||!viewport||!paper||!viewer)return;
+    const place=()=>{
+      const host=viewer.getBoundingClientRect(), area=viewport.getBoundingClientRect(), sheet=paper.getBoundingClientRect();
+      const padding=6, gap=8;
+      const rects=selectionAnchor?.page===Number(paper.dataset.pageNumber) ? (selectionAnchor.rects||[]).map(rect=>({
+        left:sheet.left+rect.x*sheet.width,right:sheet.left+(rect.x+rect.width)*sheet.width,
+        top:sheet.top+rect.y*sheet.height,bottom:sheet.top+(rect.y+rect.height)*sheet.height,
+      })) : [];
+      if(mobile){
+        const frame=selectionToolbarFrame(host,padding);
+        menu.style.maxWidth=Math.max(0,frame.right-frame.left)+'px';
+        const size=menu.getBoundingClientRect();
+        const position=placeSelectionToolbar(rects,area,frame,size);
+        menu.dataset.selectionPlacement=position?.side??'below';
+        menu.style.visibility=position||!rects.length||selectionAnchor?.keepToolsVisible?'visible':'hidden';
+        const left=position?.left??(frame.left+frame.right-size.width)/2;
+        const top=position?.top??Math.min(Math.max(frame.top,area.top+padding),frame.bottom-size.height);
+        menu.style.left=(left-host.left)+'px';
+        menu.style.top=(top-host.top)+'px';
+        return;
+      }
+      const available=menu.getBoundingClientRect();
+      const visible=rects.filter(r=>r.bottom>area.top&&r.top<area.bottom&&r.right>area.left&&r.left<area.right);
+      const center=visible.length?(Math.min(...visible.map(r=>r.left))+Math.max(...visible.map(r=>r.right)))/2:(area.left+area.right)/2;
+      const left=Math.max(host.left+padding,Math.min(center-available.width/2,host.right-available.width-padding));
+      const topEdge=area.top+padding,bottomEdge=Math.max(topEdge,area.bottom-available.height-padding);
+      let top=topEdge;
+      if(visible.length){
+        const above=Math.min(...visible.map(r=>r.top))-available.height-gap;
+        const below=Math.max(...visible.map(r=>r.bottom))+gap;
+        top=Math.max(topEdge,Math.min(bottomEdge,above>=topEdge?above:below));
+      }
+      menu.style.left=(left-host.left)+'px';
+      menu.style.top=(top-host.top)+'px';
+    };
+    let frame=0;
+    const queue=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;place();});};
+    place();
+    const observer=new ResizeObserver(queue);
+    for(const element of [viewer,viewport,paper,menu])observer.observe(element);
+    viewport.addEventListener('scroll',queue,{passive:true});
+    window.visualViewport?.addEventListener('resize',queue);
+    window.visualViewport?.addEventListener('scroll',queue);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      viewport.removeEventListener('scroll',queue);
+      window.visualViewport?.removeEventListener('resize',queue);
+      window.visualViewport?.removeEventListener('scroll',queue);
+    };
+  },[page,selectionAnchor,selectionTools,actualScale,renderVersion,mobile]);
 
-  function submitSearch() {
-    modeCallback.current?.('original');
-    const next = queryInput.trim().slice(0, 150);
-    setQuery(next);
-    const found = searchResearchPages(pages, next);
-    if (found.length) goToPage(found[0].page);
-  }
-  function stepMatch(direction: number) {
-    modeCallback.current?.('original');
-    const index = matches.findIndex(match => match.page === page);
-    const next = index < 0 ? (direction > 0 ? 0 : matches.length - 1) : (index + direction + matches.length) % matches.length;
-    if (matches[next]) goToPage(matches[next].page);
-  }
-
-  return <section className={"rpv-viewer"+(inlineTranslation?' rpv-inline-translation-active':'')} aria-label="PDF 原版阅读器">
-    <div className="rpv-toolbar">
-      {navigationTools&&<div className="rpv-navigation-tools">{navigationTools}</div>}
-      <button className="rpv-outline-toggle" type="button" onClick={()=>setOutlineOpen(value=>!value)} aria-expanded={outlineOpen}>目录</button>
-      <div className="rpv-page-controls">
-        <button type="button" title="上一页" aria-label="论文上一页" disabled={!loaded || page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft size={17}/></button>
-        <form onSubmit={event => {event.preventDefault(); goToPage(Number(pageInput));}}>
-          <input aria-label="论文页码" type="number" min={1} max={pageCount || 1} value={pageInput} onChange={event => setPageInput(event.target.value)} onBlur={() => {if (Number(pageInput) !== page) goToPage(Number(pageInput));}} disabled={!loaded}/>
-          <span>/ {pageCount || '—'}</span>
-        </form>
-        <button type="button" title="下一页" aria-label="论文下一页" disabled={!loaded || page >= pageCount} onClick={() => goToPage(page + 1)}><ChevronRight size={17}/></button>
-      </div>
-      <span className="rpv-toolbar-divider"/>
-      <div className="rpv-zoom-controls">
-        <button type="button" aria-label="缩小论文" title="缩小" disabled={!loaded || actualScale <= .3} onClick={() => setZoom(Math.max(.3, Math.round((actualScale - .15) * 100) / 100))}><Minus size={15}/></button>
-        <span className="rpv-scale">{Math.round(actualScale * 100)}%</span>
-        <button type="button" aria-label="放大论文" title="放大" disabled={!loaded || actualScale >= 3} onClick={() => setZoom(Math.min(3, Math.round((actualScale + .15) * 100) / 100))}><Plus size={15}/></button>
-        <button type="button" className={zoom === 'fit' ? 'rpv-tool-active' : ''} title="适应宽度" aria-label="论文适应宽度" disabled={!loaded} onClick={() => setZoom('fit')}><Maximize2 size={15}/><span className="rpv-fit-label">适宽</span></button>
-      </div>
-      <div className="rpv-image-tools" role="group" aria-label="图片文字与图表工具">
-        <button type="button" aria-label="识别本页文字" title="识别本页文字" disabled={!loaded || rendering || !!ocrProgress} onClick={recognizePage}><FileScan size={15} aria-hidden="true"/><span className="rpv-tool-label">识别本页文字</span></button>
-        <button type="button" aria-label="框选识别" title="框选识别图片中的文字" aria-pressed={regionMode === 'ocr'} className={regionMode === 'ocr' ? 'rpv-tool-active' : ''} disabled={!loaded || rendering || !!ocrProgress} onClick={() => {modeCallback.current?.('original');setRegionMode(regionMode === 'ocr' ? null : 'ocr'); setRegionDraft(null);}}><ScanText size={15} aria-hidden="true"/><span className="rpv-tool-label">框选识别</span></button>
-        <button type="button" aria-label="框选图表" title="框选图表并进行 AI 解读" aria-pressed={regionMode === 'vision'} className={regionMode === 'vision' ? 'rpv-tool-active' : ''} disabled={!loaded || rendering || !!ocrProgress || !onImageSelection} onClick={() => {modeCallback.current?.('original');setRegionMode(regionMode === 'vision' ? null : 'vision'); setRegionDraft(null);}}><ImageIcon size={15} aria-hidden="true"/><span className="rpv-tool-label">框选图表</span></button>
-      </div>
-      {highlightTool && <div className="rpv-highlight-tool">{highlightTool}</div>}
-      <button type="button" className={`rpv-search-toggle ${searchOpen ? 'rpv-tool-active' : ''}`} aria-label="搜索论文文字" title="搜索全文" aria-expanded={searchOpen} disabled={!loaded} onClick={() => {setSearchOpen(!searchOpen); if (!searchOpen) setTimeout(() => searchRef.current?.focus(), 0);}}><Search size={17}/><span className="rpv-tool-label">搜索</span></button>
-      {assistantTools&&<div className="rpv-assistant-tools">{assistantTools}</div>}
-      {translationTools&&<div className="rpv-translation-tools">{translationTools}</div>}
-      <details className="rpv-more-tools"><summary>工具</summary><div onClick={event=>{const button=(event.target as Element).closest('button');if(button?.parentElement===event.currentTarget)event.currentTarget.parentElement?.removeAttribute('open');}}><button type="button" onClick={()=>setOutlineOpen(value=>!value)}>目录与页码导航</button><button type="button" disabled={!loaded||rendering||!!ocrProgress} onClick={recognizePage}>识别本页文字</button><button type="button" disabled={!loaded||rendering||!!ocrProgress} onClick={()=>{modeCallback.current?.('original');setRegionMode('ocr');setRegionDraft(null);}}>框选识别</button><button type="button" disabled={!loaded||rendering||!!ocrProgress||!onImageSelection} onClick={()=>{modeCallback.current?.('original');setRegionMode('vision');setRegionDraft(null);}}>框选图表</button><button type="button" disabled={!loaded} onClick={()=>{modeCallback.current?.('original');setZoom('fit');}}>适合宽度</button><button type="button" disabled={!loaded} onClick={()=>{modeCallback.current?.('original');setZoom('page');}}>适合整页</button><button type="button" disabled={!loaded} onClick={()=>{modeCallback.current?.('original');setZoom(Math.min(3,actualScale+.15));}}>放大论文</button><button type="button" disabled={!loaded} onClick={()=>{modeCallback.current?.('original');setZoom(Math.max(.3,actualScale-.15));}}>缩小论文</button><div className="rpv-mobile-highlight">{highlightTool}</div>{assistantTools}{translationTools}</div></details>
-    </div>
-    {translationControls}
-    {outlineOpen&&<div className="rpv-outline-panel"><div><strong>目录与页码</strong><button aria-label="关闭论文目录" onClick={()=>setOutlineOpen(false)}><X size={16}/></button></div>{outline.length?<nav aria-label="PDF 目录">{outline.map((item,index)=><button key={index} onClick={()=>{goToPage(item.page);setOutlineOpen(false);}}><span>{item.title}</span><small>{item.page}</small></button>)}</nav>:<p>此 PDF 没有内置目录，可通过上方页码跳转。</p>}<form onSubmit={event=>{event.preventDefault();goToPage(Number(pageInput));setOutlineOpen(false);}}><input aria-label="目录跳转页码" type="number" min={1} max={pageCount||1} value={pageInput} onChange={event=>setPageInput(event.target.value)}/><button disabled={!loaded}>跳转</button></form></div>}
-    {ocrProgress && <div className="rpv-ocr-progress" role="status"><span>{ocrProgress.stage} · {Math.round(ocrProgress.progress * 100)}%</span><progress max={1} value={ocrProgress.progress}/><button type="button" onClick={() => {cancelOcr(); setOcrNotice('文字识别已取消。');}}>取消识别</button></div>}
-    {regionMode && <div className="rpv-region-instruction" role="status"><span>{regionMode === 'ocr' ? '在页面上拖动，框住需要识别的图片文字。' : '在页面上拖动，框住需要解读的图表或图片。'}</span><button type="button" onClick={() => {setRegionMode(null); setRegionDraft(null); dragStart.current = null;}}>取消框选</button></div>}
-    {searchOpen && <div className="rpv-search-panel">
-      <form onSubmit={event => {event.preventDefault(); submitSearch();}}>
-        <Search size={15}/>
-        <input ref={searchRef} aria-label="搜索论文关键词" placeholder="搜索论文中的英文关键词" value={queryInput} maxLength={150} onChange={event => setQueryInput(event.target.value)}/>
-        <button type="submit" disabled={indexProgress < pageCount || !queryInput.trim()}>查找</button>
-        <button type="button" className="rpv-search-close" aria-label="关闭论文搜索" onClick={() => {setSearchOpen(false); setQuery(''); setQueryInput('');}}><X size={15}/></button>
-      </form>
-      <p className="rpv-search-coverage">搜索原生文字与已识别的 OCR 内容；未识别的扫描页尚未加入搜索。</p>
-      {query && <div className="rpv-search-summary" role="status">
-        <span>{matches.length ? `${matches.length} 页包含“${query}” · 共 ${matches.reduce((sum, match) => sum + match.count, 0)} 处` : `未找到“${query}”`}</span>
-        {matches.length > 0 && <div><button type="button" aria-label="上一个搜索结果页" onClick={() => stepMatch(-1)}><ArrowLeft size={14}/></button><button type="button" aria-label="下一个搜索结果页" onClick={() => stepMatch(1)}><ArrowRight size={14}/></button></div>}
+  const selectionOverlay=selectionTools&&!(mobile && inlineTranslation)&&<div ref={selectionMenuRef} className="rpv-selection-tools">{selectionTools}</div>;
+  const trackPaneFocus=(target:EventTarget|null)=>{
+    if(!comparisonMode||!(target instanceof Element))return;
+    const pane=target.closest('.rpv-document-pane');
+    if(pane)onPaneFocus?.(pane.classList.contains('rpv-comparison-pane'));
+  };
+  const changeDisplayMode=(next:ResearchTranslationDisplayMode,locatingSource=false)=>{
+    if(next===displayMode)return;
+    cancelSourceFocus.current();
+    if(next==='original'){
+      setReflowNavigation(undefined);
+      if(textOnly&&reflowScrolled.current&&!locatingSource&&loaded){
+        const stream=viewportRef.current?.closest('.rpv-viewer')?.querySelector<HTMLElement>('.research-reflow-scroll');
+        const midpoint=stream?stream.getBoundingClientRect().top+stream.clientHeight*.5:0;
+        const nodes=stream?[...stream.querySelectorAll<HTMLElement>('[data-block-id]')]:[],node=nodes.find(node=>node.getBoundingClientRect().bottom>midpoint)??nodes.at(-1);
+        const bounds=node?.getBoundingClientRect(),number=node?Number(node.dataset.blockPage):page,blockId=node?.dataset.blockId;
+        const fraction=bounds?Math.max(0,Math.min(1,(midpoint-bounds.top)/bounds.height)):0;
+        const token=++reflowNavigationToken.current;
+        void buildResearchReflow(loaded.pdf,number,[],ocrByPageRef.current.get(number)||noOcr).then(blocks=>{
+          if(token!==reflowNavigationToken.current)return;
+          const block=blocks.find(block=>researchReflowContainsBlock(block,blockId)),region=block&&enclosingRegion(block.rects);
+          sourceSyncUntil.current=Date.now()+500;continuous.jump(number,region?region.y+fraction*region.height:0,true);
+        }).catch(()=>continuous.jump(number));
+      }
+      reflowScrolled.current=false;
+    }
+    else {
+      const viewport=viewportRef.current,host=pageRef.current;
+      const stream=viewport?.closest('.rpv-viewer')?.querySelector<HTMLElement>('.research-reflow-scroll');
+      if(textOnly&&stream){
+        const middle=stream.getBoundingClientRect().top+stream.clientHeight*.5;
+        const blocks=[...stream.querySelectorAll<HTMLElement>('[data-block-id]')],block=blocks.find(node=>node.getBoundingClientRect().bottom>middle)??blocks.at(-1),bounds=block?.getBoundingClientRect();
+        setReflowNavigation({page:block?Number(block.dataset.blockPage):page,blockId:block?.dataset.blockId,fraction:bounds?Math.max(0,Math.min(1,(middle-bounds.top)/bounds.height)):0,token:++reflowNavigationToken.current});
+      }else{
+        const middle=viewport&&host?(viewport.getBoundingClientRect().top+viewport.clientHeight*.5-host.getBoundingClientRect().top)/host.clientHeight:0;
+        const block=reflowBlocks.find(block=>{const region=enclosingRegion(block.rects);return region&&region.y+region.height>middle;})??reflowBlocks.at(-1),region=block&&enclosingRegion(block.rects);
+        setReflowNavigation({page,blockId:block?.id,fraction:region?Math.max(0,Math.min(1,(middle-region.y)/region.height)):0,token:++reflowNavigationToken.current});
+      }
+    }
+    setHoveredSentence(undefined);callbacks.current.onDismissSelectionTools?.();
+    if(onReadingModeChange)onReadingModeChange(next);else if(next==='original'||next==='translation')onTranslationModeChange?.(next);
+  };
+  const translationMenu=<>{documentActions}<ResearchDisplayModes disabled={!loaded} value={displayMode} onChange={changeDisplayMode}/></>;
+  const resetParagraphFocus=useCallback(()=>{
+    cancelSourceFocus.current();
+    const previous=focusReturn.current;focusReturn.current=null;focusGeometry.current='';
+    setFocusedBlock(undefined);setFocusTarget(undefined);setFocusRequest(undefined);setHoveredSentence(undefined);
+    sourceUserScroll.current=false;clearTimeout(sourceIdle.current);sourceSyncUntil.current=Date.now()+700;
+    if(!previous){continuous.clearFocusInsets();return;}
+    setZoom(previous.zoom);relativeTop.current=previous.relativeTop;horizontalScroll.current=previous.relativeLeft;
+    returningPosition.current=previous;horizontalPositionRef.current.moveBy(previous.offset-horizontalPositionRef.current.offsetX);
+    continuous.restoreView(previous.page,previous.zoom,previous.relativeTop,previous.relativeLeft);
+  },[continuous.restoreView,continuous.clearFocusInsets]);
+  const focusSourceTarget=useCallback((target:{id:string;page:number;region:ResearchImageRegion;image:boolean},sentenceId?:string)=>{
+    // Explicit focus from either pane supersedes an earlier deferred source
+    // click, including work already awaiting paragraph/figure extraction.
+    cancelSourceFocus.current();
+    clearLocationHint();
+    const viewport=viewportRef.current,host=continuousPagesRef.current?.querySelector<HTMLDivElement>(`[data-page-number="${target.page}"]`);
+    if(!viewport||!host)return;
+    sourceUserScroll.current=false;clearTimeout(sourceIdle.current);sourceSyncUntil.current=Date.now()+1000;++reflowNavigationToken.current;
+    setFocusedBlock(target.id);setFocusTarget(target);setHoveredSentence(undefined);
+    setFocusRequest({page:target.page,blockId:target.image?undefined:target.id,sentenceId,
+      figureId:target.image?target.id:undefined,region:target.region,token:++focusRequestToken.current});
+    const key=[target.id,target.page,Math.round(viewport.clientWidth),Math.round(viewport.clientHeight)].join(':');
+    // Repeated clicks select the corresponding sentence without undoing the
+    // reading scale or moving the original paragraph beneath the pointer.
+    if(focusGeometry.current===key)return;
+    focusGeometry.current=key;
+    if(!focusReturn.current)focusReturn.current={page:originalPage.current,zoom,relativeTop:relativeTop.current,
+      relativeLeft:viewport.scrollLeft/Math.max(1,viewport.scrollWidth-viewport.clientWidth),offset:horizontalPositionRef.current.offsetX};
+    continuous.focusRegion({...target,comparison:comparisonMode},true);
+  },[zoom,comparisonMode,continuous.focusRegion,clearLocationHint]);
+  const focusParagraph=useCallback((block:ResearchReflowBlock,sentenceId?:string)=>{
+    const region=enclosingRegion(block.rects);if(region)focusSourceTarget({id:block.id,page:block.page,region,image:false},sentenceId);
+  },[focusSourceTarget]);
+  const focusFigure=useCallback((figure:{id:string;page:number;region:ResearchImageRegion})=>{
+    focusSourceTarget({...figure,image:true});
+  },[focusSourceTarget]);
+  useEffect(()=>{if(!researchPreferences.paragraphFocus)resetParagraphFocus();},[researchPreferences.paragraphFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sourceInteraction=useRef({researchPreferences,page,sentenceGeometry,highlights,reflowBlocks,translationBlocks,focusFigure,focusParagraph});
+  useLayoutEffect(()=>{sourceInteraction.current={researchPreferences,page,sentenceGeometry,highlights,reflowBlocks,translationBlocks,focusFigure,focusParagraph};});
+  useEffect(()=>{
+    const viewport=viewportRef.current;if(!viewport||textOnly||!loaded)return;
+    let clickTimer:ReturnType<typeof setTimeout>|undefined,operation=0;
+    // Hover is a passive geometry layer. It must never enter the focus path or
+    // resize the paper, and only a changed sentence updates React state.
+    const hoverFrame=document.createElement('div');
+    hoverFrame.className='rpv-paragraph-hover';hoverFrame.setAttribute('aria-hidden','true');
+    const hoverBlocks=new Map<number,{ocr:ResearchOcrResult[];blocks:ResearchReflowBlock[]}>();
+    const hoverRequests=new Map<number,Promise<ResearchReflowBlock[]>>();
+    const blockBounds=new WeakMap<ResearchReflowBlock,ResearchImageRegion|undefined>();
+    let hoverAnimation=0,hoverToken=0,hoverEvent:PointerEvent|undefined;
+    const boundsOf=(block:ResearchReflowBlock)=>{if(!blockBounds.has(block))blockBounds.set(block,enclosingRegion(block.rects));return blockBounds.get(block);};
+    const leave=()=>{++hoverToken;hoverEvent=undefined;cancelAnimationFrame(hoverAnimation);hoverAnimation=0;hoverFrame.remove();setHoveredSentence(undefined);};
+    const userInput=()=>{leave();cancelSourceFocus.current();continuous.cancelFocusMotion();sourceUserScroll.current=true;sourceSyncUntil.current=0;++reflowNavigationToken.current;};
+    const wheelInput=(event:WheelEvent)=>{if(!event.ctrlKey&&!event.metaKey)userInput();};
+    const keyInput=(event:KeyboardEvent)=>{if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Home','End',' '].includes(event.key))userInput();};
+    const inside=(r:ResearchImageRegion,p:{x:number;y:number})=>p.x>=r.x&&p.x<=r.x+r.width&&p.y>=r.y&&p.y<=r.y+r.height;
+    const hostAt=(event:MouseEvent|PointerEvent)=>{const host=(event.target as Element).closest<HTMLDivElement>('.rpv-continuous-pages .page');if(!host)return;const b=host.getBoundingClientRect();return {host,number:Number(host.dataset.pageNumber),point:{x:(event.clientX-b.left)/b.width,y:(event.clientY-b.top)/b.height}};};
+    const paintHover=async()=>{
+      hoverAnimation=0;const event=hoverEvent,current=sourceInteraction.current,token=hoverToken;
+      if(!event)return;
+      if(event.buttons||event.pointerType==='touch'||window.getSelection()?.isCollapsed===false||document.documentElement.dataset.readerPanelResizing||document.documentElement.dataset.researchPaneResizing){leave();return;}
+      const hit=hostAt(event);if(!hit){leave();return;}
+      if(hoverFrame.parentElement!==hit.host)hoverFrame.remove();
+      const sentence=current.researchPreferences.sentenceHover&&hit.number===current.page?current.sentenceGeometry.regions.find(region=>region.rects.some(rect=>inside(rect,hit.point))):undefined;
+      setHoveredSentence(sentence?.blockId);
+      if(!current.researchPreferences.paragraphFocus){hoverFrame.remove();return;}
+      const ocr=ocrByPageRef.current.get(hit.number)||noOcr;
+      let blocks=hit.number===current.page?current.reflowBlocks:undefined;
+      if(!blocks?.length){
+        const cached=hoverBlocks.get(hit.number);
+        if(cached?.ocr===ocr)blocks=cached.blocks;
+        else {
+          let request=hoverRequests.get(hit.number);
+          if(!request){request=buildResearchReflow(loaded.pdf,hit.number,[],ocr).catch(()=>[]);hoverRequests.set(hit.number,request);}
+          blocks=await request;
+          hoverBlocks.set(hit.number,{ocr,blocks});hoverRequests.delete(hit.number);
+          while(hoverBlocks.size>10)hoverBlocks.delete(hoverBlocks.keys().next().value!);
+        }
+      }
+      if(token!==hoverToken||hoverEvent!==event||window.getSelection()?.isCollapsed===false||!hit.host.isConnected)return;
+      const figures=focusFigureCache.current.get(hit.number)||[],figure=figures.find(item=>inside(item.region,hit.point));
+      const block=figure?undefined:blocks.find(item=>{const box=boundsOf(item);return box&&inside(box,hit.point);});
+      const caption=block&&figures.find(item=>item.caption&&block.text.replace(/\s+/g,' ').startsWith(item.caption.replace(/\s+/g,' ').slice(0,65)));
+      const target=figure||caption,region=target?.region||(block&&boundsOf(block));
+      if(!region){hoverFrame.remove();return;}
+      hoverFrame.dataset.hoveredSource=target?.id||block!.id;hoverFrame.dataset.hoverKind=target?'figure':'paragraph';
+      Object.assign(hoverFrame.style,{left:region.x*100+'%',top:region.y*100+'%',width:region.width*100+'%',height:region.height*100+'%'});
+      if(hoverFrame.parentElement!==hit.host)hit.host.append(hoverFrame);
+    };
+    const hover=(event:PointerEvent)=>{
+      if(event.buttons||event.pointerType==='touch'){leave();return;}
+      hoverEvent=event;++hoverToken;if(!hoverAnimation)hoverAnimation=requestAnimationFrame(()=>void paintHover());
+    };
+    const click=(event:MouseEvent)=>{
+      clearTimeout(clickTimer);
+      if(!sourceInteraction.current.researchPreferences.paragraphFocus||event.button!==0||event.detail!==1||(event.target as Element).closest('a,button')||window.getSelection()?.isCollapsed===false)return;
+      const hit=hostAt(event);if(!hit)return;
+      if(sourceInteraction.current.highlights.some(mark=>mark.segments.some(segment=>segment.page===hit.number&&segment.rects.some(rect=>inside(rect,hit.point)))))return;
+      const token=++operation;
+      clickTimer=setTimeout(async()=>{
+        const current=sourceInteraction.current;
+        if(!current.researchPreferences.paragraphFocus||window.getSelection()?.isCollapsed===false)return;
+        const blocks=hit.number===current.page&&current.reflowBlocks.length?current.reflowBlocks:await buildResearchReflow(loaded.pdf,hit.number,[],ocrByPageRef.current.get(hit.number)||noOcr).catch(()=>[]);
+        const figures=focusFigureCache.current.get(hit.number)??await extractResearchPageFigures(loaded.pdf,hit.number).catch(()=>[]);
+        if(token!==operation||!sourceInteraction.current.researchPreferences.paragraphFocus||window.getSelection()?.isCollapsed===false)return;
+        const figure=figures.find(figure=>inside(figure.region,hit.point));
+        if(figure){sourceInteraction.current.focusFigure(figure);return;}
+        const block=blocks.find(block=>block.rects.some(rect=>inside(rect,hit.point)));
+        if(!block)return;
+        // Captions carry the same focus target as their artwork.
+        const caption=figures.find(figure=>figure.caption&&block.text.replace(/\s+/g,' ').startsWith(figure.caption.replace(/\s+/g,' ').slice(0,65)));
+        if(caption){sourceInteraction.current.focusFigure(caption);return;}
+        let sentenceId=hit.number===current.page?current.sentenceGeometry.regions.find(region=>region.rects.some(rect=>inside(rect,hit.point)))?.blockId:undefined;
+        if(!sentenceId){const translated=new Map(current.translationBlocks.map(item=>[item.id,item])),links=researchSentenceLinks(resolveResearchReflowTranslation(block,translated));
+          const spans=[...hit.host.querySelectorAll<HTMLElement>('.textLayer span:not(.markedContent)')],geometry=mapResearchTranslationRegions(measureResearchRenderSpans(hit.host,spans),links.map((link,index)=>({id:link.id,page:block.page,index,text:link.source})));
+          sentenceId=geometry.regions.find(region=>region.rects.some(rect=>inside(rect,hit.point)))?.blockId;}
+        sourceInteraction.current.focusParagraph(block,sentenceId);
+      },180);
+    };
+    const cancel=()=>{clearTimeout(clickTimer);++operation;};
+    cancelSourceFocus.current=cancel;
+    viewport.addEventListener('wheel',wheelInput,{passive:true});viewport.addEventListener('touchmove',userInput,{passive:true});viewport.addEventListener('pointerdown',userInput);viewport.addEventListener('keydown',keyInput);
+    viewport.addEventListener('pointermove',hover);viewport.addEventListener('pointerleave',leave);viewport.addEventListener('scroll',leave,{passive:true});viewport.addEventListener('click',click);viewport.addEventListener('dblclick',cancel);
+    return()=>{cancel();leave();if(cancelSourceFocus.current===cancel)cancelSourceFocus.current=()=>{};viewport.removeEventListener('wheel',wheelInput);viewport.removeEventListener('touchmove',userInput);viewport.removeEventListener('pointerdown',userInput);viewport.removeEventListener('keydown',keyInput);viewport.removeEventListener('pointermove',hover);viewport.removeEventListener('pointerleave',leave);viewport.removeEventListener('scroll',leave);viewport.removeEventListener('click',click);viewport.removeEventListener('dblclick',cancel);};
+  },[loaded,textOnly,researchPreferences.paragraphFocus,researchPreferences.sentenceHover]);
+  const observeReflowPage=(number:number)=>{
+    onComparisonPageChange?.(number);
+    if(textOnly)callbacks.current.onPageChange?.(number,false);
+  };
+  const followReflowAnchor=async(anchor:ResearchReflowAnchor)=>{
+    reflowScrolled.current=true;
+    if(!comparisonMode||!loaded)return;
+    const token=++reflowNavigationToken.current;
+    sourceSyncUntil.current=Date.now()+500;
+    const blocks=anchor.page===page?reflowBlocks:await buildResearchReflow(loaded.pdf,anchor.page,[],ocrByPageRef.current.get(anchor.page)||noOcr).catch(()=>[]);
+    if(token!==reflowNavigationToken.current)return;
+    const block=blocks.find(block=>researchReflowContainsBlock(block,anchor.blockId)),region=block&&enclosingRegion(block.rects);
+    sourceSyncUntil.current=Date.now()+500;
+    continuous.jump(anchor.page,region?region.y+anchor.fraction*region.height:anchor.fraction,true);
+  };
+  const reflowView=loaded&&<ResearchReflow owner={ownerId} paperId={paperId} pdf={loaded.pdf} page={page}
+    mode={displayMode==='reflow'?'reflow':'translation'} comparison={comparisonMode} translations={translationBlocks}
+    ocr={allOcr} preferences={researchPreferences} hovered={hoveredSentence} onHover={setHoveredSentence}
+    navigation={reflowNavigation} locationHint={locationHint} onClearLocationHint={clearLocationHint} onPage={observeReflowPage} onVisiblePage={observeReflowPage} onVisibleAnchor={followReflowAnchor}
+    onOriginal={block=>{if(!comparisonMode)changeDisplayMode('original',true);if(block)goToSource(block.page,enclosingRegion(block.rects));}}
+    focusRequest={focusRequest} onClearFocus={resetParagraphFocus}
+    onFocusBlock={comparisonMode?focusParagraph:undefined} onFocusFigure={comparisonMode?focusFigure:undefined}/>;
+  const focusedRegion=focusTarget?.region;
+  const clickedRects=focusRequest?.sentenceId?sentenceGeometry.regions.filter(region=>region.blockId===focusRequest.sentenceId).flatMap(region=>region.rects):[];
+  return <section className={"rpv-viewer rpv-neoread-modes"+(comparisonMode?' rpv-comparison-active':'')+(inlineTranslation?' rpv-inline-translation-active':'')+(textOnly?' rpv-text-reading':'')} data-research-reading-mode={displayMode} data-source-page={page} data-reflow-target={reflowNavigation?.page} aria-label="PDF 原版阅读器">
+    {mobile?<div className="rpv-phone-toolbar" role="toolbar" aria-label="科研阅读工具栏">
+      <div className="rpv-phone-primary"><div className="rpv-phone-navigation">{navigation}</div>
+        {!jumpActions&&assistantTools}<MobileReadingMenu title={documentTitle} actions={mobileActions}/></div>
+      <div className="rpv-phone-document-modes">{translationMenu}</div>
+    </div>:<ResearchReadingToolbar
+      navigation={navigation}
+      zoomControls={!comparisonMode&&!textOnly&&<div className="research-toolbar-zoom">
+        <ResearchPaneZoomControls scale={actualScale} zoom={zoom} disabled={!loaded} onZoom={setZoom}/>
+        <ResearchMobileZoomMenu scale={actualScale} zoom={zoom} disabled={!loaded} onZoom={setZoom}/>
       </div>}
-      {!!matches.length && <div className="rpv-search-results">{matches.map(match => <button key={match.page} type="button" className={page === match.page ? 'rpv-search-result-active' : ''} onClick={() => {modeCallback.current?.('original');goToPage(match.page);}}><strong>第 {match.page} 页</strong><span>{match.excerpt}</span></button>)}</div>}
-    </div>}
-    <div ref={viewportRef} className="rpv-viewport" tabIndex={0} aria-label="论文页面，可滚动和拖选文字" onScroll={()=>{if(rendering||restoringDisplayScroll.current||!pageRef.current||!viewportRef.current)return;relativeTop.current=Math.max(0,Math.min(1,viewportRef.current.scrollTop/Math.max(1,pageRef.current.offsetHeight)));clearTimeout(viewTimer.current);viewTimer.current=setTimeout(()=>{if(!restoringDisplayScroll.current)viewCallback.current?.({zoom,relativeTop:relativeTop.current});},450);}}>
+      assistant={assistantTools} translation={translationMenu} settings={settingsTool}
+    />}
+    {directoryOpen&&<>
+      {mobile&&<button className="mobile-book-panel-shade" aria-label="关闭阅读面板" onClick={()=>setDirectoryOpen(false)}/>}
+      <ReaderDirectory mobile={mobile} tab={directoryTab} onTab={setDirectoryTab} onClose={()=>setDirectoryOpen(false)}>
+        {directoryTab==='chapters'?<>
+          {!!outline.length&&<ol className="directory-sections" aria-label="PDF 目录">{outline.map((item,index)=>
+            <li key={index}><button type="button" aria-current={item.page===page?'location':undefined} onClick={()=>visitDirectoryPage(item.page)}>
+              <small>{item.page}</small><span>{item.title}</span>
+            </button></li>)}</ol>}
+          {!outline.length&&<p className="directory-hint">这篇论文没有内置目录，可按页码跳转。</p>}
+          <form className="directory-page-jump" onSubmit={event=>{event.preventDefault();visitDirectoryPage(Number(pageInput));}}>
+            <label>第 <input aria-label="目录跳转页码" type="number" required min={1} max={pageCount||1} value={pageInput} onChange={event=>setPageInput(event.target.value)}/> / {pageCount} 页</label><button type="submit">跳转</button>
+          </form>
+        </>:<>
+          <label className="zh-search"><Search size={15}/><input aria-label="搜索论文关键词" placeholder="搜索论文中的文字" value={query} maxLength={150} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&matches.length)visitDirectoryPage(matches[0].page,true);}}/></label>
+          {indexProgress<pageCount&&<p className="directory-hint" role="status">正在准备全文搜索 {indexProgress}/{pageCount}</p>}
+          {query.trim()&&pages.some(result=>!result.text.trim())&&<p className="directory-hint">部分页面没有可搜索的文字。</p>}
+          <div className="zh-search-results" role="search" aria-label="论文原文搜索">
+            {query.trim()&&<p role="status">{matches.length?`${matches.length} 页包含“${query.trim()}” · 共 ${matches.reduce((sum,match)=>sum+match.count,0)} 处`:indexProgress===pageCount?'没有找到相关原文。':''}</p>}
+            {matches.map(match=><button key={match.page} type="button" onClick={()=>visitDirectoryPage(match.page,true)}><small>第 {match.page} 页</small><p>{match.excerpt}</p></button>)}
+          </div>
+        </>}
+      </ReaderDirectory>
+    </>}
+    {textWarning && <div className="rpv-text-warning" role="status"><span>{textWarning}</span><button type="button" aria-label="关闭文字提取提示" onClick={() => setTextWarning('')}><X size={14}/></button></div>}
+    {mobile&&!textOnly&&selectionOverlay}
+    <div className={'rpv-reading-surface'+(scrollPaper?' is-comparing':'')}
+      onWheelCapture={event=>{if((event.target as Element).closest('.research-reflow-scroll'))reflowScrolled.current=true;}}
+      onTouchMoveCapture={event=>{if((event.target as Element).closest('.research-reflow-scroll'))reflowScrolled.current=true;}}
+      onKeyDownCapture={event=>{if(event.key==='Escape'&&focusTarget){event.preventDefault();resetParagraphFocus();return;}if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)&&(event.target as Element).closest('.research-reflow-scroll'))reflowScrolled.current=true;}}>
+      {translationControls}
+      {!mobile&&!textOnly&&selectionOverlay}
+      {focusedBlock&&!textOnly&&<button type="button" className="rpv-focus-return" onClick={resetParagraphFocus}>退出段落聚焦</button>}
+      {textOnly&&reflowView}
+    <div ref={spreadRef} onPointerDownCapture={event=>trackPaneFocus(event.target)} onFocusCapture={event=>trackPaneFocus(event.target)} className={"rpv-page-spread"+(comparisonStacked?" is-stacked":"")+(comparisonSwapped?" is-swapped":"")}>
+      {comparisonMode&&<section className="rpv-document-pane rpv-reflow-comparison" style={{flexBasis:(1-comparisonRatio)*100+'%',order:comparisonSwapped?0:2}} onPointerDownCapture={()=>onPaneFocus?.(true)} onFocusCapture={()=>onPaneFocus?.(true)} aria-label="中文译文对照">{reflowView}</section>}
+      {comparisonMode&&<div className="rpv-comparison-divider">
+        <ResearchPaneDivider containerRef={spreadRef} value={comparisonSwapped?1-comparisonRatio:comparisonRatio} onPreview={value=>{
+          const ratio=comparisonSwapped?1-value:value,spread=spreadRef.current;
+          const original=spread?.querySelector<HTMLElement>(':scope > .rpv-original-pane'),translated=spread?.querySelector<HTMLElement>(':scope > .rpv-reflow-comparison');
+          if(original)original.style.flexBasis=ratio*100+'%';if(translated)translated.style.flexBasis=(1-ratio)*100+'%';
+        }} onChange={value=>changeRatio(comparisonSwapped?1-value:value)} mobile={mobile} stacked={comparisonStacked}/>
+        <div className="rpv-comparison-layout-actions" role="group" aria-label="对照排列">
+          <button type="button" title="交换原文与译文位置" aria-label="交换原文与译文位置" onClick={()=>setComparisonLayout(value=>({...value,swapped:!value.swapped}))}>{comparisonStacked?<ArrowUpDown size={15}/>:<ArrowLeftRight size={15}/>}</button>
+          <button type="button" title={comparisonStacked?'左右排列':'上下排列'} aria-label={comparisonStacked?'左右排列':'上下排列'} aria-pressed={comparisonStacked} onClick={()=>setComparisonLayout(value=>({...value,stacked:!value.stacked}))}>{comparisonStacked?<Columns2 size={15}/>:<Rows2 size={15}/>}</button>
+        </div>
+      </div>}
+      <section className="rpv-document-pane rpv-original-pane" style={comparisonMode?{flexBasis:comparisonRatio*100+'%',order:comparisonSwapped?2:0}:undefined} aria-label={mobile&&inlineTranslation?'中文译本文档':'英文原版文档'}>
+
+    <div className="rpv-original-scroll-host"><div ref={viewportRef} data-research-page-viewport data-touch-reading={touchReading?'':undefined} className="rpv-viewport rpv-original-viewport rpv-continuous-viewport" tabIndex={0} aria-label={mobile?'论文页面，单指移动，长按拖选文字':'论文页面，可滚动和拖选文字'} onPointerDownCapture={event=>{if((event.target as Element).closest('.rpv-continuous-pages .page'))clearLocationHint();}} onScroll={event=>saveOriginalScroll(event.currentTarget)}>
       {!loaded && !error && <div className="rpv-placeholder" role="status"><FileSearch size={32}/><strong>正在打开 PDF 原页</strong><p>保留双栏、图表与公式的原始位置</p></div>}
       {error && <div className="rpv-placeholder rpv-error" role="alert"><FileSearch size={32}/><strong>暂时无法打开文献</strong><p>{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>重新加载</button></div>}
-      <div className="rpv-paper-wrap" style={{display: loaded ? undefined : 'none'}}> 
-        <div ref={pageRef} className="rpv-page" aria-busy={rendering} style={{filter:pageBrightness===1?undefined:`brightness(${pageBrightness})`}}/>
-        {loaded&&!rendering&&translationMode!=='original'&&<ResearchPageTranslationOverlay key={page+':'+translationMode} blocks={translationBlocks} busy={translationBusy} onRetranslate={onRetranslatePassage} geometry={pageTranslationGeometry} page={page} pageSize={pageSize} scale={actualScale} brightness={pageBrightness} mode={translationMode} onOriginal={()=>modeCallback.current?.('original')} onLocate={block=>{setLocatedTranslationBlock(block.id);if(block.page!==page)goToPage(block.page);modeCallback.current?.('original');}}/>}
-        {!rendering && <div className="rpv-saved-highlights" aria-hidden="true">{savedMarkers.map(marker => <i key={marker.key} data-highlight-id={marker.id} data-color={marker.color}
-          style={{left: `${marker.x * 100}%`, top: `${marker.y * 100}%`, width: `${marker.width * 100}%`, height: `${marker.height * 100}%`}}/>)}</div>}
-        {sourceRegion?.page === page && !rendering && <div className="rpv-source-region" aria-label="已收藏图片的原文位置" style={{left: `${sourceRegion.region.x * 100}%`, top: `${sourceRegion.region.y * 100}%`, width: `${sourceRegion.region.width * 100}%`, height: `${sourceRegion.region.height * 100}%`}}/>}
-        {regionMode && !rendering && <div className="rpv-region-surface" role="group" aria-label={regionMode === 'ocr' ? '框选图片文字区域' : '框选图表区域'}
-          onPointerDown={event => {if (event.button !== 0) return; event.preventDefault(); window.getSelection()?.removeAllRanges(); dragStart.current = regionPoint(event); event.currentTarget.setPointerCapture(event.pointerId); setRegionDraft(null);}}
-          onPointerMove={event => {updateRegion(event);}} onPointerUp={finishRegion} onPointerCancel={() => {dragStart.current = null; setRegionDraft(null);}}>
-          {regionDraft && <i style={{left: `${regionDraft.x * 100}%`, top: `${regionDraft.y * 100}%`, width: `${regionDraft.width * 100}%`, height: `${regionDraft.height * 100}%`}}/>}
-        </div>}
+      <div ref={continuousPagesRef} className="pdfViewer rpv-continuous-pages" style={{filter:pageBrightness===1?undefined:`brightness(${pageBrightness})`}}/>
+      {[...continuous.hosts].map(([number,host])=>createPortal(<>
+        <div className="rpv-saved-highlights" aria-hidden="true">{highlights.flatMap(highlight=>highlight.segments.flatMap((segment,segmentIndex)=>segment.page===number?segment.rects.map((rect,index)=><i key={`${highlight.id}:${segmentIndex}:${index}`} data-highlight-id={highlight.id} data-color={highlight.color} style={{left:rect.x*100+'%',top:rect.y*100+'%',width:rect.width*100+'%',height:rect.height*100+'%'}}/>):[]))}</div>
+        {locationHint?.page===number&&<div className="rpv-location-hint" data-location-block={locationHint.blockId} aria-hidden="true" style={{left:locationHint.region.x*100+'%',top:locationHint.region.y*100+'%',width:locationHint.region.width*100+'%',height:locationHint.region.height*100+'%'}}/>}
+        {focusTarget?.page===number&&focusedRegion&&<div className="rpv-paragraph-focus" data-focused-source={focusTarget.id} data-focus-kind={focusTarget.image?'figure':'paragraph'} aria-hidden="true" style={{left:focusedRegion.x*100+'%',top:focusedRegion.y*100+'%',width:focusedRegion.width*100+'%',height:focusedRegion.height*100+'%'}}/>}
+        {number===page&&<>
+        {loaded&&paintedPage===page&&!comparisonMode&&translationMode!=='original'&&<ResearchPageTranslationOverlay key={page+':'+translationMode} blocks={translationBlocks} busy={translationBusy} onRetranslate={onRetranslatePassage} geometry={pageTranslationGeometry} page={page} pageSize={pageSize} scale={actualScale} brightness={pageBrightness} mode={translationMode} onOriginal={()=>modeCallback.current?.('original')} onLocate={block=>{setLocatedTranslationBlock(block.id);if(block.page!==page)goToPage(block.page);modeCallback.current?.('original');}}/>}
         <div className="rpv-translation-markers" aria-label="译文对应的原文段落">{translationMarkers.map((marker,index)=><i key={index} style={marker}/>)}</div>
+        <div className="rpv-sentence-marks" aria-hidden="true">{hoveredRects.map((rect,index)=><i key={index} style={{left:rect.x*100+'%',top:rect.y*100+'%',width:rect.width*100+'%',height:rect.height*100+'%'}}/>)}</div>
+        {!!clickedRects.length&&<div className="rpv-clicked-sentence-marks" aria-hidden="true">{clickedRects.map((rect,index)=><i key={index} style={{left:rect.x*100+'%',top:rect.y*100+'%',width:rect.width*100+'%',height:rect.height*100+'%'}}/>)}</div>}
         <div className="rpv-search-markers" aria-hidden="true">{markers.map((marker, index) => <i key={index} style={marker}/>)}</div>
-        {rendering && <div className="rpv-rendering" role="status">正在渲染第 {page} 页…</div>}
-      </div>
+        </>}
+      </>,host,number))}
       {pageError && <div className="rpv-page-error" role="alert">{pageError}<button type="button" onClick={() => setRetry(value => value + 1)}>重新加载</button></div>}
+    </div></div>
+    </section>
     </div>
-    <div className="rpv-footer">
-      <span>{loaded ? `${translationMode==='original'?'PDF 原版':translationMode==='bilingual'?'双语对照':'中文译文'} · 第 ${page} / ${pageCount} 页` : 'PDF 原版阅读'}</span>
-      <span role="status">{loaded && indexProgress < pageCount ? `正在准备全文搜索 ${indexProgress}/${pageCount}` : !currentHasText && loaded && !rendering && !ocrResults.some(result => result.page === page) ? '此页无文字层 · 点击“识别本页文字”后可拖选' : translationMode!=='original'?'译文显示在原页 · 点击译段查看完整对照':'拖选文字，在右侧翻译或解读'}</span>
     </div>
-    {ocrNotice && <div className="rpv-ocr-notice" role="status"><span>{ocrNotice}</span><button type="button" aria-label="关闭识别提示" onClick={() => setOcrNotice('')}><X size={14}/></button></div>}
-    {textWarning && <div className="rpv-text-warning" role="status"><span>{textWarning}</span><button type="button" aria-label="关闭文字提取提示" onClick={() => setTextWarning('')}><X size={14}/></button></div>}
   </section>;
 }
 

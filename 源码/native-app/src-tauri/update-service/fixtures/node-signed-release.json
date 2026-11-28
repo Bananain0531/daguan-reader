@@ -1,8 +1,0 @@
-{
-  "publicKey": "ScSwbsG8bzzrJNz76xFKlyeLZ2yKUT+x/qc+doEuNl0=",
-  "envelope": {
-    "schemaVersion": 1,
-    "payload": "eyJzY2hlbWFWZXJzaW9uIjoxLCJhcHBJZCI6ImNvbS50cmFuc2lnaHQucmVhZGVyLmFwcCIsInZlcnNpb24iOiIwLjIuMCIsImNoYW5uZWwiOiJzdGFibGUiLCJub3RlcyI6IlNZTlRIRVRJQyBpbnRlcm9wZXJhYmlsaXR5IGZpeHR1cmUgb25seSIsIm1pbkRhdGFWZXJzaW9uIjoxLCJtYXhEYXRhVmVyc2lvbiI6MSwicHVibGlzaGVkQXQiOjE5MDAwMDAwMDAsImV4cGlyZXNBdCI6MTkwMDAwMzYwMCwicGxhdGZvcm1zIjp7IndpbmRvd3MteDg2XzY0Ijp7InJlbGVhc2VQYWdlVXJsIjoiaHR0cHM6Ly91cGRhdGVzLmV4YW1wbGUuaW52YWxpZC9yZWxlYXNlIiwiZmlsZU5hbWUiOiJUcmFuc2lnaHQuZXhlIiwic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInNpemVCeXRlcyI6M319fQ==",
-    "signature": "LclKqA+2MFRx2o0decyfY/WzJ5SGZes4MwXHYyrcEPbfElTLGLRqbpL86WBAZ+0FI7WCseWMB+dgAeBf0ofDCQ=="
-  }
-}

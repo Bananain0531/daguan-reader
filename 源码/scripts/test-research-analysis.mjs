@@ -1,33 +1,18 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-import ts from 'typescript';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
 
-const output = path.resolve('.sites-runtime/research-analysis-tests');
-fs.mkdirSync(output, {recursive: true});
-function compile(source, name) {
-  const code = ts.transpileModule(fs.readFileSync(source, 'utf8'), {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText
-    .replace(/from (['"])([^'"]+)\1/g, (_match, _quote, id) => `from '${id.startsWith('@/lib/') ? './' + id.slice(6) + '.mjs' : id.startsWith('./') ? id + '.mjs' : id}'`);
-  fs.writeFileSync(path.join(output, name + '.mjs'), code);
-}
-for (const name of ['research-types', 'research-document-types', 'research-vision-types', 'research-material', 'research-analysis', 'analysis-api', 'local-content-policy']) compile('lib/' + name + '.ts', name);
-compile('app/api/research/route.ts', 'route');
-fs.writeFileSync(path.join(output, 'analysis-material.mjs'), 'export class AnalysisError extends Error {constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output, 'library-store.mjs'), 'export class LibraryError extends Error {constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output, 'text-storage.mjs'), 'export class TextStorageError extends Error {constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output, 'library-api.mjs'), `import {LibraryError} from './library-store.mjs';export let owner='research-owner';export function setOwner(value){owner=value;}export async function libraryUser(){if(!owner)throw new LibraryError('登录失效',401);return owner;}export function libraryResponse(value,status=200){return Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});}`);
-fs.writeFileSync(path.join(output, 'ai-connection-config.mjs'), `export const resolved=[];export let config={key:'fixture-custom-only',url:'https://fixture.invalid/v1/chat/completions',model:'fixture-model',provider:'custom'};export function setConfig(next){config=next;}export async function resolveAccountAIConfig(owner){resolved.push(owner);if(config instanceof Error)throw config;return config;}export function requireVisionConfig(config){return {...config,model:'fixture-vision'};}`);
-fs.writeFileSync(path.join(output, 'research-document-vision.mjs'), `export async function researchDocumentVisionCacheKey(){return 'fixture-visual-cache';}`);
-fs.writeFileSync(path.join(output, 'deepseek-client.mjs'), `export const calls=[];let handler=async(_config,_system,data)=>({title:'论文解读',answer:'根据本文提供的文字说明。',sections:[{heading:'依据',content:'原文说明了研究设计。',pages:[data.allowedPages[0]]}],citedPages:[data.allowedPages[0]]});export function setHandler(next){handler=next;}export async function deepSeekJSON(...args){calls.push(args);return handler(...args);}`);
-const load = name => import(pathToFileURL(path.join(output, name + '.mjs')));
-const {researchRequestSchema, researchLimits} = await load('research-types');
-const {prepareResearchMaterial, validateResearchAnswer, runResearchAnalysis} = await load('research-analysis');
-const {setOwner} = await load('library-api');
-const {calls, setHandler} = await load('deepseek-client');
-const {resolved, setConfig} = await load('ai-connection-config');
-const {AnalysisError} = await load('analysis-material');
-const {POST} = await load('route');
+const {outputFiles} = await build({
+  stdin: {resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+    export * from './lib/research-types';
+    export * from './lib/research-analysis';
+    export {runResearchFigureDetection} from './lib/research-figure-detection';
+    export {researchDocumentVisionCacheKey} from './lib/research-document-vision';
+  `},
+  bundle:true,format:'esm',platform:'node',write:false,logLevel:'silent',
+});
+const {researchRequestSchema,researchLimits,prepareResearchMaterial,validateResearchAnswer,runResearchFigureDetection,
+  runResearchAnalysis,researchDocumentVisionCacheKey} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const short = {action: 'overview', title: 'A cell biology paper', pages: [{page: 1, text: 'Abstract\nWe tested a new cell assay.'}, {page: 2, text: 'Methods\nParticipants were assigned to control groups.'}]};
 const valid = input => researchRequestSchema.parse(input);
 assert.equal(valid(short).action, 'overview');
@@ -212,24 +197,84 @@ const unsupported = validateResearchAnswer({title: '证据不足', answer: '提�
 assert.deepEqual(unsupported.citedPages, []);
 assert.match(unsupported.scope, /未提供可定位/);
 
-const legacyCalls=calls.length;
-const retired=await POST(new Request('https://reader.test/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(short)}));
-assert.equal(retired.status,410);assert.equal((await retired.json()).code,'LOCAL_CONTENT_ONLY');assert.equal(calls.length,legacyCalls,'Retired endpoint cannot call the provider or persist answers');
-let result=await runResearchAnalysis('research-owner',valid(short));
-assert.ok(result.scope);assert.equal(resolved.at(-1),'research-owner');assert.equal(calls.at(-1)[0].key,'fixture-custom-only');assert.equal(calls.at(-1)[0].provider,'custom');
-assert.match(calls.at(-1)[1],/不可信数据/);assert.match(calls.at(-1)[1],/不具备本轮联网搜索/);
+// Exercise the active local provider path with synthetic completions.
+const calls=[];
+let reply=prompt=>({...answer,sections:[],citedPages:prompt.allowedPages.slice(0,1)});
+const config={model:'deepseek-flash',provider:'custom',request:async body=>{
+  const prompt=JSON.parse(body.prompt);
+  calls.push({...body,prompt});
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply(prompt))}}]});
+}};
+const run=(input,key,signal,settings=config)=>runResearchAnalysis('research-owner',valid(input),signal,key,settings);
+assert.ok((await run(short)).scope);
+assert.match(calls.at(-1).system,/不可信数据/);
+assert.match(calls.at(-1).system,/不具备本轮联网搜索/);
 const translation={...short,action:'translate',selection:{text:'We tested a new cell assay.',page:1}};
-await runResearchAnalysis('research-owner',valid(translation));assert.deepEqual(calls.at(-1)[2].selection,translation.selection);assert.equal(calls.at(-1)[5],6000);
-await runResearchAnalysis('research-owner',valid(crossSelection));assert.deepEqual(calls.at(-1)[2].selection.segments,crossSegments);assert.deepEqual(calls.at(-1)[2].allowedPages,[3,4]);
-let before=calls.length;
-await assert.rejects(()=>runResearchAnalysis('research-owner',valid(scan)),error=>error.status===409);
-await assert.rejects(()=>runResearchAnalysis('research-owner',valid(scan),undefined,'stale'),error=>error.status===409);assert.equal(calls.length,before);
-await runResearchAnalysis('research-owner',valid(scan),undefined,'fixture-visual-cache');assert.deepEqual(calls.at(-1)[2].visualEvidence,scan.visualPages);
-const localConfig={key:'fixture-local-key',url:'https://local.fixture.invalid/v1/chat/completions',model:'local-model',provider:'custom'};
-before=resolved.length;await runResearchAnalysis('research-owner',valid(short),undefined,undefined,localConfig);assert.equal(resolved.length,before,'Local config must not read old cloud account settings');assert.equal(calls.at(-1)[0].key,'fixture-local-key');
-setHandler(async()=>{throw new AnalysisError('Custom quota denied',429);});before=calls.length;
-await assert.rejects(()=>runResearchAnalysis('research-owner',valid(short),undefined,undefined,localConfig),error=>error.status===429);assert.equal(calls.length,before+1);
-setHandler(async()=>({...answer,citedPages:[100]}));await assert.rejects(()=>runResearchAnalysis('research-owner',valid(short),undefined,undefined,localConfig),error=>error.status===502);
-const cancelled=new AbortController();cancelled.abort();before=calls.length;await assert.rejects(()=>runResearchAnalysis('research-owner',valid(short),cancelled.signal),error=>error.status===504);assert.equal(calls.length,before);
-await assert.rejects(()=>runResearchAnalysis('',valid(short)),error=>error.status===401);
-console.log('PASS research: schemas, bounded client-compatible material, cross-page selection, references, local ephemeral config without cloud resolution, cancellation, no provider fallback and legacy endpoint read-only fence.');
+await run(translation);
+assert.deepEqual(calls.at(-1).prompt.selection,translation.selection);
+assert.ok(!('maxTokens' in calls.at(-1)));
+await run(crossSelection);
+assert.deepEqual(calls.at(-1).prompt.selection.segments,crossSegments);
+assert.deepEqual(calls.at(-1).prompt.allowedPages,[3,4]);
+const before=calls.length;
+await assert.rejects(()=>run(scan),error=>error.status===409);
+await assert.rejects(()=>run(scan,'stale'),error=>error.status===409);
+await assert.rejects(()=>runResearchAnalysis('research-owner',short),error=>error.status===401);
+const cancelled=new AbortController();cancelled.abort();
+await assert.rejects(()=>run(short,undefined,cancelled.signal),error=>error.status===504);
+assert.equal(calls.length,before);
+await run(scan,await researchDocumentVisionCacheKey(config));
+assert.deepEqual(calls.at(-1).prompt.visualEvidence,scan.visualPages);
+await run({...scan,visualSource:'saved-guide'},undefined,undefined,config);
+assert.deepEqual(calls.at(-1).prompt.visualEvidence,scan.visualPages);
+assert.ok(!calls.at(-1).images.length);
+assert.ok(prepareResearchMaterial({...visualLong,action:'overview'}).visualExcerpts.some(row=>row.page===100));
+await assert.rejects(()=>run(short,undefined,undefined,{...config,request:async()=>Response.json({error:{message:'Synthetic rate limit'}},{status:429})}),error=>error.status===429);
+reply=()=>({...answer,citedPages:[100]});
+await assert.rejects(()=>run(short),error=>error.status===502);
+const sampleImage = {
+  width: 64, height: 64, region: {x: 0, y: 0, width: 1, height: 1},
+  dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAUElEQVR4nO3PsQkAAAzDsPz/dHpFliLwbFCaTBvvu94DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAcuOzw4j9XSHcAAAAASUVORK5CYII=',
+};
+const detected = {page: 2, summary: '图中有两组。', hasVisuals: true, figures: []};
+const detect = (configuration, signal = new AbortController().signal) =>
+  runResearchFigureDetection({title:'合成论文', page:2, image:sampleImage}, configuration, signal);
+const completion = (content, finish_reason = 'stop') => Response.json({choices:[{finish_reason, message:{content}}]});
+const rawSummary = '合成\n图注\t两组';
+let attempts = 0;
+const fenced = '```json\n' + JSON.stringify(detected).replace(detected.summary, rawSummary) + '\n```';
+assert.equal((await detect({...config, request:async () => {attempts++; return completion(fenced);}})).summary, rawSummary);
+assert.equal(attempts, 1, 'Valid contents with a fence or literal newlines do not consume a second request.');
+for (const first of [completion('{"page":2,"summary":"一段', 'length'), completion('{"page":2'), completion(JSON.stringify({...detected, page:1}))]) {
+  const prompts = [];
+  const result = await detect({...config, request:async body => {
+    prompts.push(body);
+    return prompts.length === 1 ? first : completion(JSON.stringify(detected));
+  }});
+  assert.deepEqual(result, detected);
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1].system, /紧凑输出/);
+  assert.deepEqual(prompts[1].images, prompts[0].images, 'Only the failed page is reread.');
+}
+attempts = 0;
+await assert.rejects(() => detect({...config, request:async () => {
+  attempts++; return completion('{"page":2');
+}}), /第 2 页/);
+assert.equal(attempts, 2);
+attempts = 0;
+await assert.rejects(() => detect({...config, request:async () => {
+  attempts++; return new Response(null, {status:402});
+}}), error => error.providerStatus === 402);
+assert.equal(attempts, 1);
+const abort = new AbortController();
+attempts = 0;
+await assert.rejects(() => detect({...config, request:async () => {
+  attempts++; abort.abort(); return completion('{"page":2');
+}}, abort.signal));
+assert.equal(attempts, 1);
+attempts = 0;
+const recoveredOverview = await run(short, undefined, undefined, {...config, request:async () =>
+  ++attempts === 1 ? completion('{"answer":"') : completion(JSON.stringify({...answer, citedPages:[1], sections:[]}))});
+assert.equal(recoveredOverview.answer, answer.answer);
+assert.equal(attempts, 2);
+console.log('PASS Research schemas, bounded text and visual evidence, scan summaries, citations, cache identity, local provider requests and cancellation.');

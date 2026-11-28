@@ -10,11 +10,17 @@ type Encoded =
 type Commit = {id: string; parents: string[]; at: number; deleted: boolean; batch?: string};
 const batchKey = (id: string) => 'archive-commit:' + id;
 export type DiskMergeSource = {get(key: string): Promise<unknown>; keys(prefix: string): Promise<string[]>};
-type Directory = FileSystemDirectoryHandle & {values(): AsyncIterable<FileSystemHandle>};
+export type RecordRevision = {key: string; revision: string};
+export type RecordQuery = (options: {prefix: string; exact?: string; after?: string; limit?: number; revisionsOnly: boolean}) =>
+  Promise<Array<RecordRevision & {value: string | null}>>;
+type Directory = FileSystemDirectoryHandle & {values(): AsyncIterable<FileSystemHandle>; queryRecords?: RecordQuery;
+  hasResearchFiles?(files: FileSystemDirectoryHandle, keys: string[]): Promise<Array<boolean | null>>};
+const catalogPrefixes = ['english:entry:', 'english:annotations:', 'chinese:entry:', 'chinese:state:', 'research:paper:'] as const;
 const uuidPattern = /^[a-f0-9-]{36}$/;
 const payloadPattern = /^[a-f0-9-]{36}\.[a-z0-9]{1,10}$/;
 const entries = (directory: FileSystemDirectoryHandle) => (directory as Directory).values();
 const isMissing = (error: unknown) => error instanceof DOMException && error.name === 'NotFoundError';
+const indexBatchSize = 6;
 
 async function loadFile(directory: FileSystemDirectoryHandle, name: string) {
   return (await directory.getFileHandle(name)).getFile();
@@ -44,6 +50,7 @@ function fileExtension(blob: Blob) {
 export class DiskRecords {
   private queue: Promise<unknown> = Promise.resolve();
   private keys = new Map<string, string>();
+  private pendingKeys = new Map<string, Promise<string | undefined>>();
   private commits = new Map<string, Map<string, Commit>>();
   private publishedBatches = new Set<string>();
 
@@ -188,7 +195,47 @@ export class DiskRecords {
     return this.value(directory, heads[0]);
   }
 
-  get<T>(key: string) { return this.access(() => this.read(key)) as Promise<T | undefined>; }
+  private async indexedValue<T>(row: RecordRevision & {value: string | null}): Promise<T> {
+    if (row.value !== null) return this.decode(JSON.parse(row.value) as Encoded) as Promise<T>;
+    // Large values use the chunked reader, pinned to the revision from this query.
+    if (!uuidPattern.test(row.revision)) throw new Error('资料目录版本无效。');
+    const directory = await this.bucket(row.key);
+    if (!directory) throw new Error('资料目录已变化，请重新打开后重试。');
+    const encoded = await readJson<Encoded>(directory, 'v-' + row.revision + '.json');
+    return this.decode(encoded) as Promise<T>;
+  }
+
+  get<T>(key: string): Promise<T | undefined> {
+    const query = (this.root as Directory).queryRecords;
+    const prefix = query && catalogPrefixes.find(item => key.startsWith(item));
+    if (!query || !prefix) return this.access(() => this.read(key)) as Promise<T | undefined>;
+    return this.access(async () => {
+      const [row] = await query({prefix, exact: key, revisionsOnly: false});
+      return row && this.indexedValue<T>(row);
+    });
+  }
+
+  /** A shelf only needs to know whether the original is present. Native
+   * getFile() can hash and transfer the entire payload; a handle lookup avoids both. */
+  async hasResearchFiles(keys: string[]): Promise<Array<boolean | null> | undefined> {
+    const query = (this.root as Directory).hasResearchFiles;
+    if (!query || keys.some(key => !key.startsWith('research:file:'))) return undefined;
+    return this.access(() => query(this.files, keys));
+  }
+
+  hasFile(key: string) {
+    return this.access(async () => {
+      const directory = await this.bucket(key);
+      if (!directory) return false;
+      const current = (await this.heads(directory))[0];
+      if (!current || current.deleted) return false;
+      const node = await readJson<Encoded>(directory, 'v-' + current.id + '.json');
+      if (node.type !== 'blob') return undefined; // Let the caller resolve a legacy file pointer.
+      if (!payloadPattern.test(node.path)) throw new Error('本机原文件记录无效。');
+      try {await this.files.getFileHandle(node.path);return true;}
+      catch (error) {if (isMissing(error)) return false;throw error;}
+    });
+  }
 
   private async write(directory: FileSystemDirectoryHandle, parents: Commit[], value: unknown, batch?: string) {
     const id = crypto.randomUUID();
@@ -205,7 +252,7 @@ export class DiskRecords {
     try {
       if (value !== undefined) {encoded = await this.encode(value, written);await writeJson(directory, 'v-' + id + '.json', encoded);}
       await writeJson(directory, publication, commit);
-      return rollback;
+      return {rollback, commit};
     } catch (error) {
       // close() may report an error after the complete commit reached the folder.
       // Do not destroy a published version merely because its acknowledgement
@@ -213,9 +260,9 @@ export class DiskRecords {
       try {
         const published = await readJson<Commit>(directory, publication);
         if (JSON.stringify(published) === JSON.stringify(commit)) {
-          if (value === undefined) return rollback;
+          if (value === undefined) return {rollback, commit};
           const saved = await readJson<Encoded>(directory, 'v-' + id + '.json');
-          if (JSON.stringify(saved) === JSON.stringify(encoded)) {await this.decode(saved);return rollback;}
+          if (JSON.stringify(saved) === JSON.stringify(encoded)) {await this.decode(saved);return {rollback, commit};}
         }
       } catch { /* Publication was not verifiably complete. */ }
       try {await directory.removeEntry(publication);}
@@ -248,57 +295,106 @@ export class DiskRecords {
     });
   }
 
-  /** Pending records stay invisible until the single batch marker is published.
-   * A crashed or interrupted import therefore leaves the previous view intact. */
-  merge<T>(plan: (source: DiskMergeSource) => Promise<{changes: ReadonlyMap<string, unknown>; result: T}>) {
+  /** Read and stage one record at a time. Pending records stay invisible until
+   * a single batch marker is published, even across an interrupted import. */
+  merge<T>(
+    plan: (source: DiskMergeSource, stage: (key: string, value: unknown) => Promise<void>) => Promise<T>,
+    beforePublish: () => void,
+    allowDeletions = false,
+  ) {
     return this.exclusive(async () => {
-      const {changes, result} = await plan({
-        get: key => this.read(key),
-        keys: async prefix => (await this.select(prefix)).map(row => row.key),
-      });
-      if (!changes.size) return result;
       const batch = crypto.randomUUID();
-      const marker = (await this.bucket(batchKey(batch), true))!;
-      const staged: {directory: FileSystemDirectoryHandle; parents: Commit[]; value: unknown}[] = [];
-      for (const [key, value] of changes) {
-        if (value === undefined || !key || key.length > 2000 || key.includes('\0') || key.startsWith('archive-commit:')) {
-          throw new Error('资料包包含无效记录，未合并。');
-        }
-        const directory = (await this.bucket(key, true))!;
-        const parents = await this.heads(directory);
-        if (parents.length > 1) throw new Error('资料同时被修改，两个版本已保留。请核对后重试。');
-        staged.push({directory, parents, value});
-      }
+      const staged = new Map<string, {directory: FileSystemDirectoryHandle; commit: Commit}>();
       const rollbacks: Array<() => Promise<void>> = [];
+      let marker: FileSystemDirectoryHandle | undefined;
+      const source: DiskMergeSource = {
+        get: key => {
+          const pending = staged.get(key);
+          return pending ? this.value(pending.directory, pending.commit) : this.read(key);
+        },
+        keys: async prefix => (await this.select(prefix)).map(row => row.key),
+      };
       try {
-        for (const item of staged) rollbacks.push(await this.write(item.directory, item.parents, item.value, batch));
+        const result = await plan(source, async (key, value) => {
+          if ((!allowDeletions && value === undefined) || !key || key.length > 2000 || key.includes('\0') || key.startsWith('archive-commit:')) {
+            throw new Error('资料包包含无效记录，未合并。');
+          }
+          const directory = (await this.bucket(key, true))!;
+          const previous = staged.get(key);
+          const parents = previous ? [previous.commit] : await this.heads(directory);
+          if (parents.length > 1) throw new Error('资料同时被修改，两个版本已保留。请核对后重试。');
+          const written = await this.write(directory, parents, value, batch);
+          rollbacks.push(written.rollback);
+          staged.set(key, {directory, commit: written.commit});
+        });
+        if (!staged.size) return result;
+        marker = (await this.bucket(batchKey(batch), true))!;
+        beforePublish();
         await this.write(marker, [], batch);
+        this.publishedBatches.add(batch);
+        return result;
       } catch (error) {
-        // Never discard a batch whose marker might have reached the disk.
-        const absent = await this.heads(marker, new Map(), true).then(commits => commits.length === 0, () => false);
-        if (absent) await Promise.allSettled(rollbacks.map(rollback => rollback()));
+        // A failed acknowledgement must not discard a visible batch.
+        const absent = !marker || await this.heads(marker, new Map(), true).then(commits => commits.length === 0, () => false);
+        if (absent) {
+          for (const rollback of rollbacks.reverse()) await rollback().catch(() => {});
+        }
         throw error;
       }
-      this.publishedBatches.add(batch);
-      return result;
     });
+  }
+
+  private async indexKey(directory: FileSystemDirectoryHandle): Promise<string | undefined> {
+    const id = directory.name;
+    const known = this.keys.get(id);
+    if (known !== undefined) return known;
+    const pending = this.pendingKeys.get(id);
+    if (pending) return pending;
+    if (this.pendingKeys.size >= indexBatchSize) {
+      // Two independent enumerations need not encounter buckets in the same
+      // order. Share the concurrency limit across both enumerations.
+      await Promise.race(this.pendingKeys.values()).catch(() => {});
+      return this.indexKey(directory);
+    }
+    const read = readJson<string>(directory, 'key.json').then(async key => {
+      if (typeof key !== 'string' || await hashKey(key) !== id) throw new Error('资料库目录索引损坏。');
+      this.keys.set(id, key);
+      return key;
+    }).catch(error => {
+      if (isMissing(error) || error instanceof SyntaxError) return undefined;
+      throw error;
+    }).finally(() => this.pendingKeys.delete(id));
+    this.pendingKeys.set(id, read);
+    return read;
+  }
+
+  private async *indexedDirectories() {
+    const batch: FileSystemDirectoryHandle[] = [];
+    const readBatch = () => Promise.all(batch.splice(0).map(async directory => ({
+      directory, key: await this.indexKey(directory),
+    })));
+    // Enumerate afresh so imports and other processes' publications remain
+    // visible. Only immutable key metadata is prefetched, never book contents.
+    for await (const entry of entries(this.root)) {
+      if (entry.kind !== 'directory' || !/^[a-f0-9]{64}$/.test(entry.name)) continue;
+      const directory = entry as FileSystemDirectoryHandle;
+      const key = this.keys.get(entry.name);
+      if (!batch.length && key !== undefined) {
+        yield {directory, key};
+        continue;
+      }
+      batch.push(directory);
+      if (batch.length === indexBatchSize) yield* await readBatch();
+    }
+    if (batch.length) yield* await readBatch();
   }
 
   private select(prefix: string, after?: string) {
     return this.access(async () => {
       const selected: {key: string; directory: FileSystemDirectoryHandle; commit: Commit}[] = [];
       const visibility = new Map<string, boolean>();
-      for await (const entry of entries(this.root)) {
-        if (entry.kind !== 'directory' || !/^[a-f0-9]{64}$/.test(entry.name)) continue;
-        const directory = entry as FileSystemDirectoryHandle;
-        let key = this.keys.get(entry.name);
-        if (key === undefined) {
-          try { key = await readJson<string>(directory, 'key.json'); }
-          catch (error) { if (isMissing(error) || error instanceof SyntaxError) continue; throw error; }
-          if (typeof key !== 'string' || await hashKey(key) !== entry.name) throw new Error('资料库目录索引损坏。');
-          this.keys.set(entry.name, key);
-        }
-        if (key.startsWith('archive-commit:') || prefix && !key.startsWith(prefix)) continue;
+      for await (const {key, directory} of this.indexedDirectories()) {
+        if (key === undefined || key.startsWith('archive-commit:') || !key.startsWith(prefix)) continue;
         const heads = await this.heads(directory, visibility);
         if (heads[0] && !heads[0].deleted && (!after || key > after)) selected.push({key, directory, commit: heads[0]});
         if (!prefix) {
@@ -313,7 +409,24 @@ export class DiskRecords {
     });
   }
 
+  async listRevisions(prefix: string): Promise<RecordRevision[]> {
+    const query = (this.root as Directory).queryRecords;
+    if (query && catalogPrefixes.some(value => value === prefix)) {
+      return this.access(async () => (await query({prefix, revisionsOnly: true})).map(({key, revision}) => ({key, revision})));
+    }
+    return (await this.select(prefix)).map(({key, commit}) => ({key, revision: commit.id}));
+  }
+
   async list<T>(prefix: string, after?: string, limit = Infinity) {
+    const query = (this.root as Directory).queryRecords;
+    if (query && catalogPrefixes.some(value => value === prefix)) {
+      return this.access(async () => {
+        const rows = await query({prefix, after, limit: Number.isFinite(limit) ? limit : undefined, revisionsOnly: false});
+        const decoded: {key: string; value: T}[] = [];
+        for (const row of rows) decoded.push({key: row.key, value: await this.indexedValue<T>(row)});
+        return decoded;
+      });
+    }
     const result: {key: string; value: T}[] = [];
     for (const item of (await this.select(prefix, after)).slice(0, limit)) {
       result.push({key: item.key, value: await this.access(() => this.value(item.directory, item.commit)) as T});

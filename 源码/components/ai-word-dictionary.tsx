@@ -11,7 +11,7 @@ export default function AIWordDictionary(props:AIWordDictionaryProps){
       :!headword?<p className="analysis-help">确认原形后可查看常见词义。</p>
       :busy?<p className="analysis-help" role="status">正在查询常见词义…</p>
       :error?<><p className="analysis-help" role="alert">{error}</p><Button type="button" variant="outline" size="sm" onClick={retry}>重试词典查询</Button></>
-      :result?.groups.length?<><p className="analysis-help">常见词义</p><ul className="dictionary-entries">{result.groups.map(group=><li key={group.pos}><div className="dictionary-entry"><span className="dictionary-pos" lang="en">{group.pos}</span><p>{group.meanings.join('；')}</p></div></li>)}</ul></>
+      :result?.groups.length?<ul className="dictionary-entries">{result.groups.map(group=><li key={group.pos}><div className="dictionary-entry"><span className="dictionary-pos" lang="en">{group.pos}</span><span className="dictionary-entry-gloss">{group.meanings.join('；')}</span></div></li>)}</ul>
       :<p className="analysis-help">暂未能确认这个词条的常见释义。</p>}
   </section>;
 }

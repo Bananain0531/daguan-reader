@@ -271,9 +271,7 @@ try {
     const message = answer('QA_VISION_ANSWER: QA_SAMEPAGE_COMPARISON：比较本页两张图像');
     const sources = message.locator('.research-image-message-sources button'); assert.equal(await sources.count(), 2);
     await sources.nth(0).click(); await settled(1); sameRegion(await outline(), samePagePayload.previousImages[0].image.region);
-    await message.locator('.research-result .research-citations button').first().click();
-    await page.getByLabel('已收藏图片的原文位置', {exact: true}).waitFor({state: 'detached'});
-    assert.equal(await page.getByLabel('论文页码', {exact: true}).inputValue(), '1');
+    assert.equal(await message.locator('.research-result button').count(), 0);
     await sources.nth(1).click(); sameRegion(await outline(), second);
     await saveAnswer('QA_VISION_ANSWER: QA_SAMEPAGE_COMPARISON：比较本页两张图像');
     const note = (await storedNotes()).find(value => value.content.includes('QA_SAMEPAGE_COMPARISON'));

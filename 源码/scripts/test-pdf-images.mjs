@@ -11,9 +11,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, '.sites-runtime/pdf-image-tests');
 fs.mkdirSync(output, {recursive: true});
 preparePdfWorker();
-for (const name of ['book-images', 'pdf-book-import']) {
+for (const name of ['book-images', 'pdf-text-content', 'pdf-book-import']) {
   let source = fs.readFileSync(path.join(root, `lib/${name}.ts`), 'utf8');
-  source = source.replaceAll("from './book-images'", "from './book-images.mjs'");
+  source = source.replace(/from '\.\/(book-images|pdf-text-content)'/g, "from './$1.mjs'");
   if (name === 'pdf-book-import') source = source.replace("'/vendor/pdf.worker.min.mjs?v=legacy-' + pdfjs.version", 'globalThis.__pdfWorkerUrl');
   fs.writeFileSync(path.join(output, `${name}.mjs`), ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText);
 }

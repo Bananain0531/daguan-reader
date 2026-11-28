@@ -14,7 +14,7 @@ function compile(source,name){
     .replace("from '@reader/lib/reader-save-lifecycle'","from './reader-save-lifecycle.mjs'");
   fs.writeFileSync(path.join(output,name+'.mjs'),result);
 }
-compile(path.resolve(here,'../reader-source/lib/reader-save-lifecycle.ts'),'reader-save-lifecycle');
+compile(path.resolve(here,'../lib/reader-save-lifecycle.ts'),'reader-save-lifecycle');
 compile(path.join(here,'src/close-guard.ts'),'close-guard');
 fs.writeFileSync(path.join(output,'close-ipc.mjs'),'export const invoke=(command,args)=>globalThis.__CLOSE_INVOKE__(command,args);');
 const lifecycle=await import(pathToFileURL(path.join(output,'reader-save-lifecycle.mjs')));

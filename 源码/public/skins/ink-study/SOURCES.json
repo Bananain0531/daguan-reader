@@ -1,0 +1,25 @@
+{
+  "name": "墨色书房 · 续读书案",
+  "skin": "ink-study",
+  "tool": "built-in image_gen",
+  "assets": [
+    {
+      "file": "continue.webp",
+      "prompt": "A hand-printed editorial illustration for a literary reader's wide panoramic banner, 3:1 composition, full bleed art. The quiet window of an ink-green reading room seen slightly from above in warm afternoon light. From left to right: a broad almost empty desk in soft parchment shadow, an open ivory book with a gentle curving spine lying flat in sunlight at x=.59, an intimate 3-volume stack of dark teal-green and muted brown cloth-bound sewn books with tiny gold bands on the right at x=.80, behind them a dark green wooden lattice window casting long soft diagonal geometric shadows over the warm timber. Outside the window just a few muted leafy sage shapes. Simplified sophisticated gouache and woodcut editorial art on a subtly grained sheet. Confident painterly silhouettes and carefully observed book structure, warm honey and ink-green restraint, one warm highlight on the page and a cooler dark frame near the right edge. Art is calm, unpretentious and rich like a beautiful printed book jacket; no photography, no 3D rendering, no title, no readable text, no human or hand, no frames/UI. Keep the important visual subjects in the middle horizontal third vertically, usable for shallow horizontal crops and the right half visible on a phone."
+    },
+    {
+      "file": "continue-day.webp",
+      "prompt": "An original high-key editorial illustration for the daytime theme of a Chinese ebook reader. Long landscape composition, wide 3:1. White paper of a book page extends visually all the way to the left edge, large unpainted white margins. On the right-hand half, a quietly observed close view of an open book on a very pale ash-wood library desk, behind it two closed linen books in pale sage and pale warm gray, part of a white window casement cropped at far right casting soft angled daylight, an out-of-focus olive branch shadow. Modern delicate watercolor and fine graphite on warm white cotton paper, minimal precise drawing, translucent pigment, bleached whites, a small amount of rich graphite edge on book bindings, subtle gray-green shadows, no dark filled shapes. Main illustrated objects sit around right center (60–80% across and 50–60% down), at medium scale and recognizable in a narrow banner crop. Contemporary book publisher's endpaper, no image borders, no lettering, no text, no people, no logos, no UI."
+    }
+  ],
+  "jacketSeries": {
+    "files": [
+      "jacket-magnolia.webp",
+      "jacket-coast.webp",
+      "jacket-loggia.webp",
+      "jacket-fern.webp"
+    ],
+    "tool": "built-in image_gen",
+    "prompt": "One flat printmaker's PROOF SHEET containing four different coordinated, fully finished Chinese literary book binding designs, exactly 2 by 2 contiguous equal rectangular panels arranged as a strict grid. Square overall canvas. No words, no letters, no glyphs, no numerals, no fake titles, no graphic labels, no mockup, no 3D books, no margins or gutters, no dividers: ink fills the entire sheet. Each panel is a single harmonious colored uncoated book cover design, artwork concentrated in the bottom third and far right edge with the entire top-left through middle-left nearly plain and deliberately light, to print a black title there later. TOP LEFT: pale celadon cotton paper, refined darker sage blockprint of a sweeping magnolia branch and large ivory magnolia blossoms with a few ochre stamens, asymmetrical diagonal from lower right. TOP RIGHT: pale blue-grey paper, Japanese-style traditional woodblock engraving of narrow rolling indigo sea swells and distant coast, understated broken white wavecrests, lower third only. BOTTOM LEFT: light apricot paper with an elegant mid-century lithographic architectural balcony and graceful arched reading-room windows, small terracotta ochre shapes and cream sunlight shifted right and bottom, restrained large graphic shapes. BOTTOM RIGHT: light oat cream paper, dark olive engraved fern fronds with sharply observed compound leaflets rising from the lower right and a small brass-colored botanical print detail, botanical press endpaper. Different from one another in composition, calm but memorable, masterful hand-drawn economical contours, restrained ink overlap and tactile paper, strong graphic silhouettes at thumbnail scale. Use EXACT quadrant boundaries, absolutely no shared objects across boundaries. Soft light enough in each panel's top half for overlaid deep charcoal typography. A lively limited-edition print series designed for a contemporary white and green private library, not photographs."
+  }
+}

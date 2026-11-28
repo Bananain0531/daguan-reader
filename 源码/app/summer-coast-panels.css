@@ -1,0 +1,228 @@
+html:root[data-app-skin="summer-coast"][data-app-theme] {
+  /* Painted shop joinery, sun-warmed canvas and the small brass edge of a latch. */
+  --coast-frame: color-mix(in srgb, var(--coast-sea) 38%, var(--app-surface));
+  --coast-canvas: repeating-linear-gradient(90deg,
+    var(--coast-mint) 0 15px, var(--coast-shell) 15px 29px);
+  --coast-key: color-mix(in srgb, var(--coast-lemon) 33%, var(--app-surface));
+  --coast-desk: linear-gradient(145deg, var(--coast-shell), var(--app-surface) 42%, var(--app-soft));
+
+  & [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.mobile-book-toolbar,.rpv-phone-toolbar) {
+    color: var(--app-ink);
+    border-color: var(--coast-frame);
+    background: linear-gradient(100deg, var(--coast-mint), var(--app-surface) 45%, var(--coast-shell));
+  }
+  & body [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar) .desktop-reading-settings {
+    color: var(--app-ink);
+    background: var(--coast-key);
+    border: 1px solid var(--coast-frame);
+    border-radius: 8px;
+  }
+  & body [data-reader-view="reader"] .desktop-reading-settings:hover:not(:disabled) {
+    color: var(--app-accent);
+    border-color: var(--app-accent);
+    background: var(--app-selected);
+  }
+  & [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.rpv-phone-toolbar,.mobile-book-toolbar)
+    button:is([aria-pressed="true"],.is-active) {
+    color: var(--app-accent);
+    background: var(--app-selected);
+    box-shadow: inset 0 0 0 1px var(--coast-frame);
+  }
+  & :is(.reader-horizontal-controls,.rpv-pane-controls,.rpv-pane-pagination,.paged-reader-footer,.mobile-book-bottom) {
+    color: var(--app-ink);
+    background-color: var(--app-surface);
+    border-color: var(--app-line);
+  }
+
+  /* The valance follows the top of each drawer. It occupies no reading space. */
+  & body :is([data-slot="sheet-content"],[data-slot="dialog-content"],.reader-assistant,.en-notes-panel,.zh-drawer) {
+    color: var(--app-ink);
+    border-color: var(--app-line);
+    background: var(--coast-canvas) left top / 100% 7px no-repeat,
+      var(--coast-desk) var(--app-surface);
+  }
+  & .local-data-sheet[data-slot="sheet-content"] {
+    border: 0;
+  }
+  & .local-data-sheet :is(.local-data-body,.local-data-section,.local-data-export,.local-data-import) {
+    background: transparent;
+    border-color: var(--app-line);
+  }
+  & .local-data-sheet [data-slot="sheet-header"] {
+    background: linear-gradient(90deg, var(--coast-mint), transparent) left bottom / 100% calc(100% - 7px) no-repeat;
+    border-color: var(--coast-frame);
+  }
+  & :is(.reading-settings-sheet,.local-data-sheet,.mobile-record-detail) [data-slot="sheet-title"],
+  & :is(.en-notes-heading,.zh-panel-heading) h2,
+  & .reader-assistant :is(.assistant-head,.research-assistant-heading) > strong {
+    color: var(--app-ink);
+    font-weight: 680;
+  }
+  & .local-data-library-line > svg,
+  & .local-import-choice > .local-import-symbol {
+    color: var(--coast-sea);
+    background-color: var(--coast-mint);
+    border-radius: 7px;
+    padding: 5px;
+    box-sizing: content-box;
+  }
+  & .local-import-choice,
+  & :is(.local-data-export,.local-data-import) [data-slot="button"] {
+    border-radius: 8px;
+  }
+  & .local-import-choice {
+    background-color: var(--app-surface);
+    border-color: var(--coast-frame);
+  }
+  & .local-import-choice:hover:not(:disabled) {
+    background-color: var(--app-selected);
+    border-color: var(--coast-sea);
+  }
+
+  & .reader-assistant .reader-assistant-nav,
+  & :is(.reading-settings-tabs > [data-slot="tabs-list"],.mobile-hub-segments) {
+    color: var(--app-ink);
+    background: var(--coast-mint);
+    border-radius: 9px;
+  }
+  & .reader-assistant-nav {
+    --assistant-tab-fill: var(--coast-key);
+    --assistant-tab-radius: 6px;
+    --assistant-tab-edge: 2px solid var(--coast-frame);
+  }
+  & .reading-settings-tabs > [data-slot="tabs-list"]::before,
+  & :is(.mobile-hub-segments button[aria-pressed="true"],.en-notes-tabs button.active,.zh-panel-tabs button[aria-selected="true"]) {
+    color: var(--app-ink);
+    background: var(--coast-key);
+    border-radius: 6px;
+    box-shadow: inset 0 -2px var(--coast-frame);
+  }
+  & :is(.reading-settings-tabs [data-slot="tabs-trigger"][data-state="active"],.reader-assistant .reader-assistant-nav > button.active) {
+    color: var(--app-ink);
+  }
+  & :is(.reading-settings-sheet,.local-data-sheet,.reader-assistant,.en-note-dialog,.zh-note-dialog,.mobile-record-filters)
+    :is(select,textarea,input:not([type="range"],[type="checkbox"],[type="radio"],[type="file"])) {
+    color: var(--app-ink);
+    background-color: var(--app-surface);
+    border-color: var(--coast-frame);
+    border-radius: 6px;
+  }
+  & :is(.reading-settings-sheet,.local-data-sheet,.reader-assistant) :is(input,textarea,select) {
+    accent-color: var(--coast-sea);
+    caret-color: var(--coast-sea);
+  }
+  & :is(.en-note-card,.zh-note-card,.research-note,.record-inline-detail,.records-book-groups,.mobile-settings-group) {
+    background-color: var(--app-surface);
+    border-color: var(--app-line);
+  }
+  & :is(.desktop-records-page,.mobile-hub-page) {
+    background: linear-gradient(180deg, var(--coast-shell), var(--app-bg) 36%, var(--coast-mint));
+  }
+  & .records-book-toggle[aria-expanded="true"] {
+    color: var(--app-ink);
+    background-color: var(--coast-mint);
+  }
+  & body :is([data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="alert-dialog-content"]) {
+    color: var(--app-ink);
+    border-color: var(--coast-frame);
+    border-radius: 9px;
+    background-color: var(--app-surface);
+    box-shadow: var(--app-shadow);
+  }
+  & :is([data-slot="dropdown-menu-item"],[data-slot="select-item"])[data-highlighted] {
+    color: var(--app-accent);
+    background: var(--app-selected);
+  }
+  /* The two phone lists share one sheet of sea-salt paper. The same coast
+     that opens the shelf only shows through the foot of the page. */
+  &[data-mobile-layout] .mobile-hub-page:is([data-hub-page="records"], [data-hub-page="settings"]) {
+    --hub-paper: color-mix(in srgb, var(--app-surface) 68%, var(--app-bg));
+    --hub-rule: color-mix(in srgb, var(--hub-paper) 30%, var(--app-line));
+    --hub-wash: linear-gradient(to bottom, var(--hub-paper) 42%,
+      color-mix(in srgb, var(--hub-paper) 96%, transparent) 72%,
+      color-mix(in srgb, var(--hub-paper) 84%, transparent));
+
+    background: var(--hub-paper);
+
+    & > .mobile-hub-heading {
+      border-color: var(--hub-rule);
+      background: transparent;
+    }
+
+    & :is(.mobile-settings-group, .records-book-groups, .mobile-hub-segments) {
+      background: transparent;
+      border-color: var(--hub-rule);
+    }
+
+    & :is(.mobile-hub-action, .records-book-group) {
+      border-color: var(--hub-rule);
+    }
+
+    & .mobile-hub-segments button[aria-pressed="true"] {
+      background: transparent;
+      color: var(--coast-sea);
+      border-radius: 0;
+      border-bottom-color: var(--coast-sea);
+      box-shadow: none;
+    }
+
+    & :is(.records-book-toggle[aria-expanded="true"], .mobile-hub-action:active) {
+      background: color-mix(in srgb, var(--coast-mint) 55%, var(--hub-paper));
+    }
+  }
+
+  &[data-mobile-layout][data-shelf-landscape] .mobile-hub-page:is([data-hub-page="records"], [data-hub-page="settings"]) {
+    background-image: var(--hub-wash), url('/skins/summer-coast/cover.webp');
+    background-position: center, center 68%;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  &[data-mobile-layout] .research-phone-assistant .research-assistant {
+    background: transparent;
+  }
+}
+
+/* The stationery is a separate preference. Only the text-reader substrate and
+   its swatch receive the artwork; PDF canvases retain the source document. */
+:is(:root[data-reading-paper="sea-salt-paper"],[data-paper-option="sea-salt-paper"]) {
+  --sea-salt-stock: #fdf8eb;
+  --reading-paper-fill: var(--sea-salt-stock);
+  --reading-paper-edge: transparent;
+  --sea-salt-light: linear-gradient(rgb(250 248 238 / 8%) 0 0);
+  --sea-salt-blend: normal;
+  --sea-salt-scroll-origin: border-box, content-box;
+}
+:root[data-app-theme="dark"][data-reading-paper="sea-salt-paper"],
+:root[data-app-theme="dark"] [data-paper-option="sea-salt-paper"] {
+  --reading-paper-fill: #1d3034;
+  /* Removing the ivory ground preserves the painted wave crests as light
+     reflections. Screen lifts them onto the night paper beneath the text. */
+  --sea-salt-light: linear-gradient(#47666a 0 0),
+    linear-gradient(var(--reading-paper-fill) 0 0), linear-gradient(var(--sea-salt-stock) 0 0);
+  --sea-salt-blend: color, screen, difference, normal;
+  --sea-salt-scroll-origin: border-box, border-box, border-box, content-box;
+}
+:root[data-reading-paper="sea-salt-paper"] :is(.paged-reader-paper,.mobile-scroll-reader),
+.reader-paper-swatch[data-paper-option="sea-salt-paper"] {
+  background-color: var(--sea-salt-stock);
+  background-image: var(--sea-salt-light), url('/skins/summer-coast/paper.webp');
+  background-blend-mode: var(--sea-salt-blend);
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: 100% 100%;
+}
+/* In continuous reading the fixed phone controls cover the outer padding. */
+:root[data-mobile-layout][data-reading-paper="sea-salt-paper"] .mobile-scroll-reader {
+  background-origin: var(--sea-salt-scroll-origin);
+}
+
+@media (forced-colors: active) {
+  html:root[data-app-skin="summer-coast"][data-app-theme] {
+    --coast-canvas: none;
+    --coast-desk: none;
+  }
+  :root[data-reading-paper="sea-salt-paper"] :is(.paged-reader-paper,.mobile-scroll-reader),
+  .reader-paper-swatch[data-paper-option="sea-salt-paper"] {
+    background-image: none;
+  }
+}

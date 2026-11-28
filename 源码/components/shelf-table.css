@@ -1,0 +1,98 @@
+html:root.transight-native .reading-shelf[data-shelf-view] .reading-shelf-tools {
+  grid-template-columns: minmax(0,310px) auto 114px minmax(0,1fr);
+}
+html:root.transight-native .reading-shelf .reading-shelf-tools>.shelf-view-toggle {
+  grid-column: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-height: 42px;
+  padding: 2px;
+  border: 1px solid var(--app-line);
+  border-radius: 7px;
+  background: var(--app-surface);
+}
+html:root.transight-native .reading-shelf .shelf-view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--app-muted);
+}
+html:root.transight-native .reading-shelf .shelf-view-toggle button[aria-pressed=true] { background:var(--app-selected);color:var(--app-accent); }
+.shelf-view-toggle button:hover { background:var(--app-soft); }
+.shelf-view-toggle button:focus-visible,.shelf-table-open:focus-visible { outline:2px solid var(--app-accent);outline-offset:-3px; }
+html:root.transight-native .reading-shelf .reading-shelf-continue.is-empty { cursor:default; }
+html:root.transight-native .reading-shelf .reading-shelf-continue .shelf-continue-placeholder-action { visibility:hidden;min-height:42px; }
+html:root.transight-native .reading-shelf[data-shelf-view=table] .reading-shelf-grid {
+  --shelf-table-columns: minmax(180px,1fr) minmax(100px,.55fr) 64px 86px 212px;
+  display:grid;
+  grid-template-columns:var(--shelf-table-columns);
+  align-items:stretch;
+  gap:0;
+  overflow-x:auto;
+  padding-bottom:2px;
+  border-bottom:1px solid var(--app-line);
+  scrollbar-color:var(--app-line) transparent;
+}
+.shelf-table-heading,.reading-shelf[data-shelf-view=table] .reading-shelf-slot,
+html:root.transight-native .reading-shelf .shelf-table-row {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:subgrid;
+}
+.shelf-table-heading { padding-block:12px;border-bottom:1px solid var(--app-line);color:var(--app-muted);font-size:12px; }
+.shelf-table-heading>span { padding-inline:12px; }
+html:root.transight-native .reading-shelf .shelf-table-row {
+  align-items:center;
+  min-height:70px;
+  border:0;
+  border-bottom:1px solid var(--app-line);
+  border-radius:0;
+  box-shadow:none;
+  transform:none;
+  overflow:visible;
+  background:var(--app-surface);
+}
+html:root.transight-native .reading-shelf .shelf-table-row:hover { background:var(--app-soft);box-shadow:none;transform:none; }
+.shelf-table-open {
+  grid-column:1/5;
+  display:grid;
+  grid-template-columns:subgrid;
+  align-items:center;
+  min-width:0;
+  min-height:70px;
+  text-align:start;
+  color:var(--app-ink);
+}
+.shelf-table-open>* { min-width:0;padding:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.shelf-table-open strong { font-size:14px;font-weight:600; }
+.shelf-table-open>span { font-size:12px;color:var(--app-muted);font-variant-numeric:tabular-nums; }
+html:root.transight-native .reading-shelf .shelf-table-row>.reading-shelf-card-actions {
+  grid-column:5;
+  grid-row:1;
+  padding:0 8px;
+  min-height:44px;
+  justify-content:flex-start;
+  gap:2px;
+}
+html:root.transight-native .reading-shelf .shelf-table-row>.reading-shelf-card-actions button { min-height:36px;height:auto;padding:6px;font-size:11px; }
+html:root.transight-native .reading-shelf .shelf-table-row>.reading-shelf-card-actions svg { width:14px; }
+html:root.transight-native .reading-shelf .shelf-table-row>.mobile-shelf-actions { grid-column:5;grid-row:1;position:static;justify-self:start; }
+html:root.transight-native .reading-shelf .shelf-table-row>.research-shelf-rename { grid-column:1/-1; }
+html:root.transight-native .reading-shelf .shelf-table-row>.book-preparation { grid-column:1/5;grid-row:2;margin:0 12px 8px; }
+html:root.transight-native .reading-shelf[data-shelf-view=table] .reading-shelf-grid:empty { display:none; }
+@media(max-width:1000px) {
+  html:root.transight-native .reading-shelf[data-shelf-view] .reading-shelf-tools { grid-template-columns:minmax(0,1fr) auto 104px; }
+  html:root.transight-native .reading-shelf .reading-shelf-tools>div:not(.shelf-view-toggle) { grid-column:1/-1; }
+}
+html:root.transight-native[data-mobile-layout] .reading-shelf[data-shelf-view] .reading-shelf-tools { grid-template-columns:minmax(0,1fr) auto;gap:8px; }
+html:root.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools>.shelf-view-toggle { display:flex;grid-column:2;grid-row:1; }
+html:root.transight-native[data-mobile-layout] .reading-shelf .shelf-view-toggle button { width:44px;min-height:42px;height:42px; }
+html:root.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools>.reader-select { grid-column:1; }
+html:root.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools>.shelf-dictionary-import { grid-column:2;justify-self:end; }
+html:root.transight-native[data-mobile-layout] .reading-shelf[data-shelf-view=table] .reading-shelf-grid { --shelf-table-columns:minmax(160px,1fr) 120px 60px 80px 56px; }
+html:root.transight-native[data-mobile-layout] .reading-shelf .shelf-table-row .mobile-shelf-more { position:static;width:44px;min-height:44px; }

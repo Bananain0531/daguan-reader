@@ -74,7 +74,7 @@ try{
     if(id==='../nearby-analysis')return `export const nearbyMaterial=()=>({});`;
     if(id==='./retrieval-worker?worker')return `export default class Worker {}`;
     if(id==='./retrieval-core')return `export const createLocalIndex=()=>({});export const retrieveEvidence=()=>({});`;
-    if(id==='./preprocessing')return `export const lookupPreprocessedScenes=()=>[];`;
+    if(id==='./preprocessing')return `export const lookupPreparedReading=()=>undefined;`;
     if(id==='../analysis-demo')return `export const analyzeDemo=()=>{throw Error('Summary must not fall back to demo');};`;
     return undefined;
   })]});

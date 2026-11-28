@@ -1,11 +1,13 @@
 import {invoke} from '@tauri-apps/api/core';
 import {nativeFileError} from './native-file-error';
-import {installDiskLibraryProvider, prepareDiskLibraryImport, selectDiskLibrary} from '@reader/lib/local-data/disk-library';
+import {getDiskLibraryState,installDiskLibraryProvider, selectDiskLibrary, restoreDiskLibrary} from '@reader/lib/local-data/disk-library';
+import {installReaderLibraryTransitions} from '@reader/lib/library-transition';
+import type {RecordQuery} from '@reader/lib/local-data/disk-records';
 import {portableFileHasher} from '@reader/lib/portable-files';
 
 const CHUNK = 256 * 1024, SMALL_FILE = 256 * 1024;
-const MEMORY_BUDGET = 16 * 1024 * 1024, DISK_BUDGET = 1024 * 1024 * 1024, CACHE_ENTRIES = 8192;
-type Entry = {id: string; name: string; kind: 'file' | 'directory'};
+const MEMORY_BUDGET = 16 * 1024 * 1024, SMALL_CACHE_ENTRIES = 4096;
+type Entry = {id: string; name: string; kind: 'file' | 'directory'; recordQuery?: boolean};
 const capabilities = new WeakMap<object, Entry>();
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {return await invoke<T>(command, args);} catch (value) {throw nativeFileError(value);}
@@ -13,12 +15,12 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 let readCache: Promise<FileSystemDirectoryHandle | undefined> | undefined;
 const content = new Map<string, Promise<Blob>>();
 const smallReady = new Map<string, number>();
-let memoryBytes = 0, diskBytes = 0;
+let memoryBytes = 0;
 function trimSmall(required: number) {
   // Evict only resolved in-memory cache mappings. Existing File/Blob consumers
   // retain their immutable bytes; no OPFS entry or active snapshot is deleted.
   for (const [key, bytes] of smallReady) {
-    if (memoryBytes + required <= MEMORY_BUDGET && content.size < CACHE_ENTRIES) break;
+    if (memoryBytes + required <= MEMORY_BUDGET && smallReady.size < SMALL_CACHE_ENTRIES) break;
     smallReady.delete(key);content.delete(key);memoryBytes -= bytes;
   }
 }
@@ -55,13 +57,13 @@ async function readFile(entry: Entry): Promise<File> {
   if (previous) {const bytes = smallReady.get(key);if (bytes !== undefined) {smallReady.delete(key);smallReady.set(key, bytes);}await call('native_files_release_import', {id: file.id});return new File([await previous], entry.name);}
   const inMemory = file.bytes <= SMALL_FILE;
   trimSmall(inMemory ? file.bytes : 0);
-  if (content.size >= CACHE_ENTRIES || (inMemory ? memoryBytes + file.bytes > MEMORY_BUDGET : diskBytes + file.bytes > DISK_BUDGET)) {
+  if (inMemory && memoryBytes + file.bytes > MEMORY_BUDGET) {
     await call('native_files_release_import', {id: file.id});
     throw new Error('本次阅读缓存额度已满。已打开的资料会保留，请关闭并重新打开 App 后重试。');
   }
-  if (inMemory) memoryBytes += file.bytes; else diskBytes += file.bytes;
+  if (inMemory) memoryBytes += file.bytes;
   const pending = readSnapshot(file, inMemory).then(blob => {if (inMemory) smallReady.set(key, file.bytes);return blob;}).catch(value => {
-    content.delete(key);smallReady.delete(key);if (inMemory) memoryBytes -= file.bytes; else diskBytes -= file.bytes;throw value;
+    content.delete(key);smallReady.delete(key);if (inMemory) memoryBytes -= file.bytes;throw value;
   });
   content.set(key, pending);
   return new File([await pending], entry.name);
@@ -126,6 +128,13 @@ function handle(entry: Entry): FileSystemHandle {
   const base = {kind: entry.kind, name: entry.name, async isSameEntry(other: FileSystemHandle) {return capabilities.get(other)?.id === entry.id;}};
   const result = entry.kind === 'file' ? {...base, getFile: () => readFile(entry), createWritable: () => writable(entry)} : {
     ...base,
+    hasResearchFiles: entry.recordQuery ? (files: FileSystemDirectoryHandle, keys: string[]) => {
+      const folder = capabilities.get(files);
+      if (!folder) throw new Error('当前资料文件夹没有原生授权。');
+      return call<Array<boolean | null>>('native_folder_has_research_files', {id: entry.id, files: folder.id, keys});
+    } : undefined,
+    queryRecords: entry.recordQuery ? (options: Parameters<RecordQuery>[0]) =>
+      call<Awaited<ReturnType<RecordQuery>>>('native_folder_query_records', {id: entry.id, ...options}) : undefined,
     async getDirectoryHandle(name: string, options?: FileSystemGetDirectoryOptions) {return handle(await call<Entry>('native_folder_child', {id: entry.id, name, kind: 'directory', create: !!options?.create})) as FileSystemDirectoryHandle;},
     async getFileHandle(name: string, options?: FileSystemGetFileOptions) {return handle(await call<Entry>('native_folder_child', {id: entry.id, name, kind: 'file', create: !!options?.create})) as FileSystemFileHandle;},
     async *values() {for (const item of await call<Entry[]>('native_folder_list', {id: entry.id})) yield handle(item);},
@@ -134,22 +143,36 @@ function handle(entry: Entry): FileSystemHandle {
   };
   capabilities.set(result, entry);return result as FileSystemHandle;
 }
+/** Appearance only; native Rust enforces the actual storage platform. */
+export function isAndroidNative() {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && /Android/i.test(navigator.userAgent);
+}
 export function installNativeFolderStorage() {
   if (!('__TAURI_INTERNALS__' in window)) return;
+  installReaderLibraryTransitions();
   installDiskLibraryProvider({
-    async chooseFolder() {const entry = await call<Entry | null>('native_folder_pick');if (!entry) throw new DOMException('已取消文件夹选择。', 'AbortError');return handle(entry) as FileSystemDirectoryHandle;},
+    storage: isAndroidNative() ? 'app-private' : undefined,
+    async listPrivateFolderIds() {return call<string[]>('native_folder_private_ids');},
+    async chooseFolder() {
+      const library = getDiskLibraryState();
+      if (isAndroidNative() && library.status === 'disconnected' && library.id) {
+        const restored = await call<Entry | null>('native_folder_restore', {libraryId: library.id});
+        if (!restored) throw new Error('应用内资料库暂时无法打开。请重新启动应用，不会自动创建空资料库替换原资料。');
+        return handle(restored) as FileSystemDirectoryHandle;
+      }
+      const entry = await call<Entry | null>('native_folder_pick');if (!entry) throw new DOMException('已取消文件夹选择。', 'AbortError');return handle(entry) as FileSystemDirectoryHandle;},
     async restoreFolder(libraryId) {const entry = await call<Entry | null>('native_folder_restore', {libraryId});return entry ? handle(entry) as FileSystemDirectoryHandle : undefined;},
+    async location(libraryId) {if (!isAndroidNative()) return call<string>('native_folder_location', {libraryId});},
     async openFolder(libraryId) {await call<void>('native_folder_open_location', {libraryId});},
     async rememberFolder(libraryId, folder) {const entry = capabilities.get(folder);if (!entry) throw new Error('此文件夹没有原生授权。');await call('native_folder_remember', {id: entry.id, libraryId});},
   });
 }
-export async function selectNativeFolderLibrary(options: {copyLegacyWorkspace?: string; beforeActivate?: () => Promise<boolean>; onProgress?: (message: string) => void} = {}) {
-  if (!options.copyLegacyWorkspace) return selectDiskLibrary('auto', options.beforeActivate);
-  const target = await prepareDiskLibraryImport();
-  try {
-    const {copyLocalArchiveRecords} = await import('@reader/lib/local-data/backup');
-    await copyLocalArchiveRecords(options.copyLegacyWorkspace, target.id, {onProgress: options.onProgress});
-    if (options.beforeActivate && !await options.beforeActivate()) throw new DOMException('资料库切换已取消，原资料保留。', 'AbortError');
-    await target.activate();return {id: target.id, name: target.name};
-  } catch (value) {await target.discard().catch(() => {});throw value;}
+export async function selectNativeFolderLibrary(){
+  return selectDiskLibrary('auto');
+}
+// Startup only restores a remembered capability. Creating a library always
+// requires the user's folder selection; never fall back to the system drive.
+let opening:Promise<void>|undefined;
+export function initializeLocalLibrary(){
+  return opening??=restoreDiskLibrary();
 }

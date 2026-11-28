@@ -1,23 +1,38 @@
-'use client';
-import {localGet,localSet,activeLocalWorkspace} from '../local-data/database';
-import type {AccountAIConnection} from '../ai-connection-types';
-import {readerJSON} from '../reader-json';
-let account:string|null|undefined;
-const identityKey='ai:server-connection-identity';
-export async function cachedLocalConnection(workspace=activeLocalWorkspace()){return await localGet<{profileId:string;revision:string}|null>(workspace,identityKey)||undefined;}
-function clearLegacyKeys(){if(typeof sessionStorage==='undefined')return;for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith('transight-ai-key:'))sessionStorage.removeItem(key);}}
-export function setLocalAIAccount(value:string|null){account=value;clearLegacyKeys();}
-export async function localConnectionInfo(workspace=activeLocalWorkspace(),signal?:AbortSignal|null):Promise<AccountAIConnection>{
- clearLegacyKeys();signal?.throwIfAborted();
- let data:Record<string,unknown>;
- try{data=await readerJSON(await fetch('/api/analysis/provider',{cache:'no-store',signal}),'AI 接口设置暂时无法读取，请重试。');}
- catch(error){signal?.throwIfAborted();if(error instanceof TypeError)throw new Error('AI 服务暂时无法连接，请检查网络后重试。');throw error;}
- signal?.throwIfAborted();
- const connection=data.connection as AccountAIConnection|undefined;
- if(!connection||!['platform','custom'].includes(connection.source)||typeof connection.configured!=='boolean'||typeof connection.model!=='string'||!connection.model||typeof connection.revision!=='string'||!connection.revision)throw Object.assign(new Error('AI 接口设置返回无效，请重试。'),{status:502});
- await localSet(workspace,identityKey,connection.source==='custom'?{profileId:connection.service||'generic',revision:connection.revision}:null);
- signal?.throwIfAborted();return connection;
+import {activeLocalWorkspace} from '../local-data/database';
+import type {DeepSeekConfig} from '../deepseek-client';
+import {providerKeyStatus,providerAgentStatus,type AgentStatus} from '../../native-app/src/provider-ipc';
+import {nativeCompletion,providerError} from './provider';
+import {DEEPSEEK_MODEL,readAISettings,settingsRevision,type AISettings} from './settings';
+import {activeConnection,connectionRevision,isAgentConnection,rememberAgentModels,type AIConnection,type AISelectionScope} from './connections';
+import type {ProviderActivity} from './provider-activity';
+
+/** In-memory task configuration only; credentials stay in the native provider. */
+export type AssistModelSnapshot=Readonly<{workspace:string;scope:AISelectionScope;connection:AIConnection;settings:AISettings}>;
+export async function captureAssistModelSnapshot(workspace:string,scope:AISelectionScope):Promise<AssistModelSnapshot>{
+  const connection={...activeConnection(scope)};
+  const settings=structuredClone(await readAISettings(workspace));
+  return Object.freeze({workspace,scope,connection:Object.freeze(connection),settings});
 }
-export async function getLocalConnection(workspace?:string,signal?:AbortSignal|null){const profile=await localConnectionInfo(workspace,signal);return profile.source==='custom'?{profileId:profile.service||'generic',revision:profile.revision}:undefined;}
-export async function withLocalConnection<T extends object>(payload:T,owner=activeLocalWorkspace(),signal?:AbortSignal|null){return {...payload,connection:await getLocalConnection(owner,signal)};}
-export async function connectionRequest(url:string,init?:RequestInit):Promise<Response>{clearLegacyKeys();const headers=new Headers(init?.headers);if(account)headers.set('X-Reading-Owner',account);const response=await fetch(url,{...init,headers});if(response.ok&&init?.method&&init.method!=='GET')await localConnectionInfo(undefined,init.signal);return response;}
+
+const statuses=new Map<string,{until:number;value:Promise<AgentStatus>}>();
+export function clearAgentStatus(){statuses.clear();}
+export function agentConnectionStatus(kind:string,model=activeConnection().model){const cacheKey=kind+':'+model,cached=statuses.get(cacheKey);if(cached&&cached.until>Date.now())return cached.value;const value=providerAgentStatus(kind,model).then(status=>{rememberAgentModels(kind,status.models);return status;}).catch(error=>{statuses.delete(cacheKey);throw error;});statuses.set(cacheKey,{until:Date.now()+30000,value});return value;}
+function localRevision(c:AIConnection,settings:AISettings){return c.kind==='deepseek'?settingsRevision({...settings,thinking:c.reasoningEffort==='default'?settings.thinking:c.reasoningEffort!=='off'}):connectionRevision(c)+':'+settingsRevision(settings);}
+export function assistSnapshotRevision(snapshot:AssistModelSnapshot){return localRevision(snapshot.connection,snapshot.settings);}
+export async function cachedLocalConnection(workspace=activeLocalWorkspace(),scope:AISelectionScope='translation') {const c=activeConnection(scope);return {profileId:c.id,revision:localRevision(c,await readAISettings(workspace))};}
+export async function localConnectionInfo(workspace=activeLocalWorkspace(),signal?:AbortSignal|null,scope:AISelectionScope='translation',snapshot?:AssistModelSnapshot){
+  signal?.throwIfAborted();if(snapshot&&snapshot.workspace!==workspace)throw new Error('AI 配置不属于当前资料库。');
+  const settings=snapshot?.settings??await readAISettings(workspace),c=snapshot?.connection??activeConnection(scope);
+  const configured=await (isAgentConnection(c)?agentConnectionStatus(c.kind,c.model).then(s=>s.authenticated):providerKeyStatus(c.id)).catch(error=>{throw providerError(error)});
+  signal?.throwIfAborted();return {source:'custom' as const,service:c.kind,configured,hasKey:configured,keyHint:configured?'••••••••':undefined,model:c.kind==='deepseek'?settings.model:c.model,baseUrl:c.endpoint||undefined,revision:localRevision(c,settings),visionModel:c.vision?(c.kind==='deepseek'?DEEPSEEK_MODEL:c.model):undefined};
+}
+export async function localProviderConfig(workspace:string,task:string,bookId?:string,snapshot?:AISettings,onActivity?:(activity:ProviderActivity)=>void,scope:AISelectionScope='translation',modelSnapshot?:AssistModelSnapshot):Promise<DeepSeekConfig>{
+  if(modelSnapshot&&modelSnapshot.workspace!==workspace)throw new Error('AI 配置不属于当前资料库。');
+  const settings=modelSnapshot?.settings??snapshot??await readAISettings(workspace),c:AIConnection={...(modelSnapshot?.connection??activeConnection(scope))};
+  const revision=localRevision(c,settings),logicalTaskId=crypto.randomUUID();
+  return {owner:workspace,model:c.kind==='deepseek'?settings.model:c.model,revision,cacheIdentity:revision,provider:'custom',url:c.endpoint,service:c.kind,
+    ...(task==='preprocess'?{task:'preprocess' as const}:{}),
+    thinking:c.reasoningEffort==='default'?settings.thinking:!['off','minimal','low'].includes(c.reasoningEffort),visionRevision:revision,
+    request:(body,signal)=>nativeCompletion({...body,...(c.kind==='deepseek'?{}:{connection:c})},signal,{workspace,settings,task,bookId,logicalTaskId,connection:c,onActivity}),
+  };
+}

@@ -1,31 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {deflateSync} from 'node:zlib';
-import ts from 'typescript';
+import {build} from 'esbuild';
 
-const output=path.resolve('.sites-runtime/research-vision-tests');
-fs.mkdirSync(output,{recursive:true});
-function compile(source,name){
-  const code=ts.transpileModule(fs.readFileSync(source,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText
-    .replace(/from (['"])([^'"]+)\1/g,(_match,_quote,id)=>`from '${id.startsWith('@/lib/')?'./'+id.slice(6)+'.mjs':id.startsWith('./')?id+'.mjs':id}'`);
-  fs.writeFileSync(path.join(output,name+'.mjs'),code);
-}
-for(const name of ['research-vision','research-vision-types','research-document-types','research-types','deepseek-client','analysis-api'])compile('lib/'+name+'.ts',name);
-compile('app/api/research/vision/route.ts','route');
-fs.writeFileSync(path.join(output,'analysis-material.mjs'),'export class AnalysisError extends Error{constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output,'library-store.mjs'),'export class LibraryError extends Error{constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output,'text-storage.mjs'),'export class TextStorageError extends Error{constructor(message,status=400){super(message);this.status=status;}}');
-fs.writeFileSync(path.join(output,'library-api.mjs'),`import {LibraryError} from './library-store.mjs';export let owner='vision-owner';export function setOwner(value){owner=value;}export async function libraryUser(){if(!owner)throw new LibraryError('登录失效',401);return owner;}export function libraryResponse(value,status=200){return Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});}`);
-fs.writeFileSync(path.join(output,'ai-connection-config.mjs'),`import {AnalysisError} from './analysis-material.mjs';export let config={provider:'custom',key:'fixture-custom-key',model:'fixture-text',visionModel:'qwen3.8-flash',url:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',service:'qwen',cacheIdentity:'fixture-custom'};export const calls=[];export function setConfig(value){config=value;}export function requireVisionConfig(config){if(config.provider==='platform')return {...config,model:'deepseek-flash',visionModel:'deepseek-flash',url:'https://api.deepseek.com/chat/completions',service:'deepseek',webSearch:false,searchProtocol:'none',cacheIdentity:'platform:vision:deepseek-flash'};if(!config.visionModel)throw new AnalysisError('请配置图像理解模型',400);return {...config,model:config.visionModel};}export async function resolveAccountVisionConfig(owner){calls.push(owner);return requireVisionConfig(config);}`);
-fs.writeFileSync(path.join(output,'ai-endpoint.mjs'),`import {AnalysisError} from './analysis-material.mjs';export const calls=[];export async function assertPublicAIEndpoint(url){calls.push(url);if(!['https://api.deepseek.com/chat/completions','https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'].includes(url))throw new AnalysisError('非公网地址',400);return url;}`);
-fs.writeFileSync(path.join(output,'ai-usage.mjs'),`export const calls=[];export async function reserveAIRequest(owner){calls.push(owner);}`);
-const load=name=>import(pathToFileURL(path.join(output,name+'.mjs')));
-const {researchVisionRequestSchema,researchVisionLimits}=await load('research-vision-types');
-const {validateResearchImage,validateVisionAnswer,runResearchVision,testResearchVision,researchVisionJSON}=await load('research-vision');
-const connection=await load('ai-connection-config'),{setOwner}=await load('library-api'),{POST}=await load('route');
-const fixtureConfig={...connection.config};
+// Bundle the same local modules used by the native app. All model responses are fixtures.
+const source = "export * from './lib/research-vision'; export * from './lib/research-vision-types'; export {buildResearchQuestionRequest} from './lib/research-question'; export {dispatchAssist} from './lib/local-assist/dispatch';";
+const {outputFiles} = await build({stdin:{contents:source, resolveDir:fileURLToPath(new URL('../',import.meta.url))},
+  bundle:true, format:'esm', platform:'node', write:false, logLevel:'silent'});
+const {researchVisionRequestSchema,researchVisionLimits,validateResearchImage,validateVisionAnswer,
+  runResearchVision,researchVisionJSON,dispatchAssist,buildResearchQuestionRequest}=await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const fixtureConfig={model:'deepseek-flash'};
 const crc=bytes=>{let n=0xffffffff;for(const value of bytes){n^=value;for(let bit=0;bit<8;bit++)n=n&1?(n>>>1)^0xedb88320:n>>>1;}return (n^0xffffffff)>>>0;};
 const chunk=(type,data)=>{const length=Buffer.alloc(4);length.writeUInt32BE(data.length);const sum=Buffer.alloc(4);sum.writeUInt32BE(crc(Buffer.concat([Buffer.from(type),data])));return Buffer.concat([length,Buffer.from(type),data,sum]);};
 function png(width,height,noise=false){const header=Buffer.alloc(13);header.writeUInt32BE(width);header.writeUInt32BE(height,4);header[8]=8;header[9]=2;const pixels=Buffer.alloc(height*(1+width*3),128);let state=777;for(let y=0;y<height;y++){pixels[y*(1+width*3)]=0;if(noise)for(let x=1;x<=width*3;x++){state^=state<<13;state^=state>>>17;state^=state<<5;pixels[y*(1+width*3)+x]=state&255;}}return 'data:image/png;base64,'+Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]).toString('base64');}
@@ -51,9 +35,14 @@ for(const bad of [
 assert.throws(()=>validateResearchImage({...image,width:81}),/实际尺寸/);
 assert.throws(()=>validateResearchImage({...image,dataUrl:'data:image/png;base64,'+Buffer.alloc(100).toString('base64')}),/PNG/);
 assert.throws(()=>validateResearchImage({...image,dataUrl:'data:image/jpeg;base64,'+Buffer.alloc(100).toString('base64')}),/JPEG/);
-const result=await runResearchVision('vision-owner',input,undefined,fetcher);
-assert.equal(requests.length,1);assert.equal(result.answer,answer.answer);assert.match(result.scope,/第 3 页框选区域/);assert.match(result.scope,/非全文审阅/);
-const wire=requests[0];assert.equal(wire.url,fixtureConfig.url);assert.equal(wire.init.redirect,'manual');assert.equal(wire.init.headers.Authorization,'Bearer fixture-custom-key');assert.equal(wire.body.model,'qwen3.8-flash');assert.equal(wire.body.enable_thinking,false);assert.equal(wire.body.stream,false);
+const result=await runResearchVision('vision-owner',input,undefined,fetcher,fixtureConfig);
+assert.equal(requests.length,1);assert.equal(result.answer,answer.answer);assert.match(result.scope,/第 3 页图表区域/);assert.match(result.scope,/非全文审阅/);
+const wire=requests[0];
+assert.equal(wire.body.model,'deepseek-flash');
+assert.deepEqual(wire.body.thinking,{type:'disabled'});
+assert.equal(wire.body.stream,false);
+assert.ok(!('max_tokens' in wire.body));
+assert.deepEqual(wire.body.response_format,{type:'json_object'});
 assert.match(wire.body.messages[1].content[1].text,/图像 1.*PDF 第 3 页.*归一化区域/);
 assert.equal(wire.body.messages[1].content[2].type,'image_url');assert.equal(wire.body.messages[1].content[2].image_url.url,image.dataUrl,'Image bytes must be an actual multimodal input, never just serialized text');
 const textData=JSON.parse(wire.body.messages[1].content[0].text);assert.deepEqual(textData.allowedPages,[3]);assert.equal(textData.context,'');assert.equal('image' in textData,false);assert.equal(JSON.stringify(textData).includes('base64'),false);
@@ -66,7 +55,8 @@ const multi={...input,page:10,context:'Current page caption',previousImages:[{pa
 const multiAnswer={...answer,citedPages:[10,3,8,3],sections:[{...answer.sections[0],pages:[8,3,10]}]};
 assert.equal(researchVisionRequestSchema.safeParse(multi).success,true);
 handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(multiAnswer)}}]});
-const multiResult=await runResearchVision('vision-owner',multi,undefined,fetcher);
+const multiResult=await runResearchVision('vision-owner',multi,undefined,fetcher,fixtureConfig);
+assert.equal(requests.at(-1).body.model,'deepseek-flash');
 assert.deepEqual(multiResult.citedPages,[3,8,10]);assert.deepEqual(multiResult.sections[0].pages,[3,8,10]);assert.match(multiResult.scope,/3 张图像.*第 3、8、10 页/);assert.match(multiResult.scope,/仅分析本次实际提供/);
 const multiWire=requests.at(-1).body.messages;assert.equal(multiWire.length,2,'All image inputs belong to one user message');
 const parts=multiWire[1].content;assert.equal(parts.length,7);assert.deepEqual(parts.filter(part=>part.type==='image_url').map(part=>part.image_url.url),[previousImage.dataUrl,image.dataUrl,image.dataUrl]);
@@ -75,7 +65,8 @@ const multiData=JSON.parse(parts[0].text);assert.deepEqual(multiData.allowedPage
 assert.throws(()=>validateVisionAnswer({...multiAnswer,citedPages:[9]},multi),/未提供/,'History-only page claims never expand allowed image citations');
 assert.throws(()=>validateVisionAnswer({...multiAnswer,sections:[{...answer.sections[0],pages:[2]}]},multi),/未提供/);
 const samePage={...input,previousImages:[{page:3,image:previousImage}]};assert.deepEqual(validateVisionAnswer(answer,samePage).citedPages,[3]);
-assert.equal(researchVisionRequestSchema.safeParse({...multi,previousImages:[...multi.previousImages,{page:5,image}]}).success,false,'At most two earlier images plus the current image');
+assert.equal(researchVisionRequestSchema.safeParse({...multi,previousImages:Array.from({length:8},()=>({page:5,image}))}).success,true,'Up to eight earlier images plus the current image (9 total)');
+assert.equal(researchVisionRequestSchema.safeParse({...multi,previousImages:Array.from({length:9},()=>({page:5,image}))}).success,false,'More than nine total images are rejected');
 assert.equal(researchVisionRequestSchema.safeParse({...multi,previousImages:[{...multi.previousImages[0],context:'x'.repeat(8001)}]}).success,false);
 assert.equal(researchVisionRequestSchema.safeParse({...multi,context:'x'.repeat(8000),previousImages:multi.previousImages.map(source=>({...source,context:'x'.repeat(8000)}))}).success,false,'Aggregate context is at most 16000 characters');
 assert.equal(researchVisionRequestSchema.safeParse({...multi,context:'x'.repeat(8000),previousImages:[{...multi.previousImages[0],context:'x'.repeat(8000)}]}).success,true,'Two full allowed context blocks fit exactly');
@@ -84,57 +75,160 @@ assert.ok(Buffer.from(largeImage.dataUrl.split(',')[1],'base64').length>research
 const oversized={...input,image:largeImage,previousImages:[{page:2,image:largeImage}]};
 assert.ok(JSON.stringify(oversized).length<researchVisionLimits.requestBytes,'Aggregate image protection must operate before the independent JSON body limit');
 assert.equal(researchVisionRequestSchema.safeParse(oversized).success,false,'Individually valid images cannot exceed 4 MB together');
-let beforeAggregate=requests.length;await assert.rejects(()=>runResearchVision('vision-owner',oversized,undefined,fetcher),error=>error.status===400);assert.equal(requests.length,beforeAggregate);
+let beforeAggregate=requests.length;await assert.rejects(()=>runResearchVision('vision-owner',oversized,undefined,fetcher,fixtureConfig),error=>error.status===400);assert.equal(requests.length,beforeAggregate);
 await assert.rejects(()=>researchVisionJSON({...fixtureConfig,owner:'vision-owner'},'fixture',{},[{page:2,image:largeImage},{page:3,image:largeImage}],undefined,fetcher),error=>error.status===413);assert.equal(requests.length,beforeAggregate,'Low-level multimodal transport also enforces the aggregate byte limit');
-await assert.rejects(()=>runResearchVision('vision-owner',{...input,previousImages:[{page:2,image:{...image,width:81}}]},undefined,fetcher),/实际尺寸/);assert.equal(requests.length,beforeAggregate,'Every earlier image must pass actual header validation too');
+await assert.rejects(()=>runResearchVision('vision-owner',{...input,previousImages:[{page:2,image:{...image,width:81}}]},undefined,fetcher,fixtureConfig),/实际尺寸/);assert.equal(requests.length,beforeAggregate,'Every earlier image must pass actual header validation too');
 for(const status of [400,401,402,403,429,500,302]){
   handler=async()=>new Response('unsafe echoed key fixture-custom-key and '+image.dataUrl,{status});
-  await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher),error=>{assert.equal(error.message.includes('fixture-custom-key'),false);assert.equal(error.message.includes('base64'),false);return error.status===(status===429?429:502);});
+  await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher,fixtureConfig),error=>{assert.equal(error.message.includes('fixture-custom-key'),false);assert.equal(error.message.includes('base64'),false);return error.status===(status===429?429:502);});
 }
 handler=async()=>{throw new Error('Network failure fixture-custom-key '+image.dataUrl);};
-await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher),error=>error.status===502&&!error.message.includes('fixture-custom-key')&&!error.message.includes('base64'));
+await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher,fixtureConfig),error=>error.status===502&&!error.message.includes('fixture-custom-key')&&!error.message.includes('base64'));
 handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'not json fixture-custom-key'}}]});
-await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher),error=>error.status===502&&!error.message.includes('fixture-custom-key'));
-handler=async()=>Response.json({choices:[{finish_reason:'length',message:{content:JSON.stringify(answer)}}]});await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher),/未完整/);
+await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher,fixtureConfig),error=>error.status===502&&!error.message.includes('fixture-custom-key'));
+handler=async()=>Response.json({choices:[{finish_reason:'length',message:{content:JSON.stringify(answer)}}]});await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher,fixtureConfig),/未完整/);
 const before=requests.length;
-connection.setConfig({...fixtureConfig,visionModel:undefined});for(const request of [input,multi])await assert.rejects(()=>runResearchVision('vision-owner',request,undefined,fetcher),error=>error.status===400);assert.equal(requests.length,before,'No automatic text-model or platform-key fallback for one or multiple images');
-connection.setConfig(fixtureConfig);
-const abort=new AbortController();abort.abort();await assert.rejects(()=>runResearchVision('vision-owner',input,abort.signal,fetcher),error=>error.status===504);assert.equal(requests.length,before);
-await assert.rejects(()=>runResearchVision('',input,undefined,fetcher),error=>error.status===401);
-handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({left:'red',right:'blue'})}}]});
-assert.equal((await testResearchVision({...fixtureConfig,owner:'vision-owner'},undefined,fetcher)).status,'available');
-assert.match(requests.at(-1).body.messages[1].content[2].image_url.url,/^data:image\/png;base64,/);
-assert.equal(requests.at(-1).body.messages[1].content[0].text.includes('red'),false,'Probe must not supply its expected answer');
-handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'{"left":"blue","right":"red"}'}}]});await assert.rejects(()=>testResearchVision({...fixtureConfig,owner:'vision-owner'},undefined,fetcher),/未通过实际图片/);
-// Platform defaults use their own server key and Flash even when the platform
-// text model is Pro, without touching a retained/custom Qwen configuration.
-const platformFixture={...fixtureConfig,provider:'platform',key:'fixture-platform-only-key',model:'deepseek-v4-pro',visionModel:'untrusted-custom-model',url:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'};
-connection.setConfig(platformFixture);
-for(const [source,expected] of [[input,answer],[multi,multiAnswer]]){
-  handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(expected)}}]});
-  const count=requests.length,platformResult=await runResearchVision('new-platform-account',source,undefined,fetcher);
-  assert.equal(requests.length,count+1);assert.equal(platformResult.answer,expected.answer);
-  const platformWire=requests.at(-1);assert.equal(platformWire.url,'https://api.deepseek.com/chat/completions');assert.equal(platformWire.init.headers.Authorization,'Bearer fixture-platform-only-key');assert.equal(platformWire.body.model,'deepseek-flash');assert.deepEqual(platformWire.body.thinking,{type:'disabled'});assert.deepEqual(platformWire.body.response_format,{type:'json_object'});assert.equal(platformWire.body.max_tokens,3000);assert.equal(platformWire.body.stream,false);
-  assert.equal('enable_thinking' in platformWire.body,false,'Qwen-specific fields cannot leak into platform DeepSeek requests');
-  assert.equal(platformWire.body.messages[1].content.filter(part=>part.type==='image_url').length,source===multi?3:1);
-  assert.equal(JSON.stringify(platformWire.body).includes('fixture-custom-key'),false);
-  assert.deepEqual(platformResult.citedPages,[...new Set(expected.citedPages)].sort((a,b)=>a-b));
+await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher),error=>error.status===401);
+await assert.rejects(()=>runResearchVision('vision-owner',input,undefined,fetcher,{model:'text-only'}),error=>error.status===400);
+const cancelled=new AbortController();
+cancelled.abort();
+await assert.rejects(()=>runResearchVision('vision-owner',input,cancelled.signal,fetcher,fixtureConfig),error=>error.status===504);
+assert.equal(requests.length,before);
+console.log('PASS Local figure and multi-image questions, source context, citations, image limits, cancellation and provider errors using synthetic responses.');
+
+const fullPage = {...image, region: {x:0, y:0, width:1, height:1}};
+const paperId = 'pdf-' + 'a'.repeat(64);
+const pageInput = {documentId:paperId, title:'Synthetic chart paper', page:4, image:fullPage, context:'Synthetic extracted methods paragraph'};
+const chart = {kind:'figure', label:'Fig. 2', caption:'Measured responses', region:{x:.1,y:.1,width:.8,height:.3}};
+const table = {kind:'table', label:'', caption:'', region:{x:.1,y:.6,width:.8,height:.2}};
+const observation = {page:4,summary:'Methods and image evidence from this page.',hasVisuals:true};
+let pageAnswer = {...observation, figures:[chart,table]};
+const pageCalls = [];
+const configuration = {model:'deepseek-flash', maxTokens:1200, request:async(body,signal)=>{
+  pageCalls.push({body,signal});
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(pageAnswer)}}]});
+}};
+const ac = new AbortController();
+const detect = (input=pageInput, config=configuration, signal=ac.signal) =>
+  dispatchAssist({task:'research-figure-detection',input}, 'synthetic-owner', config, signal);
+const detected = await detect();
+assert.equal(detected.status,200);
+assert.deepEqual(await detected.json(),pageAnswer);
+assert.equal(pageCalls.length,1);
+assert.equal(pageCalls[0].signal,ac.signal);
+const nativeBody = pageCalls[0].body;
+assert.equal(nativeBody.images.length,1);
+assert.equal(nativeBody.images[0].dataUrl,image.dataUrl);
+assert.match(nativeBody.images[0].context,/PDF 第 4 页/);
+assert.ok(!('maxTokens' in nativeBody), 'Ignore obsolete output limits');
+assert.deepEqual(JSON.parse(nativeBody.prompt),{title:pageInput.title,page:4,context:pageInput.context});
+assert.equal(nativeBody.system.includes(paperId),false);
+pageAnswer = {...observation,hasVisuals:false,figures:[]};
+assert.deepEqual(await (await detect()).json(),pageAnswer,'Blank and text-only pages may have no figures');
+const cleanCount = pageCalls.length;
+for (const bad of [{...pageInput,image}, {...pageInput,image:{...fullPage,width:81}}, {...pageInput,context:'x'.repeat(8001)}])
+  assert.equal((await detect(bad)).status,400);
+assert.equal(pageCalls.length,cleanCount,'Invalid images must not bill an attempt');
+assert.equal((await detect(pageInput,{...configuration,model:'deepseek-v4-pro'})).status,400);
+assert.equal(pageCalls.length,cleanCount,'Retired models cannot start provider requests');
+for (const invalid of [
+  {page:4,figures:[chart]}, {...observation,hasVisuals:false,figures:[chart]}, {...observation,page:7,figures:[chart]}, {...observation,figures:[{...chart,region:{x:.9,y:.4,width:.4,height:.2}}]},
+  {...observation,figures:[{...chart,region:{x:.1,y:.4,width:.00001,height:.1}}]}, {...observation,figures:Array(33).fill(chart)},
+]) {
+  pageAnswer=invalid;
+  const response=await detect();assert.equal(response.status,502);assert.equal((await response.json()).figures,undefined);
 }
-handler=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'{"left":"red","right":"blue"}'}}]});
-assert.equal((await testResearchVision({...platformFixture,owner:'new-platform-account'},undefined,fetcher)).status,'available');
-assert.equal(requests.at(-1).url,'https://api.deepseek.com/chat/completions');assert.equal(requests.at(-1).body.model,'deepseek-flash');assert.equal(requests.at(-1).init.headers.Authorization,'Bearer fixture-platform-only-key');assert.equal(requests.at(-1).body.messages[1].content.filter(part=>part.type==='image_url').length,1);
-for(const failedConfig of [platformFixture,fixtureConfig]){
-  connection.setConfig(failedConfig);handler=async()=>new Response('private echoed provider state',{status:403});
-  const count=requests.length;await assert.rejects(()=>runResearchVision('vision-owner',multi,undefined,fetcher),error=>error.status===502);assert.equal(requests.length,count+1,'Provider errors do not retry another provider or key');
-  assert.equal(requests.at(-1).url,failedConfig.provider==='platform'?'https://api.deepseek.com/chat/completions':fixtureConfig.url);assert.equal(requests.at(-1).init.headers.Authorization,`Bearer ${failedConfig.key}`);
+const late = new AbortController();
+const stopped = await detect(pageInput,{...configuration,request:async()=>{
+  late.abort();
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({page:4,figures:[chart]})}}]});
+}},late.signal);
+assert.equal(stopped.ok,false,'A late response after cancellation cannot publish new detections');
+console.log('PASS Native page chart detection dispatch, scan image input, provider-managed output length, source page/rectangle validation and cancellation.');
+
+// Capture real BYOK inputs for all four independent attachment combinations.
+const attachedImage = {...image,page:3,kind:'region'};
+const figureRef = {page:2,text:'Figure 1 shows measured responses in the treated group.'};
+// If settings change between preparing the PDF raster and sending it, reject
+// the old cache identity before sending a potentially paid page image.
+let stalePageRequests = 0;
+const stalePage = await dispatchAssist({
+  task:'research-document', visualCacheKey:'previous-provider-settings',
+  input:{title:'Changed settings test',sources:[{page:1,image:fullPage}]},
+},'local-test',{model:'deepseek-flash',request:async()=>{stalePageRequests++;throw Error('Unexpected image request');}});
+assert.equal(stalePage.status,409);
+assert.equal(stalePageRequests,0);
+console.log('PASS Setting changes reject stale PDF page batches before a provider call.');
+
+const researchFigure = {image:attachedImage,entry:{...chart,page:3,label:'Figure 1',references:[figureRef]}};
+const attachedSelection = {page:4,text:'Stability was confirmed.\n\nThe population was small.',
+  segments:[{page:4,text:'Stability was confirmed.'},{page:5,text:'The population was small.'}],context:'local-only selection context'};
+const paperQuestion = {title:'Fixture study',pages:[
+  {page:1,text:'The paper investigated control and treatment groups.'},figureRef,
+  {page:3,text:'Measured responses.'},{page:4,text:''},{page:5,text:'A small sample.'}
+],question:'How strongly does the evidence support the conclusion?'};
+const questionCalls = [];
+let replyPages = [];
+const mockQuestionConfig = {model:'deepseek-flash',request:async body => {
+  questionCalls.push(body);
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...answer,sections:[],citedPages:replyPages})}}]});
+}};
+async function ask(options, citedPages) {
+  replyPages = citedPages;
+  const {path,body} = buildResearchQuestionRequest({...paperQuestion,...options});
+  const reply = await dispatchAssist({task:path.endsWith('/vision')?'research-vision':'research',input:body},'local-test',mockQuestionConfig);
+  assert.equal(reply.status,200,JSON.stringify(await reply.clone().json()));
+  assert.deepEqual((await reply.json()).result.citedPages,citedPages);
+  return {wire:questionCalls.at(-1),prompt:JSON.parse(questionCalls.at(-1).prompt)};
 }
-connection.setConfig(fixtureConfig);
-// Authenticated route and body bounds are checked without touching a real key.
-const routeRequest=(body,headers={})=>new Request('https://reader.example/api/research/vision',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:typeof body==='string'?body:JSON.stringify(body)});
-setOwner('');assert.equal((await POST(routeRequest(input))).status,401);setOwner('vision-owner');
-assert.equal((await POST(routeRequest(input,{'X-Reading-Owner':'other'}))).status,409);
-assert.equal((await POST(routeRequest({...input,page:501}))).status,400);
-assert.equal((await POST(routeRequest('x'.repeat(researchVisionLimits.requestBytes+1)))).status,413);
-const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(answer)}}]});
-try{const response=await POST(routeRequest(input));assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');assert.equal((await response.json()).result.answer,answer.answer);}finally{globalThis.fetch=originalFetch;}
-console.log(JSON.stringify({passed:true,checks:'actual single/multi image_url bytes in one labelled user message, custom own key/model; platform own server key/official endpoint/fixed DeepSeek Flash independent of Pro text choice/disabled thinking/JSON/3000-token output cap; single and multi image platform + actual deterministic probe; no-text scans; image header/byte/pixel/context bounds; actual-image-only citations; auth/owner; sanitized errors/redirect/cancellation; no automatic provider/key fallback and custom missing image model still fails; no real provider called'}));
+const bothAttachments = await ask({figure:researchFigure,selection:attachedSelection},[2,3,4,5]);
+assert.deepEqual(bothAttachments.wire.images.map(source=>source.dataUrl),[image.dataUrl]);
+assert.deepEqual(bothAttachments.prompt.selection.segments,attachedSelection.segments);
+assert.equal('context' in bothAttachments.prompt.selection,false);
+assert.ok(bothAttachments.prompt.sourceExcerpts.some(source=>source.page===2&&source.text===figureRef.text));
+assert.match(bothAttachments.prompt.imageSources[0].context,/Measured responses/);
+const figureOnly = await ask({figure:researchFigure},[2,3]);
+assert.equal(figureOnly.prompt.selection,undefined);
+const textOnly = await ask({selection:attachedSelection},[4,5]);
+assert.ok(!textOnly.wire.images?.length);
+assert.deepEqual(textOnly.prompt.selection.segments,attachedSelection.segments);
+const prepared = await ask({guide:{figures:[],pageEvidence:[observation]}},[4]);
+assert.equal(prepared.prompt.visualEvidence[0].summary,observation.summary);
+assert.ok(prepared.prompt.sourceExcerpts.some(p=>p.page===1));
+assert.equal(prepared.prompt.visualCoverage.allPagesPrepared,false);
+assert.ok(!prepared.wire.images?.length);
+const noAttachments = await ask({},[1]);
+assert.equal(noAttachments.prompt.selection,undefined);
+assert.ok(!noAttachments.wire.images?.length);
+const scannedFigure = await ask({figure:{image:attachedImage},pages:[{page:3,text:''}]},[3]);
+assert.deepEqual(scannedFigure.prompt.allowedPages,[3]);
+assert.deepEqual(scannedFigure.prompt.sourceExcerpts,[]);
+const scannedQuote = await ask({selection:attachedSelection,pages:[{page:4,text:''},{page:5,text:''}]},[4,5]);
+assert.deepEqual(scannedQuote.prompt.allowedPages,[4,5]);
+const oversizedCrop = {...researchFigure,image:{...attachedImage,dataUrl:'data:image/png;base64,'+
+  Buffer.alloc(researchVisionLimits.imageBytes + 1).toString('base64')}};
+assert.throws(()=>buildResearchQuestionRequest({...paperQuestion,figure:oversizedCrop}),/4 MB/);
+assert.throws(()=>buildResearchQuestionRequest({...paperQuestion,figure:researchFigure,
+  question:'\u0000'.repeat(Math.ceil(researchVisionLimits.requestBytes/6))}),/图文提问超过容量/);
+const unsupported = buildResearchQuestionRequest({...paperQuestion,figure:researchFigure,selection:attachedSelection});
+assert.equal(researchVisionRequestSchema.safeParse({...unsupported.body,selection:{page:attachedSelection.page,text:attachedSelection.text,segments:[]}}).success,false);
+assert.equal(researchVisionRequestSchema.safeParse({...unsupported.body,sourceExcerpts:[{page:1,text:'z'.repeat(12000)},{page:2,text:'z'.repeat(12000)}]}).success,false);
+assert.throws(()=>validateVisionAnswer({...answer,citedPages:[6]},unsupported.body),/未提供/);
+const oldTurn = {question:'Earlier question with private attachment',result:{...answer,scope:'test'},sources:[attachedImage],selection:attachedSelection};
+const askAgain = props=>buildResearchQuestionRequest({...paperQuestion,messages:[oldTurn],...props}).body;
+assert.equal(askAgain({figure:researchFigure,selection:attachedSelection}).history[0].content,oldTurn.question);
+for(const props of [{},{figure:researchFigure},{selection:attachedSelection},
+  {figure:{image:{...attachedImage,region:{...image.region,x:.3}}},selection:attachedSelection}]) {
+  const next = askAgain(props);
+  assert.equal(next.history[0].content,oldTurn.question);
+  assert.ok(!JSON.stringify(next.history).includes(attachedSelection.text));
+  assert.equal(next.previousImages,undefined);
+  if (!props.figure) assert.equal(JSON.stringify(next).includes('base64'),false);
+  if (!props.selection) assert.equal(next.selection,undefined);
+}
+const savedGuide={overview:{...answer,title:'此前生成的导读'},figures:[{...researchFigure.entry,id:'test-chart'}]};
+for(const options of [{guide:savedGuide},{guide:savedGuide,figure:researchFigure}]){
+  const result=await ask(options,[3]);
+  assert.match(result.prompt.preparationNotes,/此前生成的导读/);
+}
+console.log('PASS Unified questions reuse a thread’s history and existing guide across optional quote/crop changes without replaying removed attachments.');

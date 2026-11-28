@@ -1,0 +1,77 @@
+.ds-balance {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 62px;
+  margin-block: 4px 14px;
+  padding: 6px 4px 6px 12px;
+  color: var(--app-ink);
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  background: var(--app-surface);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--app-selected) 38%, var(--app-surface)), var(--app-surface) 72%);
+}
+.ds-balance-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--app-accent);
+  background: var(--app-selected);
+}
+.ds-balance-label, .ds-balance-result {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ds-balance-label strong {
+  color: var(--app-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ds-balance-label small, .ds-balance-placeholder {
+  color: var(--app-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ds-balance .ds-balance-result[role="status"] {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ds-balance-amount {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.ds-balance-amount + .ds-balance-amount { font-size: 13px; }
+.ds-balance .ds-balance-refresh {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--app-accent);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ds-balance .ds-balance-refresh:disabled { color: var(--app-muted); opacity: .65; cursor: default; }
+.ds-balance .ds-balance-refresh:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -3px; }
+@media (hover: hover) {
+  .ds-balance .ds-balance-refresh:hover:enabled { background: var(--app-selected); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-balance .ds-balance-refresh { transition: background-color 160ms ease, color 160ms ease; }
+  .ds-balance-refresh[aria-busy="true"] svg { animation: ds-balance-spin 850ms linear infinite; }
+  .ds-balance-amount { animation: ds-balance-appear 180ms ease-out; }
+}
+@keyframes ds-balance-spin { to { transform: rotate(360deg); } }
+@keyframes ds-balance-appear { from { opacity: .5; } to { opacity: 1; } }

@@ -1,7 +1,7 @@
 'use client';
 import {localGet,localSet,localDelete} from './database';
 import {streamingFileHash} from './file-hash';
-import {isDiskLibraryWorkspace} from './disk-library';
+import {diskRecords,isDiskLibraryWorkspace} from './disk-library';
 
 type LocalFilePointer={kind:'transight-opfs-v1';path:string;size:number;type:string;sha256:string};
 const pointer=(value:unknown):value is LocalFilePointer=>!!value&&typeof value==='object'&&(value as LocalFilePointer).kind==='transight-opfs-v1';
@@ -32,6 +32,34 @@ export async function writeLocalFile(owner:string,key:string,file:Blob){
   let previous:unknown;
   try{previous=await localGet(owner,key);await localSet(owner,key,prepared.value);}catch(error){await prepared.discard();throw error;}
   await discardLocalFileValue(previous);
+}
+/** Preserve input order and the legacy pointer resolver. Native metadata checks
+ * do not load, transfer or hash any PDF bytes. */
+export async function hasLocalFiles(owner: string, keys: string[]): Promise<boolean[]> {
+  const result: boolean[] = [];
+  const records = isDiskLibraryWorkspace(owner) ? diskRecords(owner) : undefined;
+  for (let offset = 0; offset < keys.length; offset += 16) {
+    const batch = keys.slice(offset, offset + 16);
+    const checked = await records?.hasResearchFiles(batch);
+    const resolved = await Promise.all(batch.map((key, index) => checked?.[index] ?? hasLocalFile(owner, key)));
+    result.push(...resolved);
+  }
+  return result;
+}
+
+export async function hasLocalFile(owner:string,key:string):Promise<boolean>{
+  if(isDiskLibraryWorkspace(owner)){
+    const present=await diskRecords(owner).hasFile(key);
+    if(present!==undefined)return present;
+  }
+  const value=await localGet<Blob|LocalFilePointer>(owner,key);
+  if(value instanceof Blob)return true;
+  if(!value)return false;
+  if(!pointer(value)||!/^[a-f0-9-]+\.bin$/.test(value.path))throw new Error('本机原文件记录无效。');
+  const root=await directory();
+  if(!root)return false;
+  try{return (await(await root.getFileHandle(value.path)).getFile()).size===value.size;}
+  catch(error){if(error instanceof DOMException&&error.name==='NotFoundError')return false;throw error;}
 }
 export async function readLocalFile(owner:string,key:string):Promise<Blob|undefined>{
   const value=await localGet<Blob|LocalFilePointer>(owner,key);if(value instanceof Blob)return value;if(!value)return undefined;

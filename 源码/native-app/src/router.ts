@@ -11,22 +11,20 @@ export function useLocation() {
   return useSyncExternalStore(listener => {listeners.add(listener);return () => {listeners.delete(listener);};}, locationSnapshot, () => '/');
 }
 
-export function showNativeService() {window.dispatchEvent(new Event('transight:native-service'));}
 export function showNativeSettings() {window.dispatchEvent(new Event('transight:native-settings'));}
 
 export function navigate(href: string, replace = false) {
   const target = new URL(href, window.location.href);
-  if (target.origin !== window.location.origin) {showNativeService();return;}
+  if (target.origin !== window.location.origin) return;
   if (target.pathname === '/local') {
     const mode = target.searchParams.get('mode');
     target.pathname = mode === 'chinese' ? '/chinese' : mode === 'research' ? '/research' : '/';
     target.searchParams.delete('mode');
   }
-  if (target.pathname.startsWith('/api/')) {showNativeService();return;}
-  if (target.pathname === '/settings/updates') {window.dispatchEvent(new Event('transight:native-updates'));return;}
-  if (target.pathname.startsWith('/settings/')) {showNativeService();return;}
+  if (target.pathname.startsWith('/api/')) return;
+  if (target.pathname.startsWith('/settings/')) return;
   if (target.pathname === '/device') {showNativeSettings();return;}
-  if (!['/', '/chinese', '/research', '/login', '/wallet', '/admin'].includes(target.pathname)) {showNativeService();return;}
+  if (!['/', '/chinese', '/research'].includes(target.pathname)) return;
   window.history[replace ? 'replaceState' : 'pushState']({}, '', target.pathname + target.search + target.hash);
   window.dispatchEvent(new Event(changed));
 }

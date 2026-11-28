@@ -1,26 +1,28 @@
-import {useEffect, useRef, useState} from 'react';
-import {BookOpen, FolderOpen, PackageOpen} from 'lucide-react';
-import {inspectLocalArchive, restoreLocalArchive} from '@reader/lib/local-data/backup';
-import {getDiskLibraryState, prepareDiskLibraryImport, restoreDiskLibrary} from '@reader/lib/local-data/disk-library';
-import {portableFiles, releasePortableFiles, fileSelectionCancelled} from '@reader/lib/portable-files';
-import {activeLocalWorkspace, localList} from '@reader/lib/local-data/database';
-import type {LibrarySelection} from './startup-state';
+import {useRef,useState} from 'react';
+import {FolderOpen} from 'lucide-react';
+import {fileSelectionCancelled} from '@reader/lib/portable-files';
+import {readerName} from '@reader/lib/reader-brand';
+import {isAndroidNative,selectNativeFolderLibrary} from './native-folder';
 import './native-onboarding.css';
 
-type Archive = Awaited<ReturnType<typeof inspectLocalArchive>> & {files: File[]};
-function selectedLibrary(): LibrarySelection | null {const state = getDiskLibraryState();return state.status === 'ready' && state.id ? {id: state.id, name: state.name || '资料文件夹', kind: 'folder'} : null;}
-export function NativeLibraryStep({selectFolder, onReady, onSignIn}: {selectFolder: (options?: {copyLegacyWorkspace?: string; beforeActivate?: () => Promise<boolean>; onProgress?: (message: string) => void}) => Promise<{id: string; name: string}>; onReady: (library: LibrarySelection) => void; onSignIn?: () => void}) {
-  const [checking, setChecking] = useState(true), [busy, setBusy] = useState(false), [archive, setArchive] = useState<Archive>(), [legacy, setLegacy] = useState<string>(), [folderConfirm, setFolderConfirm] = useState(false), [copyLegacy, setCopyLegacy] = useState(true), [status, setStatus] = useState(''), [error, setError] = useState('');
-  const alive = useRef(true), locked = useRef(false), files = useRef<File[]>([]), input = useRef<HTMLInputElement>(null);
-  useEffect(() => {alive.current = true;void restoreDiskLibrary().then(async () => {let existing = selectedLibrary();if (!existing && getDiskLibraryState().status === 'browser') {const databases = await indexedDB.databases();if (databases.some(database => database.name === 'transight-local-v1')) {const workspace = activeLocalWorkspace();if ((await localList(workspace, '')).length && alive.current) setLegacy(workspace);}}if (alive.current && existing) onReady(existing);}).catch(failure => {if (alive.current) setError(failure instanceof Error ? failure.message : '原资料库暂时无法连接，请重新选择原文件夹。');}).finally(() => {if (alive.current) setChecking(false);});return () => {alive.current = false;void releasePortableFiles(files.current);};}, []);
-  async function run(action: () => Promise<void>) {if (locked.current) return;locked.current = true;setBusy(true);setError('');try {await action();} catch (failure) {if (alive.current) {setStatus('');setError(fileSelectionCancelled(failure) ? '已取消选择，现有资料没有改变。' : failure instanceof Error ? failure.message : '操作未完成，请重试。');}} finally {locked.current = false;if (alive.current) setBusy(false);}}
-  async function inspect(next: File[]) {try {const detail = await inspectLocalArchive(next);if (!alive.current) {await releasePortableFiles(next);return;}await releasePortableFiles(files.current);files.current = next;setArchive({...detail, files: next});setStatus('');} catch (failure) {await releasePortableFiles(next);throw failure;}}
-  function chooseArchive() {const native = portableFiles();if (!native) {input.current?.click();return;}void run(async () => {setStatus('正在检查迁移文件…');await inspect(await native.chooseArchives());});}
-  async function importArchive() {if (!archive) return;const selection = archive;await run(async () => {const target = await prepareDiskLibraryImport();let activated = false;try {if (!alive.current) throw new Error('操作已取消。');await restoreLocalArchive(target.id, selection.files, {onProgress: value => {if (alive.current) setStatus(value);}});if (!alive.current) throw new Error('操作已取消。');await target.activate();activated = true;const connected = selectedLibrary();if (!connected || connected.id !== target.id) throw new Error('资料已导入，但目标文件夹未能连接，请重新选择该文件夹。');onReady(connected);} finally {if (!activated) await target.discard();}});}
-  async function connectFolder() {await run(async () => {const connected = await selectFolder({copyLegacyWorkspace: legacy && copyLegacy ? legacy : undefined, beforeActivate: async () => alive.current, onProgress: value => {if (alive.current) setStatus(value);}});if (!alive.current) return;const current = selectedLibrary();if (!current || current.id !== connected.id) throw new Error('资料文件夹尚未连接。');onReady(current);});}
-  function clearArchive() {const previous = files.current;files.current = [];setArchive(undefined);setError('');setStatus('');void releasePortableFiles(previous);}
-  return <main className="native-onboarding"><section className="native-onboarding-card"><div className="native-onboarding-brand"><BookOpen size={24}/>Transight</div><h1>打开你的阅读资料</h1><p>新设备可以导入迁移文件；已有资料或首次使用，请选择保存资料的文件夹。</p>{checking ? <p role="status">正在检查原资料库…</p> : <div className="native-onboarding-actions"><button className="native-primary-button" disabled={busy} onClick={chooseArchive}><PackageOpen size={20}/>导入迁移文件</button><button disabled={busy} onClick={() => {if (legacy) setFolderConfirm(true);else void connectFolder();}}><FolderOpen size={20}/>选择资料文件夹</button></div>}<input ref={input} hidden type="file" accept=".zip,application/zip" multiple onChange={event => {const chosen = Array.from(event.target.files || []);event.target.value = '';if (chosen.length) void run(() => inspect(chosen));}}/>{archive && <section className="native-onboarding-preview"><h2>确认迁移资料</h2><p>已检查 {archive.files.length} 个 ZIP，包含 {archive.count} 条记录。</p><p>下一步选择目标盘或文件夹。资料将恢复到新的独立资料库，不覆盖原资料。</p><button disabled={busy} onClick={() => void importArchive()}>选择目标文件夹并导入</button><button disabled={busy} onClick={clearArchive}>取消迁移</button></section>}{status && <p role="status">{status}</p>}{error && <p role="alert" className="native-onboarding-error">{error}</p>}{legacy && <p>检测到旧版本地资料，原内容仍保留。选择资料文件夹后可确认复制，保留原件。</p>}{folderConfirm && <section className="native-onboarding-preview"><h2>选择资料保存位置</h2><label><input type="checkbox" checked={copyLegacy} disabled={busy} onChange={event => setCopyLegacy(event.target.checked)}/>将本机已有资料复制到这里，保留原件</label><p>你可以在下一步选择目标盘和文件夹。取消不会修改原资料。</p><button disabled={busy} onClick={() => void connectFolder()}>选择目标文件夹并继续</button><button disabled={busy} onClick={() => setFolderConfirm(false)}>取消</button></section>}<p className="native-onboarding-note">取消选择不会创建空白资料库，也不会删除已有书籍、笔记或阅读进度。</p>{onSignIn && <button className="native-text-button" disabled={busy} onClick={onSignIn}>返回登录</button>}</section></main>;
+export function NativeLibraryStep({startupError,disconnected=false,libraryName}:{startupError:string;disconnected?:boolean;libraryName?:string}){
+  const [busy,setBusy]=useState(false),[error,setError]=useState(startupError);
+  const running=useRef(false),appPrivate=isAndroidNative();
+  async function chooseFolder(){
+    if(running.current)return;
+    running.current=true;setBusy(true);setError('');
+    try{await selectNativeFolderLibrary();}
+    catch(failure){if(!fileSelectionCancelled(failure))setError(failure instanceof Error?failure.message:'未能打开资料文件夹，请重新选择。');}
+    finally{running.current=false;setBusy(false);}
+  }
+  return <main className="native-onboarding"><section className="native-onboarding-card">
+    <div className="native-onboarding-brand"><img src="/transight-icon.png" width={24} height={24} alt=""/>{readerName}</div>
+    <h1>{disconnected?'重新连接资料库':appPrivate?'建立应用内资料库':'选择资料保存文件夹'}</h1>
+    {appPrivate?<p>{disconnected?'应用内资料库暂时无法打开。重新连接会保留原有书籍、笔记和高亮。':'书籍、笔记和高亮保存在本应用的私有存储中，不需要授权访问整个手机。'}</p>:disconnected?<p>上次使用的{libraryName?`「${libraryName}」`:'资料库'}暂时无法打开。请检查磁盘是否已连接，或重新选择原资料库文件夹。</p>:<p>先选择你希望保存书籍和阅读记录的位置。选择已有资料库会直接打开；选择其他文件夹会在其中创建专用资料库。</p>}
+    <div className="native-onboarding-actions">
+      <button className="native-primary-button" disabled={busy} onClick={()=>void chooseFolder()}><FolderOpen size={20}/>{busy?(appPrivate?'正在打开资料库…':'正在打开文件夹…'):appPrivate?(disconnected?'重新打开应用内资料库':'使用应用内资料库'):disconnected?'重新选择资料库文件夹':'选择资料保存文件夹'}</button>
+    </div>
+    <p className="native-onboarding-note">{appPrivate?'创建后下次直接打开。可在“本机资料与备份”导出 ZIP 迁移到其他设备；卸载应用或清除应用数据前请先备份。':'选择成功后会记住位置，下次直接打开。之后可在“本机资料与备份”中切换资料库或导入资料包。'}</p>
+    {error&&<p role="alert" className="native-onboarding-error">{error}</p>}
+  </section></main>;
 }
-
-
-

@@ -44,9 +44,22 @@ fn check_window(window: &WebviewWindow) -> Result<()> {
     }
     Ok(())
 }
-fn valid_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 160 && name.ends_with(".zip") &&
-        name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ' ')) && name != ".zip"
+fn file_extension(name: &str) -> Option<&str> {
+    let (base, extension) = name.rsplit_once('.')?;
+    (!base.trim_matches(['.', ' ']).is_empty()).then_some(extension)
+}
+fn save_extension(name: &str) -> Option<&'static str> {
+    if name.len() > 160 || !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ' ')) {
+        return None;
+    }
+    let extension = file_extension(name)?;
+    ["zip", "md"].into_iter().find(|allowed| extension.eq_ignore_ascii_case(allowed))
+}
+fn verify_save_extension(name: &str, expected: &str) -> Result<()> {
+    if file_extension(name).is_some_and(|extension| extension.eq_ignore_ascii_case(expected)) {
+        return Ok(());
+    }
+    Err(error("invalid_name", "请选择与导出类型相同的 .zip 或 .md 文件名。"))
 }
 fn reject_links(path: &Path) -> Result<()> {
     if !path.is_absolute() { return Err(error("invalid_path", "请选择本机绝对路径。")); }
@@ -65,7 +78,7 @@ fn reject_links(path: &Path) -> Result<()> {
 fn fingerprint(file: &mut File) -> Result<(u64, String)> {
     file.seek(SeekFrom::Start(0)).map_err(|e|fs_error("file_seek",e))?;
     let mut digest = Sha256::new();let mut total = 0u64;let mut chunk = [0; CHUNK];
-    loop {let n = file.read(&mut chunk).map_err(|e|fs_error("file_read",e))?;if n == 0 {break;}total += n as u64;if total > LIMIT {return Err(error("too_large", "资料包超过当前保存上限。"));}digest.update(&chunk[..n]);}
+    loop {let n = file.read(&mut chunk).map_err(|e|fs_error("file_read",e))?;if n == 0 {break;}total += n as u64;if total > LIMIT {return Err(error("too_large", "单个资料包最多支持 32 GiB。"));}digest.update(&chunk[..n]);}
     file.seek(SeekFrom::Start(0)).map_err(|e|fs_error("file_seek",e))?;
     Ok((total, format!("{:x}", digest.finalize())))
 }
@@ -121,7 +134,12 @@ impl FileService {
         if bytes.is_empty() || bytes.len() > CHUNK {return Err(error("invalid_chunk", "文件写入块大小无效。"));}
         let mut writers = self.writers.lock().map_err(state_error)?;
         let writer = writers.get_mut(id).ok_or_else(|| error("unknown_handle", "文件保存已结束或失效。"))?;
-        if offset != writer.bytes || offset.checked_add(bytes.len() as u64).filter(|n| *n <= LIMIT).is_none() {return Err(error("invalid_offset", "文件写入顺序或总大小无效。"));}
+        if offset != writer.bytes {
+            return Err(error("invalid_offset", "资料包写入顺序无效。"));
+        }
+        if offset.checked_add(bytes.len() as u64).filter(|n| *n <= LIMIT).is_none() {
+            return Err(error("too_large", "单个资料包最多支持 32 GiB。"));
+        }
         writer.scratch.file()?.write_all(bytes).map_err(|e|fs_error("scratch_write",e))?;
         writer.digest.update(bytes);writer.bytes += bytes.len() as u64;Ok(writer.bytes)
     }
@@ -137,7 +155,7 @@ impl FileService {
     fn snapshot_source(&self, source: &mut File) -> Result<(Reader, String)> {
         let mut scratch = Scratch::new(&self.cache)?;
         let copied = std::io::copy(&mut source.take(LIMIT + 1), scratch.file()?).map_err(|e|fs_error("snapshot_copy",e))?;
-        if copied > LIMIT {return Err(error("too_large", "资料包超过当前导入上限。"));}
+        if copied > LIMIT {return Err(error("too_large", "单个资料包最多支持 32 GiB。"));}
         scratch.file()?.flush().map_err(|e|fs_error("scratch_flush",e))?;
         let (bytes, digest) = fingerprint(scratch.file()?)?;
         Ok((Reader {scratch, bytes}, digest))
@@ -152,6 +170,64 @@ impl FileService {
 }
 fn dialog_name(path: &FilePath, suggested: &str) -> String {
     path.as_path().and_then(Path::file_name).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| suggested.to_owned())
+}
+
+fn save_dialog_name(path: &FilePath) -> Result<String> {
+    if let Some(name) = path.as_path().and_then(Path::file_name) {
+        return Ok(name.to_string_lossy().into_owned());
+    }
+    #[cfg(target_os = "android")]
+    if let FilePath::Url(uri) = path {
+        if uri.scheme() == "content" {
+            return android_document_name(uri.as_str()).map_err(|_| error("invalid_name", "无法确认所选文件的名称，请换一个保存位置。"));
+        }
+    }
+    Err(error("invalid_name", "无法确认所选文件的名称，请换一个保存位置。"))
+}
+
+#[cfg(target_os = "android")]
+fn android_document_name(uri: &str) -> jni::errors::Result<String> {
+    use jni::objects::{JObject, JString, JValue};
+
+    // Tao owns the JavaVM and a global Application Context reference for the
+    // app lifetime. The only URI passed here is the system save dialog result.
+    let context = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) }?;
+    let mut env = vm.attach_current_thread()?;
+    let result = env.with_local_frame(16, |env| {
+        let application = unsafe { JObject::from_raw(context.context().cast()) };
+        let resolver = env.call_method(&application, "getContentResolver", "()Landroid/content/ContentResolver;", &[])?.l()?;
+        let uri_text = env.new_string(uri)?;
+        let parsed = env.call_static_method(
+            "android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
+            &[JValue::Object(&uri_text)],
+        )?.l()?;
+        let null = JObject::null();
+        let projection = env.new_object_array(1, "java/lang/String", &null)?;
+        let display_name = env.new_string("_display_name")?;
+        env.set_object_array_element(&projection, 0, &display_name)?;
+        let cursor = env.call_method(
+            &resolver, "query",
+            "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+            &[JValue::Object(&parsed), JValue::Object(&projection), JValue::Object(&null),
+                JValue::Object(&null), JValue::Object(&null)],
+        )?.l()?;
+        if cursor.is_null() {
+            return Err(jni::errors::Error::NullPtr("document cursor"));
+        }
+        let name = (|| {
+            if !env.call_method(&cursor, "moveToFirst", "()Z", &[])?.z()? {
+                return Err(jni::errors::Error::NullPtr("document display name"));
+            }
+            let name = JString::from(env.call_method(&cursor, "getString", "(I)Ljava/lang/String;", &[JValue::Int(0)])?.l()?);
+            env.get_string(&name).map(Into::into)
+        })();
+        if env.exception_check()? { env.exception_clear()?; }
+        env.call_method(&cursor, "close", "()V", &[])?;
+        name
+    });
+    if env.exception_check()? { env.exception_clear()?; }
+    result
 }
 
 #[cfg(windows)]
@@ -184,7 +260,26 @@ fn commit_new(source: &Path, target: &Path) -> Result<()> {
         return Err(error("commit_failed", "无法完成原子保存。已有文件保持不变，请选择新文件名或其他位置。"));
     }Ok(())
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "android")]
+fn commit_new(source: &Path, target: &Path) -> Result<()> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+    let source = CString::new(source.as_os_str().as_bytes()).map_err(|_| error("invalid_path", "保存路径无效。"))?;
+    let target = CString::new(target.as_os_str().as_bytes()).map_err(|_| error("invalid_path", "保存路径无效。"))?;
+    // Android SELinux denies hard links for untrusted apps. Rename the fully
+    // synced sibling scratch file atomically, and never replace a raced target.
+    // Use the syscall so older Android libc versions need no renameat2 symbol.
+    let result = unsafe {libc::syscall(libc::SYS_renameat2,
+        libc::AT_FDCWD, source.as_ptr(), libc::AT_FDCWD, target.as_ptr(), libc::RENAME_NOREPLACE)};
+    if result == 0 {return Ok(());}
+    let cause = std::io::Error::last_os_error();
+    let failure = if matches!(cause.raw_os_error(), Some(libc::ENOSYS | libc::EINVAL | libc::EOPNOTSUPP)) {
+        error("atomic_unsupported", "当前 Android 存储不支持安全原子保存，原文件未更改。")
+    } else {
+        error("commit_failed", "无法完成原子保存。已有文件保持不变，请选择新文件名或其他位置。")
+    };
+    Err(fs_context(failure, "atomic_rename", cause))
+}
+#[cfg(not(any(windows, target_os = "android")))]
 fn commit_new(source: &Path, target: &Path) -> Result<()> {fs::hard_link(source, target).map_err(|_| error("commit_failed", "无法完成原子保存。已有文件保持不变，请选择新文件名或其他位置。"))?;fs::remove_file(source).map_err(io_error)}
 
 pub mod commands {
@@ -192,15 +287,24 @@ use super::*;
 #[tauri::command]
 pub async fn native_files_save_begin(window: WebviewWindow, app: AppHandle, state: State<'_, FileService>, suggested_name: String) -> Result<Option<Selection>> {
     check_window(&window)?;
-    if !valid_name(&suggested_name) {return Err(error("invalid_name", "资料包文件名无效。"));}
+    let extension = save_extension(&suggested_name).ok_or_else(|| error("invalid_name", "导出文件名无效。"))?;
     let mut active = state.dialog.lock().map_err(state_error)?;
     if *active {return Err(error("busy", "请先完成当前文件选择。"));}*active = true;drop(active);
-    let dialog = app.dialog().file().set_title("保存 Transight 资料包（请选择新文件名）").add_filter("Transight ZIP", &["zip"]).set_file_name(&suggested_name);
+    let (title, filter) = if extension == "zip" {
+        ("保存大观阅读器资料包（请选择新文件名）", "阅读器 ZIP 资料包")
+    } else {
+        ("保存阅读记录", "Markdown")
+    };
+    let dialog = app.dialog().file().set_title(title).add_filter(filter, &[extension]).set_file_name(&suggested_name);
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
     let dialog = dialog.set_parent(&window);
     let chosen = dialog.blocking_save_file();
     *state.dialog.lock().map_err(state_error)? = false;
-    chosen.map(|target| {let name = dialog_name(&target, &suggested_name);if !name.to_lowercase().ends_with(".zip") {return Err(error("invalid_name", "请选择 ZIP 文件名。"));}state.start_write(target, name)}).transpose()
+    chosen.map(|target| {
+        let name = save_dialog_name(&target)?;
+        verify_save_extension(&name, extension)?;
+        state.start_write(target, name)
+    }).transpose()
 }
 #[tauri::command]
 pub fn native_files_save_write(window: WebviewWindow, state: State<'_, FileService>, id: String, offset: u64, bytes: Vec<u8>) -> Result<u64> {check_window(&window)?;state.write(&id, offset, &bytes)}
@@ -239,28 +343,34 @@ pub async fn native_files_save_finish(window: WebviewWindow, app: AppHandle, sta
 pub async fn native_files_pick_imports(window: WebviewWindow, app: AppHandle, state: State<'_, FileService>) -> Result<Option<Vec<ImportedSelection>>> {
     check_window(&window)?;
     let mut active = state.dialog.lock().map_err(state_error)?;if *active {return Err(error("busy", "请先完成当前文件选择。"));}*active = true;drop(active);
-    let dialog = app.dialog().file().set_title("选择同一套 Transight ZIP 资料包").add_filter("Transight ZIP", &["zip"]);
+    let dialog = app.dialog().file().set_title("选择大观阅读器 ZIP 资料包").add_filter("阅读器 ZIP 资料包", &["zip"]);
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
     let dialog = dialog.set_parent(&window);
-    let selected = dialog.blocking_pick_files();
+    let selected = dialog.blocking_pick_file();
     *state.dialog.lock().map_err(state_error)? = false;
-    let Some(selected) = selected else {return Ok(None)};
-    if selected.is_empty() || selected.len() > MAX_READERS {return Err(error("too_many_files", "一次最多选择 128 个资料包。"));}
-    let mut readers = state.readers.lock().map_err(state_error)?;
-    if !readers.is_empty() {return Err(error("busy", "请先完成或取消当前资料包导入。"));}
-    let mut staged = Vec::new();let mut result = Vec::new();let mut total = 0u64;
-    for (index, path) in selected.into_iter().enumerate() {
-        if let Some(local) = path.as_path() {reject_links(local)?;}
-        let name = dialog_name(&path, &format!("Transight-part-{}.zip", index + 1));
-        if !name.to_lowercase().ends_with(".zip") {return Err(error("invalid_name", "请选择 ZIP 资料包。"));}
-        let mut opts = tauri_plugin_fs::OpenOptions::new();opts.read(true);
-        let mut source = app.fs().open(path, opts).map_err(io_error)?;
-        let (reader, sha256) = state.snapshot_source(&mut source)?;
-        total = total.checked_add(reader.bytes).ok_or_else(|| error("too_large", "资料包总量过大。"))?;
-        if total > LIMIT {return Err(error("too_large", "所选资料包总量超过当前导入上限。"));}
-        let id = Uuid::new_v4().to_string();result.push(ImportedSelection {id: id.clone(), name, bytes: reader.bytes, sha256});staged.push((id, reader));
+    let Some(path) = selected else { return Ok(None) };
+    if let Some(local) = path.as_path() {
+        reject_links(local)?;
+        if std::fs::metadata(local).map_err(io_error)?.len() > LIMIT {
+            return Err(error("too_large", "单个资料包最多支持 32 GiB。"));
+        }
     }
-    for (id, reader) in staged {readers.insert(id, reader);}Ok(Some(result))
+    let name = dialog_name(&path, "Transight-Open.zip");
+    if !name.to_lowercase().ends_with(".zip") {
+        return Err(error("invalid_name", "请选择 ZIP 资料包。"));
+    }
+    let mut readers = state.readers.lock().map_err(state_error)?;
+    if !readers.is_empty() {
+        return Err(error("busy", "请先完成或取消当前资料包导入。"));
+    }
+    let mut options = tauri_plugin_fs::OpenOptions::new();
+    options.read(true);
+    let mut source = app.fs().open(path, options).map_err(io_error)?;
+    let (reader, sha256) = state.snapshot_source(&mut source)?;
+    let id = Uuid::new_v4().to_string();
+    let descriptor = ImportedSelection {id: id.clone(), name, bytes: reader.bytes, sha256};
+    readers.insert(id, reader);
+    Ok(Some(vec![descriptor]))
 }
 #[tauri::command]
 pub fn native_files_read_import(window: WebviewWindow, state: State<'_, FileService>, id: String, offset: u64, length: usize) -> Result<Vec<u8>> {

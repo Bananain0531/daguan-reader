@@ -6,13 +6,23 @@
 .native-primary-button{background:#2c5445;color:#fff;border:1px solid #2c5445;width:100%;margin-top:8px}
 .native-primary-button:hover:not(:disabled){background:#214337}
 .native-primary-button:disabled{background:#93a58d;border-color:#93a58d;opacity:.65}
-.native-modal{border:1px solid #dbe2d3;border-radius:16px;background:#f9faf6;color:#2c4937;padding:0;width:min(590px,calc(100vw - 32px));max-width:590px;max-height:calc(100dvh - 40px);box-sizing:border-box;box-shadow:0 25px 90px #163a3533;overflow:auto}
+.native-modal{position:fixed;inset:0;margin:auto;height:fit-content;border:1px solid #dbe2d3;border-radius:16px;background:#f9faf6;color:#2c4937;padding:0;width:min(590px,calc(100vw - 32px));max-width:590px;max-height:calc(100dvh - 40px);box-sizing:border-box;box-shadow:0 25px 90px #163a3533;overflow:auto}
 .native-modal::backdrop{background:#1c392c60;backdrop-filter:blur(3px)}
 .native-modal-header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:22px 25px;border-bottom:1px solid #e3e9dc;position:sticky;top:0;background:#f9faf6;z-index:1}
 .native-modal-header h2{font-size:19px;font-weight:500;margin:0}
 .native-icon-button{border:0;background:transparent;color:#6c8062;display:grid;place-items:center;padding:7px;border-radius:7px}
 .native-icon-button:hover{background:#e9efe2}
 .native-device-content{padding:24px}
+.native-update{border-block:1px solid var(--app-line,#e3e9dc);margin-top:16px;padding:14px 0}
+.native-update-version{color:var(--app-muted,#6c8062);font-size:13px}
+.native-update-actions{display:flex;align-items:center;gap:16px;margin-top:8px}
+.native-update-actions .native-primary-button{width:auto;margin-top:0}
+.native-update .native-text-button:disabled{opacity:.6;cursor:default}
+.native-update-address{display:grid;gap:6px;margin-top:12px;font-size:13px}
+.native-update-address input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--app-line,#dbe2d3);border-radius:8px;background:var(--app-bg,#fff);color:inherit}
+.native-update-address .native-text-button{justify-self:start}
+.native-update-status{font-size:13px;line-height:1.5}
+.native-update-status:not(:empty){margin-top:10px}
 .native-service-card{padding:20px 0;border-bottom:1px solid #e2e8d9;position:relative}
 .native-service-card>div{display:flex;align-items:center;gap:8px}
 .native-service-card h3{font-size:14px;font-weight:500;margin:0}

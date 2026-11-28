@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "大观智读",
+  "identifier": "com.transight.reader.zhidu",
+  "mainBinaryName": "daguan-zhidu",
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "大观智读",
+      "width": 1200,
+      "height": 820,
+      "minWidth": 360,
+      "minHeight": 580,
+      "dragDropEnabled": false
+    }]
+  },
+  "bundle": {
+    "shortDescription": "内置示例书库与 AI 阅读助理"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "created": "2026-11-17",
+  "origin": "Original image-generation assets inspired by the two user-supplied Quanzhou West Street images; not a documentary photograph",
+  "assets": [
+    {
+      "file": "scene.webp",
+      "prompt": "Create an original production-quality decorative background illustration for a reading app skin, drawing stylistic inspiration from the two supplied Quanzhou West Street pictures: hand-printed multicolor woodcut / risograph, cobalt and sea blue architectural ink, vermilion erythrina flowers, a restrained leaf green, tactile halftone dots and imperfect ink edges. Landscape 3:2. Compose a quiet warm ivory unprinted center occupying about 65% of the canvas, with a beautifully drawn Quanzhou twin-pagoda and traditional curved roof skyline running in a shallow band along the bottom 22%. One airy vermilion flowering branch enters from the upper right corner, while very sparse blue print strokes sit near the left outer edge. Buildings must feel like the supplied southern Fujian architecture, not generic Japanese temples. This is an atmospheric peripheral illustration to sit behind real UI, NOT a UI mockup, no lettering, labels, buttons, branding, signature or watermark. Highest detail belongs to the bottom skyline and upper-right flowers, preserve the entire broad center as calm almost blank ivory. Do not reproduce either image verbatim; create new composition with the same regional visual language.",
+      "processing": "PNG converted to WebP for local app delivery; composition unchanged"
+    },
+    {
+      "file": "paper.webp",
+      "prompt": "Create a portrait 2:3 reading-paper background design inspired by the two supplied Quanzhou West Street woodcut illustrations. A refined warm off-white printed book page, almost entirely blank and softly lit, with subtle natural paper fiber, a faint pale blue twin-pagoda skyline only in the bottom margin (bottom 7%), and a small delicate vermilion-red erythrina flower with a few blue leaves in the upper right outer margin (outer 7%). Slight faded halftone print detail at the corners only. At least 88% of the surface, including all central text area, must be perfectly calm uniform ivory for long-form typeset reading. Decorations very light, like a publisher's pale printed stationery, not a dark watermark underneath text. No typography, no text, no page numbers, no border frame, no mockup, no shadows outside the page, no watermark. Edge-to-edge flat paper asset. Preserve the regional Quanzhou visual language, but make original print artwork. Professional subtle matte texture.",
+      "processing": "PNG converted to WebP for local app delivery; composition unchanged"
+    },
+    {
+      "file": "ornament.webp",
+      "prompt": "Create ONE original isolated compact flowering twig ornament for a reading-app navigation bar inspired by Quanzhou West Street woodcut art: two expressive vermilion erythrina flowers, a small cobalt-blue twig, and just three rich green leaves. Fine multicolor risograph / woodcut halftone ink detail, imperfect print edges, original professional illustration. The branch sweeps from lower left to upper right, open airy composition, clear silhouette readable at 70 pixels. ONLY the botanical ornament, no building, no square, no paper, no cast shadow, no lettering, no border. True fully transparent background including all gaps between petals and leaves. Square canvas, ornament occupies 85% of width. It is a subtle navigational decorative asset, not a background painting.",
+      "processing": "PNG resized to 256px and encoded as alpha WebP for navigation decoration"
+    }
+  ]
+}

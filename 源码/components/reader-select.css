@@ -1,0 +1,81 @@
+/* Both the customizable browser popup and the older WebView fallback follow the reader skin. */
+.reader-select {
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.reader-select:disabled { cursor: default; opacity: .62; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  html:root select.reader-select,
+  select.reader-select::picker(select) { appearance: base-select; }
+  html:root select.reader-select {
+    align-items: center;
+    gap: .55em;
+    transition: border-color 140ms ease-out, background-color 140ms ease-out;
+  }
+  select.reader-select::picker-icon {
+    content: '';
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-inline: auto 2px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    color: var(--app-accent);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 140ms ease-out;
+  }
+  select.reader-select:open::picker-icon { transform: translateY(2px) rotate(225deg); }
+  html:root select.reader-select:open { border-color: var(--app-accent); }
+  select.reader-select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(width);
+    max-inline-size: min(38rem, calc(100vw - 16px));
+    max-block-size: min(19rem, calc(100dvh - 16px));
+    margin-block: 4px;
+    padding: 4px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border: 1px solid var(--app-line);
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-ink);
+    font: 500 14px/1.45 var(--app-ui-font, sans-serif);
+    box-shadow: 0 5px 18px color-mix(in srgb, var(--app-ink) 11%, transparent);
+    opacity: 1;
+    transition: opacity 120ms ease-out;
+  }
+  @starting-style { select.reader-select:open::picker(select) { opacity: 0; } }
+  select.reader-select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--app-ink);
+    cursor: pointer;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select.reader-select option:checked { background: var(--app-selected); font-weight: 600; }
+  select.reader-select option::checkmark { order: 1; margin-inline-start: auto; color: var(--app-accent); }
+  select.reader-select option:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+  @media (hover: hover) {
+    select.reader-select option:enabled:hover { background: var(--app-soft); }
+    select.reader-select option:checked:hover { background: var(--app-selected); }
+  }
+  [data-mobile-layout] select.reader-select option { min-height: 44px; }
+}
+.reader-select-menu { max-width: min(38rem, calc(100vw - 16px), var(--radix-select-content-available-width)); }
+.reader-select-menu [role=option] { white-space: normal; overflow-wrap: anywhere; }
+.reader-select[data-slot=select-trigger] [data-slot=select-value] {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root select.reader-select, select.reader-select::picker(select), select.reader-select::picker-icon { transition: none; }
+}

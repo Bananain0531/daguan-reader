@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" preserveAspectRatio="none">
+<defs>
+  <g id="lily">
+    <path fill="#cf928d" stroke="#efcb9e" stroke-width="1.2" d="M0 0Q-11-22-30-30q3 15 18 29Q-29-12-41-3q13 17 37 8Q-15 15-18 26 0 23 8 6q11 13 29 11Q30 1 13 0 34-13 26-30 9-22 2-7 6-35-5-43q-9 17 5 43z"/>
+    <path fill="none" stroke="#fae3b1" stroke-width="1.4" d="M-21-20 1 3l15-20M-25-1l26 4 18 5M1 3-9 17m10-14L-5-24"/>
+    <circle cx="1" cy="3" r="3.5" fill="#f1c86d"/>
+  </g>
+</defs>
+<path fill="#ad646c" fill-opacity=".24" d="M188 260q-25-22-21-84-50-76 6-151 57-45 127-11v246z"/>
+<g fill="none" stroke="#e6b887" stroke-width="1.5" stroke-opacity=".83">
+  <path d="M20 242V34q16 0 16-16h240v20q-10 0-10 13v191H20z"/>
+  <path d="M16 249V24q13 0 14-13h253v233q-8 0-8 5H16z"/>
+  <path d="M208 233q36-40-7-92-37-46-1-90 34-37 85-15m-64 197q45-45 4-93-40-46-9-81 27-31 64-13m-24 181q-10-51 25-84m-45 71q-21-39-55-31m74 48q24-15 26-46"/>
+  <path d="M43 35q39-27 82-4-40-9-59 13 23-5 34 10m-65-8q-10 24 6 53-9-37 17-47m8 183q-27 2-27-25m15 21q18 7 33-2"/>
+</g>
+<g fill="#86a58f" fill-opacity=".8">
+  <path d="M239 205q18-30 38-36-3 24-38 36m-19-14q-19-24-44-20 11 20 44 20m31-34q26-22 30-52-17 3-30 52m-49-34q1-32-24-36 2 21 24 36"/>
+</g>
+<use href="#lily" transform="translate(256 171) rotate(12) scale(.68)"/>
+<use href="#lily" transform="translate(221 75) rotate(-21) scale(.48)"/>
+<use href="#lily" transform="translate(191 222) rotate(34) scale(.44)"/>
+</svg>

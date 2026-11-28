@@ -1,6 +1,9 @@
 'use client';
-import {localGet,localList,localMutate} from './database';
-import {writeLocalFile,readLocalFile,deleteLocalFile} from './file-store';
+import {localGet,localList,localMutate,localRecordsTransaction} from './database';
+import {writeLocalFile,readLocalFile,hasLocalFile,discardLocalFileValue} from './file-store';
+import {researchGuideKey} from '../research-guide';
+import {researchPaperPreferenceKey} from '../research-reading-preferences';
+import {researchPreparationKey} from '../research-preparation-state';
 import {validateResearchCloudMutation,validateResearchCloudPaper,validateResearchCloudRegistration,validateResearchCloudPositions,type ResearchCloudPaper,type ResearchCloudMutation,type ResearchCloudRegistration} from '../research-cloud-types';
 export const researchPaperKey=(id:string)=>'research:paper:'+id;
 export const researchFileKey=(id:string)=>'research:file:'+id;
@@ -22,6 +25,17 @@ export async function mutateLocalResearchPaper(owner:string,id:string,input:Rese
   }
   next.revision=current.revision+1;next.updatedAt=Date.now();validateResearchCloudPositions(next,next.notes,next.highlights||[]);return next;
 }))!;}
-export async function removeLocalResearchPaper(owner:string,id:string,expectedRevision:number){await localMutate<ResearchCloudPaper>(owner,researchPaperKey(id),current=>{if(current&&current.revision!==expectedRevision)throw new LocalResearchConflict(current);return undefined;});await deleteLocalFile(owner,researchFileKey(id));}
+export async function removeLocalResearchPaper(owner:string,id:string,expectedRevision:number) {
+  const paperKey = researchPaperKey(id), fileKey = researchFileKey(id);
+  const keys = [paperKey, fileKey, researchGuideKey(id),researchPaperPreferenceKey(id),researchPreparationKey(id)];
+  const previousFile = await localRecordsTransaction(owner, keys, records => {
+    const current = records.get(paperKey) as ResearchCloudPaper | undefined;
+    if (current && current.revision !== expectedRevision) throw new LocalResearchConflict(current);
+    const changes = new Map(keys.filter(key => records.get(key) !== undefined).map(key => [key, undefined]));
+    return {changes, result: records.get(fileKey)};
+  });
+  await discardLocalFileValue(previousFile);
+}
 export async function storeLocalResearchFile(owner:string,id:string,file:Blob){await writeLocalFile(owner,researchFileKey(id),file);}
+export const hasLocalResearchFile=(owner:string,id:string)=>hasLocalFile(owner,researchFileKey(id));
 export const loadLocalResearchFile=(owner:string,id:string)=>readLocalFile(owner,researchFileKey(id));

@@ -1,0 +1,32 @@
+{
+  "skin": "ink-study",
+  "tool": "built-in image_gen",
+  "prompt": "A single full-bleed printmaker's plate: perfect landscape 3:2 aspect ratio, precisely THREE equal columns by TWO equal rows, six separate SQUARE book cover designs meeting flush with one another. No margins, gutters or separation lines. Absolutely NO TEXT, numbers, letters, labels, glyphs, logo, UI, or mockups. In EVERY individual panel the entire upper-left 60% is completely quiet flat background for future live type; expressive imagery enters at lower right and peeks around the far right edge. All six prints are carefully composed differently, precise and charming when reduced to a small book jacket, same premium print series. Panels independent, no artwork connecting across boundaries. Original Chinese literary press endpapers, intimate two-colour hand-pulled wood engravings on warm uncoated colored cotton, very pale nuanced backgrounds, subtle ink texture and graceful sharp outlines, Western Arts and Crafts private-press restraint, softly faded ink. TOP LEFT: an old brass telescope on a tripod looking diagonally upward over a quiet low hill, dust-blue paper, slate ink and touches of bronze. TOP MIDDLE: side profile of a curling big orange sleeping tabby cat curled up on two thick clothbound books, pale tea cream paper, restrained brick and ochre. TOP RIGHT: one blue and white porcelain moon flask, carefully inked round silhouette in faded Prussian blue, sprig of leaves reaches in from bottom right, pale bone-white paper. BOTTOM LEFT: two swallows wheeling above a thicket of feathery reed panicles bending in a river breeze, tinted sage grey paper and soft olive-black. BOTTOM MIDDLE: close-up graphic oblique crop of classic old typewriter keyboard and carriage with cream sheet, pale parchment, soft charcoal and umber. BOTTOM RIGHT: distant raised aqueduct with three distinct spans and a row of cypresses reflected in a river, pale salmon paper with faded terracotta and slate. Keep background behind book titles light and smooth. No people, no extra content, no covers already used (no magnolia, fern, loggia closeup, breaking waves).",
+  "textInk": "#233930",
+  "assets": [
+    {
+      "file": "05.webp",
+      "name": "远山望镜"
+    },
+    {
+      "file": "06.webp",
+      "name": "书堆眠猫"
+    },
+    {
+      "file": "07.webp",
+      "name": "青花抱月"
+    },
+    {
+      "file": "08.webp",
+      "name": "芦汀双燕"
+    },
+    {
+      "file": "09.webp",
+      "name": "旧日打字机"
+    },
+    {
+      "file": "10.webp",
+      "name": "渡水长桥"
+    }
+  ]
+}

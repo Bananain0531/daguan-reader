@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" preserveAspectRatio="none">
+<defs>
+  <pattern id="cloth" width="5" height="5" patternUnits="userSpaceOnUse">
+    <path d="M0 0h5M0 2.5h5M0 0v5M2.5 0v5" fill="none" stroke="#d4c79b" stroke-opacity=".1" stroke-width=".4"/>
+  </pattern>
+</defs>
+<path fill="url(#cloth)" d="M0 0h300v260H0z"/>
+<g fill="none" stroke="#d5bd83">
+  <path d="M16 9h273v242H16zM20 13h265v234H20z" opacity=".59"/>
+  <path d="M25 22h24m-24 0v22m251-22h-24m24 0v22M25 238h24m-24 0v-22m251 22h-24m24 0v-22" stroke-width="2" opacity=".72"/>
+  <g transform="translate(232 183)">
+    <circle r="40" opacity=".67"/><circle r="33" opacity=".42"/>
+    <path d="M0-50V-41m0 82v9m-50-50h9m82 0h9M0-30l5 9-5 8-5-8zm0 43 5 8-5 9-5-9z" opacity=".78"/>
+    <path d="M0 14c-8-6-15-7-24-5v-22c9-2 16-1 24 5 8-6 15-7 24-5V9c-9-2-16-1-24 5zm0-22v22" stroke-width="2"/>
+  </g>
+</g>
+</svg>

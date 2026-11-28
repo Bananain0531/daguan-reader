@@ -1,0 +1,50 @@
+{
+  "theme": "mucha-garden",
+  "generator": "OpenAI ImageGen",
+  "prompt": "One single large full bleed printer's proof sheet, wide 5:2 aspect ratio. EXACTLY TEN square bookbinding patterns, arranged in a strict 5-COLUMN by 2-ROW grid; all 10 panels exactly equal, edges shared, five across the TOP row then five across the BOTTOM row. The sheet has ZERO gutters, ZERO border/labels or margins. Fill sheet corner to corner. Absolutely no type, text, numerals, stamps, logos or diagram of books, no people or faces, not a mockup. Each tile stands alone. Each illustration is art-directed like an illustrated jacket from a beautifully produced art book series, flat print, decent color contrast, many asymmetric compositions. Aim for spare quiet upper left area for a real title to be overprinted, place detailed motifs mainly on lower half or toward right, yet distinctive enough to read as a tiny thumbnail. Each of the following 10 images occupies one entire different square cell; never combine prompts across cells. Original fine Art Nouveau botanical lithographic book cloth designs, Belle Epoque decorative print. Strong period-specific whiplash contour, elegant asymmetric stems, sinuous brass ink outlines, hand-drawn naturalistic petals subtly modeled by dense engraving, warm pale cream/rose-biscuit backgrounds toward upper left of every cell. Accents of celadon, terracotta, muted coral, gold, lavender and olive. Harmonious but NOT clones: different close-ups, blossom sizes, sweeping stems, botanical and fauna details. Reserve breathing room; avoid mandalas, symmetric jewelry, people, faces, rectangular frames or colonnaded title boxes. TOP, left to right: 1 one huge peach-and-lilac bearded iris against a broken gold halo and sage sword leaves; 2 ivory magnolia blossoms on a curling auburn twig, a bud, dusty rose ground; 3 a swallow with swept wings crossing grapevine tendrils, hanging grapes, celadon and ochre; 4 red trumpet lilies and arcing leaves next to geometric leaded window in pale coral; 5 giant golden fan shaped ginkgo leaves on a flowing branch, green ochre and brass. BOTTOM left to right: 6 pale lavender water lily and elegant blue dragonfly, art nouveau ripples in green water; 7 crimson poppies and sweeping seed pods, ochre whiplash; 8 one elegant curving peacock plume, its large blue-green eye at lower right; 9 cut pomegranate and full fruit on winding olive-green branches, seeds and rich russet; 10 lavender hanging wisteria clusters and fresh sage leaves curving from right edge. Beautifully printed real botanical collector bookbindings with finely finished ink.",
+  "layout": "5 columns × 2 rows, row-major",
+  "titleTone": "dark",
+  "suggestedTitleColor": "#443622",
+  "covers": [
+    {
+      "file": "01.webp",
+      "name": "鸢尾金环"
+    },
+    {
+      "file": "02.webp",
+      "name": "玉兰新芽"
+    },
+    {
+      "file": "03.webp",
+      "name": "藤下雨燕"
+    },
+    {
+      "file": "04.webp",
+      "name": "百合窗影"
+    },
+    {
+      "file": "05.webp",
+      "name": "银杏卷叶"
+    },
+    {
+      "file": "06.webp",
+      "name": "睡莲蜻蜓"
+    },
+    {
+      "file": "07.webp",
+      "name": "罂粟红绸"
+    },
+    {
+      "file": "08.webp",
+      "name": "孔雀翎光"
+    },
+    {
+      "file": "09.webp",
+      "name": "石榴果园"
+    },
+    {
+      "file": "10.webp",
+      "name": "紫藤垂穗"
+    }
+  ]
+}

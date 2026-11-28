@@ -114,8 +114,14 @@ fn corrupted_staging_file_never_commits() {
 }
 #[test]
 fn filename_and_session_limits_are_bounded() {
-    for name in ["../archive.zip", "x\\y.zip", "bad.exe", ".zip", "x\0.zip"] {assert!(!valid_name(name));}
-    assert!(valid_name("Transight-20261103.zip"));
+    for name in ["../archive.zip", "x\\y.zip", "bad.exe", ".zip", "x\0.zip", "../notes.md", ".md"] {
+        assert_eq!(save_extension(name), None);
+    }
+    assert_eq!(save_extension("Transight-20261103.zip"), Some("zip"));
+    assert_eq!(save_extension("论文阅读笔记.md"), Some("md"));
+    assert!(verify_save_extension("Selected (2).MD", "md").is_ok());
+    assert_eq!(verify_save_extension("selected.zip", "md").unwrap_err().code, "invalid_name");
+    assert_eq!(verify_save_extension("selected.md", "zip").unwrap_err().code, "invalid_name");
     let root = TestRoot::new();let service = service(&root);
     service.start_write(root.0.join("one.zip").into(), "one.zip".into()).unwrap();
     service.start_write(root.0.join("two.zip").into(), "two.zip".into()).unwrap();

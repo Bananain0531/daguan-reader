@@ -144,7 +144,7 @@ try {
   checks.push('Brand, mode tabs, and action slots are pixel-stable across three modes at seven window widths');
 
   await page.getByRole('button', {name: '更多操作', exact: true}).click();
-  await page.getByRole('menuitem', {name: 'AI 接口', exact: true}).waitFor();
+  assert.equal(await page.getByRole('menuitem', {name: 'AI 接口', exact: true}).count(), 0);
   assert.equal(await page.getByRole('menuitem', {name: '词典管理', exact: true}).count(), 0);
   await page.keyboard.press('Escape');
   await page.setViewportSize({width: 1440, height: 900});
@@ -188,11 +188,13 @@ try {
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 40);
   await page.mouse.down();
   await page.mouse.move(bounds.x - 75, bounds.y + 40, {steps: 8});
-  assert.equal(Number(await resize.getAttribute('aria-valuenow')), original);
-  await page.mouse.up();
   await page.waitForFunction(width => Number(document.querySelector('.reader-panel-resize-handle').getAttribute('aria-valuenow')) > width, original);
+  const liveWidth = Number(await resize.getAttribute('aria-valuenow'));
+  assert.equal(Math.round((await page.locator('#reader-assistant').boundingBox()).width), liveWidth);
+  await page.mouse.up();
+  assert.equal(Number(await resize.getAttribute('aria-valuenow')), liveWidth);
   await page.screenshot({path: path.join(output, 'english-reading.png'), animations: 'disabled'});
-  checks.push('Dragging previews the divider and commits the assistant width only on release');
+  checks.push('The assistant edge and divider move together before pointer release');
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, 'report.json'), JSON.stringify({status: 'PASS', checks}, null, 2));
   for (const check of checks) console.log('PASS ' + check);

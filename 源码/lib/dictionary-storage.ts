@@ -26,7 +26,7 @@ function database():Promise<IDBDatabase>{
       };
       request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();finish(request.result);};
       request.onerror=()=>finish(undefined,request.error??new Error('无法打开本地词典存储。'));
-      request.onblocked=()=>finish(undefined,new Error('请关闭其他 Transight 页面后重试词典存储。'));
+      request.onblocked=()=>finish(undefined,new Error('请关闭其他大观阅读器页面后重试词典存储。'));
     }catch(error){finish(undefined,error);}
   });
 }

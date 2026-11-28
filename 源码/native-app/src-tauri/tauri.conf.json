@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Transight",
-  "version": "0.2.7",
-  "identifier": "com.transight.reader.app",
+  "productName": "大观阅读器",
+  "version": "3.0.0",
+  "identifier": "com.transight.reader.open",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Transight 本机阅读器",
+        "title": "大观阅读器",
         "width": 1200,
         "height": 820,
         "minWidth": 360,
@@ -24,10 +24,10 @@
     ],
     "security": {
       "capabilities": [
-        "account-service"
+        "local-reader"
       ],
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://transight-app-api.transight-reader-bf889fbe.workers.dev; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'",
-      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://transight-app-api.transight-reader-bf889fbe.workers.dev; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:1420 ws://127.0.0.1:1420; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:1420 ws://127.0.0.1:1420; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'"
     }
   },
   "bundle": {
@@ -39,7 +39,12 @@
       "icons/icon.png",
       "icons/icon.ico"
     ],
-    "shortDescription": "支持本机资料与原有账户的阅读器",
+    "shortDescription": "离线本机阅读器",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      }
+    },
     "android": {
       "minSdkVersion": 24
     }

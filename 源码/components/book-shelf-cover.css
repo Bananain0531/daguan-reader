@@ -1,0 +1,140 @@
+/* Jackets are decorative, local assets. They never appear in the reader. */
+:root {
+  --shelf-jacket-art: url("/skins/covers/ink-study.svg");
+}
+:root[data-app-skin="ink-wash"] {
+  --shelf-jacket-art: url("/skins/covers/ink-wash.svg");
+}
+:root[data-app-skin="mucha-garden"] {
+  --shelf-jacket-art: url("/skins/covers/mucha-garden.svg");
+}
+
+.reading-shelf .reading-shelf-cover {
+  --shelf-jacket-base: var(--app-brand-surface, #284f46);
+  --shelf-jacket-side: #160f1ef2;
+  --shelf-jacket-veil: #160f1ec7;
+  --shelf-jacket-badge: #160f1eeb;
+  --shelf-jacket-wash: linear-gradient(
+    180deg, transparent 8%,
+    var(--shelf-jacket-veil) 26% 66%,
+    transparent 85%
+  );
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.reading-shelf .reading-shelf-cover.tone-1 {
+  --shelf-jacket-base: var(--app-cover-blue, #425268);
+}
+.reading-shelf .reading-shelf-cover.tone-2 {
+  --shelf-jacket-base: var(--app-cover-clay, #745746);
+}
+
+.reading-shelf .reading-shelf-cover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0006, #fff2 3px, #0003 7px, transparent 9px),
+    linear-gradient(97deg, var(--shelf-jacket-side) 7%, transparent 82%),
+    var(--shelf-jacket-wash),
+    var(--shelf-jacket-art) center / 100% 100% no-repeat,
+    var(--shelf-jacket-base);
+}
+.reading-shelf .reading-shelf-cover > :is(.reading-shelf-format, h2, .reading-shelf-author) {
+  color: #fffaf0;
+  text-shadow: 0 1px 4px #100b16bd;
+}
+.reading-shelf .reading-shelf-cover > .reading-shelf-format {
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 1px solid #fff8;
+  border-radius: 3px;
+  background: var(--shelf-jacket-badge);
+  opacity: 1;
+}
+
+.reading-shelf .reading-shelf-cover > .reading-shelf-author {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 4px;
+  border-radius: 3px;
+  background: var(--shelf-jacket-badge);
+  opacity: 1;
+}
+
+@supports (color: color-mix(in srgb, black, white)) {
+  .reading-shelf .reading-shelf-cover {
+    --shelf-jacket-shade: color-mix(in srgb, var(--shelf-jacket-base) 84%, #120d20);
+    --shelf-jacket-side: color-mix(in srgb, var(--shelf-jacket-shade) 95%, transparent);
+    --shelf-jacket-veil: color-mix(in srgb, var(--shelf-jacket-shade) 78%, transparent);
+    --shelf-jacket-badge: color-mix(in srgb, var(--shelf-jacket-shade) 92%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  .reading-shelf .reading-shelf-cover::before { display: none; }
+}
+
+/* Paper and ink accompany each series across all three shelves. */
+:root[data-app-skin="ink-study"]    { --print-stock: #ede7d6; --print-ink: #233930; }
+:root[data-app-skin="xijie-print"]  { --print-stock: #f4e5c9; --print-ink: #472c24; }
+:root[data-app-skin="ink-wash"]     { --print-stock: #eeeae0; --print-ink: #272c2b; }
+:root[data-app-skin="jade-ferry"]   { --print-stock: #eaf1dd; --print-ink: #153f35; }
+:root[data-app-skin="mucha-garden"] { --print-stock: #f3e5c9; --print-ink: #443622; }
+:root[data-app-skin="summer-coast"] { --print-stock: #ebf3e6; --print-ink: #173e49; }
+:root[data-app-skin="neon-dusk"]    { --print-stock: #251b39; --print-ink: #fff3f8; }
+:root[data-app-skin="cyber-port"]   { --print-stock: #081922; --print-ink: #edfaff; }
+
+/* In the six pale-paper collections, keep the illustration visible under night lighting. */
+:root[data-app-theme="dark"][data-app-skin]:not([data-app-skin="neon-dusk"], [data-app-skin="cyber-port"]) {
+  --print-stock: color-mix(in srgb, var(--app-surface) 76%, #152924);
+  --print-ink: #f4f2e8;
+  --print-veil: linear-gradient(108deg, var(--print-stock) 2%,
+    color-mix(in srgb, var(--print-stock) 88%, transparent) 43%,
+    color-mix(in srgb, var(--print-stock) 24%, transparent) 90%);
+}
+
+/* The spine and typography stay in the UI; the plate can change independently. */
+html:root[data-app-skin][data-app-theme] .reading-shelf .reading-shelf-slot .reading-shelf-card[data-cover-print] .reading-shelf-cover {
+  color: var(--print-ink);
+  background: var(--print-stock);
+  &::before {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 0;
+    opacity: 1;
+    background:
+      linear-gradient(90deg, #192c332c, transparent 3px, #ffffff50 4px, transparent 6px),
+      var(--print-veil, linear-gradient(110deg, color-mix(in srgb, var(--print-stock) 79%, transparent) 0%,
+        color-mix(in srgb, var(--print-stock) 42%, transparent) 36%, transparent 70%)),
+      var(--shelf-print) center / cover no-repeat;
+  }
+  &::after { content: none; }
+  > :is(h2, .reading-shelf-format, .reading-shelf-author) {
+    color: var(--print-ink);
+    text-shadow: none;
+  }
+  > :is(.reading-shelf-format, .reading-shelf-author) {
+    opacity: 1;
+    background: color-mix(in srgb, var(--print-stock) 94%, transparent);
+  }
+  > h2 > span {
+    padding-inline: .14em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background: color-mix(in srgb, var(--print-stock) 86%, transparent);
+  }
+  > .reading-shelf-format { border-color: color-mix(in srgb, var(--print-ink) 42%, transparent); }
+  > .reading-shelf-author { padding-inline: 4px; }
+  @media (forced-colors: active) {
+    color: CanvasText;
+    background: Canvas;
+    &::before { display: none; }
+    > :is(h2, .reading-shelf-format, .reading-shelf-author) { color: CanvasText; }
+  }
+}

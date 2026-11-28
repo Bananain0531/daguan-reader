@@ -1,5 +1,6 @@
 "use client";
 
+import {ReaderSelect} from './reader-select';
 import {useEffect, useRef, useState} from 'react';
 import {LoaderCircle} from 'lucide-react';
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from '@/components/ui/dialog';
@@ -53,12 +54,10 @@ function TextPreview({file, onCancel, onConfirm}: Omit<ChineseImportPreviewProps
     <DialogContent className="chinese-import-preview" showCloseButton={!saving} onEscapeKeyDown={event => {if (saving) event.preventDefault();}} onInteractOutside={event => {if (saving) event.preventDefault();}}>
       <DialogHeader><DialogTitle>TXT 导入预览</DialogTitle><DialogDescription>{file.name} · 文字显示异常时，可切换编码核对。</DialogDescription></DialogHeader>
       <div className="chinese-import-options">
-        <label>文字编码<select aria-label="文字编码" value={options.encoding} disabled={saving} onChange={event => changeOptions({encoding: event.target.value as ChineseTextOptions['encoding']})}>
-          <option value="auto">自动识别</option><option value="utf-8">UTF-8</option><option value="gb18030">GB18030 / GBK</option><option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option>
-        </select></label>
-        <label>段落整理<select aria-label="段落整理" value={options.paragraphMode} disabled={saving} onChange={event => changeOptions({paragraphMode: event.target.value as ChineseTextOptions['paragraphMode']})}>
-          <option value="auto">自动整理</option><option value="preserve">保留原换行</option>
-        </select></label>
+        <label>文字编码<ReaderSelect label="文字编码" value={options.encoding ?? 'auto'} disabled={saving}
+          options={[{value: 'auto', label: '自动识别'}, {value: 'utf-8', label: 'UTF-8'}, {value: 'gb18030', label: 'GB18030 / GBK'}, {value: 'utf-16le', label: 'UTF-16 LE'}, {value: 'utf-16be', label: 'UTF-16 BE'}]} onChange={encoding => changeOptions({encoding})}/></label>
+        <label>段落整理<ReaderSelect label="段落整理" value={options.paragraphMode ?? 'auto'} disabled={saving}
+          options={[{value: 'auto', label: '自动整理'}, {value: 'preserve', label: '保留原换行'}]} onChange={paragraphMode => changeOptions({paragraphMode})}/></label>
       </div>
       {loading && <div className="chinese-import-loading" role="status"><LoaderCircle size={18} className="animate-spin"/>正在生成预览…</div>}
       {error && <p className="chinese-import-error" role="alert">{error}</p>}

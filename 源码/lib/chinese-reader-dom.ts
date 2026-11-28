@@ -1,5 +1,5 @@
 import type {ReaderBook} from './sample-book';
-import {chineseRangeText, type ChineseAnnotation, type ChinesePosition, type ChineseRange} from './chinese-types';
+import {chineseRangeText, textAnnotationColor, type ChineseAnnotation, type ChinesePosition, type ChineseRange} from './chinese-types';
 
 /** Text offsets use UTF-16, matching DOM Range and String.slice. */
 export function captureChineseSelection(root:HTMLElement,book:ReaderBook):ChineseRange|null {
@@ -76,6 +76,7 @@ export function exportChineseNotes(book:ReaderBook,annotations:ChineseAnnotation
     const point=annotation.range?.start||annotation.position!;
     const chapter=book.chapters[point.chapter]?.title||'原文位置需核对';
     const quote=annotation.range?.text.split('\n').map(line=>`> ${line}`).join('\n')||'';
-    return `## ${chapter} · 第 ${point.paragraph+1} 段\n\n类型：${annotation.kind==='bookmark'?'书签':annotation.kind==='note'?'批注':'高亮'} · 颜色：${{yellow:'黄',green:'绿',blue:'蓝',pink:'粉'}[annotation.color]}\n\n${quote}${quote?'\n\n':''}${annotation.note||''}\n`;
+    const color=textAnnotationColor(annotation);
+    return `## ${chapter} · 第 ${point.paragraph+1} 段\n\n类型：${annotation.kind==='bookmark'?'书签':annotation.kind==='note'?'批注':'高亮'} · 颜色：${color?{yellow:'黄',green:'绿',blue:'蓝',pink:'粉'}[color]:'无颜色'}\n\n${quote}${quote?'\n\n':''}${annotation.note||''}\n`;
   }).join('\n---\n\n');
 }

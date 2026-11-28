@@ -33,7 +33,7 @@ try {
   page = await context.newPage();
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(origin, {waitUntil: 'domcontentloaded'});
-  await page.getByRole('heading', {name: '今天，从哪一本开始？'}).waitFor();
+  await page.locator('#root').waitFor({state:'attached'});
   await attachLocalDataFixture(page, fixture);
   await page.evaluate(async () => {
     if (!navigator.storage?.getDirectory || typeof FileSystemFileHandle === 'undefined' || typeof FileSystemFileHandle.prototype.createWritable !== 'function') throw Error('This regression requires real writable OPFS, not an IDB-only fallback');
@@ -158,6 +158,28 @@ try {
     await page.waitForFunction(async () => {const a = window.__transightLocalDataTest, p = window.__localDataProbe, entry = await a.db.localGet(p.ownerA, 'english:entry:' + p.progressBookA.id);return a.getShelf()?.access === 'ready' && entry?.chapter === 0 && entry?.page === 2 && a.positionJournal.pendingPositions(p.ownerA).length === 0;});
     return page.evaluate(async () => {const a = window.__transightLocalDataTest, p = window.__localDataProbe, b = await a.db.localGet(p.ownerB, 'english:entry:' + p.progressBookB.id);p.expect(b.chapter === 0 && b.page === 0, 'Recovering A journal changed B');a.unmountShelf();return {failedWritesObserved: p.quotaHits, recoveredAfterRemount: true, ownerBUnchanged: true, journalClearedAfterCommit: true};});
   });
+
+  await check('research conversation attachments keep their own page and crop while sharing image bytes', async () => page.evaluate(async () => {
+    const {db, readerSessions} = window.__transightLocalDataTest, p = window.__localDataProbe;
+    const owner = 'synthetic-thread-images-' + p.id, id = 'paper-a';
+    await db.localSet(owner, 'research:paper:' + id, {id});
+    const first = {kind:'region', page:1, width:12, height:12, dataUrl:'data:image/png;base64,AA==', region:{x:.1,y:.2,width:.3,height:.4}};
+    const second = {...first, page:2, region:{...first.region,x:.45}};
+    const make = (id,imageSelection) => ({id,title:id,updatedAt:7,data:{question:id,messages:[],imageSelection}});
+    const saved = {conversations:{activeId:'second',threads:[make('first',first),make('second',second),make('none',null)]}};
+    await readerSessions.saveLocalReaderSession(owner,'research',id,id,saved);
+    await readerSessions.flushLocalReaderSessions(owner);
+    const raw = await db.localGet(owner,'research:session:' + id);
+    const references = raw.value.conversations.threads.map(thread => thread.data.imageSelectionRef);
+    p.expect(references[0].key === references[1].key && references[2] === undefined, 'Different chat sources duplicated or incorrectly inherited crop bytes');
+    p.expect(!JSON.stringify(raw).includes('data:image/'), 'Conversation snapshots included inline image data');
+    const loaded = await readerSessions.loadLocalReaderSession(owner,'research',id,id);
+    const threads = loaded.conversations.threads;
+    p.expect(loaded.conversations.activeId === 'second' && threads[0].data.imageSelection.page === 1, 'Cold loading moved an image between threads');
+    p.expect(threads[1].data.imageSelection.page === 2 && threads[1].data.imageSelection.region.x === .45 && threads[1].data.imageSelection.dataUrl === first.dataUrl, 'Identical images lost their own original PDF locations');
+    p.expect(!threads[2].data.imageSelection, 'A text-only conversation acquired a crop');
+    return {threads:3, distinctImages:1, sourcePages:[1,2]};
+  }));
 
   await check('reader-session flush retains already-settled failures until the same owner and paper genuinely save', async () => page.evaluate(async () => {
     const {db, readerSessions} = window.__transightLocalDataTest, p = window.__localDataProbe;

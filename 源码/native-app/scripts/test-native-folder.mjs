@@ -16,6 +16,7 @@ function report(status,error){fs.writeFileSync(path.join(out,'renderer-report.js
 async function ipc(command,args={}){
   counts[command]=(counts[command]||0)+1;assert.ok(!('path'in args)&&!('uri'in args)&&!('target'in args),'no renderer OS paths');
   if(command==='native_folder_pick')return selection?cap(selection):null;
+  if(command==='native_folder_location')return grants.get(args.libraryId);
   if(command==='native_folder_restore')return grants.has(args.libraryId)?cap(grants.get(args.libraryId)):null;
   if(command==='native_folder_remember'){const file=get(args.id).file;const marker=JSON.parse(fs.readFileSync(path.join(file,'transight-library.json')));assert.equal(marker.id,args.libraryId);grants.set(args.libraryId,file);staged.delete(file);return;}
   if(command==='native_folder_child'){
@@ -58,13 +59,35 @@ try{
   await check('ordinary nonempty selected folder gets new dedicated .transight library without replacing existing files',async()=>{first=await page.evaluate(()=>__folderTest.native.selectNativeFolderLibrary());assert.ok(first.id.startsWith('folder-'));assert.equal(fs.readFileSync(path.join(selected,'unrelated.txt'),'utf8'),'original untouched');assert.ok(fs.existsSync(path.join(selected,first.name,'transight-library.json')));});
   if(!process.argv.includes('--merge-only')) {
   await check('original DiskRecords saves structured records and large binary blobs through chunked native transport',async()=>{await page.evaluate(async id=>{await __folderTest.db.localSet(id,'synthetic:note',{text:'preserved native folder',date:new Date('2026-01-01')});await __folderTest.files.writeLocalFile(id,'synthetic:file',new Blob([new Uint8Array(700000).fill(73)],{type:'application/pdf'}));const blob=await __folderTest.files.readLocalFile(id,'synthetic:file');if(blob.size!==700000||new Uint8Array(await blob.arrayBuffer())[10]!==73)throw Error('blob mismatch');},first.id);});
+  await check('checking research shelf file availability reads zero PDF payload bytes',async()=>{
+    const bytesBefore=payloadReadBytes;
+    const observed=await page.evaluate(async id=>{
+      const {files}=__folderTest;
+      const present=await files.hasLocalFile(id,'synthetic:file');
+      const absent=await files.hasLocalFile(id,'synthetic:missing-paper');
+      return {present,absent};
+    },first.id);
+    assert.deepEqual(observed,{present:true,absent:false});assert.equal(payloadReadBytes,bytesBefore);
+  });
   await check('content cache deduplicates concurrent repeated reads while each request revalidates native source',async()=>{const before={...counts};await page.evaluate(async id=>{await Promise.all(Array.from({length:12},()=>__folderTest.files.readLocalFile(id,'synthetic:file')));},first.id);assert.ok(counts.native_folder_read_begin-before.native_folder_read_begin>=12);assert.equal(counts.native_files_read_import-before.native_files_read_import,0);assert.equal(reads.size,0);const files=await page.evaluate(async()=>{let count=0;const root=await navigator.storage.getDirectory();const cache=await root.getDirectoryHandle('transight-native-folder-read-cache-v1');for await(const session of cache.values()){for await(const entry of session.values())if(entry.kind==='file')count++;}return count;});assert.equal(files,1);});
   await check('concurrent cold reads share one verified large payload transfer',async()=>{await page.evaluate(id=>__folderTest.files.writeLocalFile(id,'synthetic:second-file',new Blob([new Uint8Array(900000).fill(74)])),first.id);const before=payloadReadBytes;await page.evaluate(id=>Promise.all(Array.from({length:12},()=>__folderTest.files.readLocalFile(id,'synthetic:second-file'))),first.id);assert.equal(payloadReadBytes-before,900000);assert.equal(reads.size,0);});
   await check('over-budget read refuses before IPC byte allocation and releases native snapshot',async()=>{fakeTooLarge=true;await assert.rejects(()=>page.evaluate(id=>__folderTest.files.readLocalFile(id,'synthetic:file'),first.id));fakeTooLarge=false;assert.equal(reads.size,0);});
   await check('native grant restores same library after renderer restart without structured-cloning native handles into IDB',async()=>{await load();await page.evaluate(()=>__folderTest.disk.restoreDiskLibrary());const value=await page.evaluate(async id=>({state:__folderTest.disk.getDiskLibraryState(),note:await __folderTest.db.localGet(id,'synthetic:note'),blobSize:(await __folderTest.files.readLocalFile(id,'synthetic:file')).size}),first.id);assert.equal(value.state.id,first.id);assert.equal(value.note.text,'preserved native folder');assert.equal(value.blobSize,700000);});
-  await check('legacy IndexedDB and OPFS copy uses original backup helper into new library and preserves source',async()=>{await page.evaluate(async()=>{await __folderTest.db.localSet('local-default','notes:synthetic-legacy',{note:'source retained'});await __folderTest.files.writeLocalFile('local-default','english:file:synthetic-legacy',new Blob(['original legacy bytes']));});const result=await page.evaluate(async()=>{const target=await __folderTest.native.selectNativeFolderLibrary({copyLegacyWorkspace:'local-default'});return{target,source:await __folderTest.db.localGet('local-default','notes:synthetic-legacy'),copy:await __folderTest.db.localGet(target.id,'notes:synthetic-legacy'),blob:await(await __folderTest.files.readLocalFile(target.id,'english:file:synthetic-legacy')).text()};});assert.notEqual(result.target.id,first.id);assert.equal(result.source.note,'source retained');assert.deepEqual(result.source,result.copy);assert.equal(result.blob,'original legacy bytes');});
-  await check('failed native copy or cancelled activation preserves active and original source libraries',async()=>{const active=await page.evaluate(()=>__folderTest.disk.getDiskLibraryState().id);failWrite=true;await assert.rejects(()=>page.evaluate(()=>__folderTest.native.selectNativeFolderLibrary({copyLegacyWorkspace:'local-default'})));await assert.rejects(()=>page.evaluate(()=>__folderTest.native.selectNativeFolderLibrary({copyLegacyWorkspace:'local-default',beforeActivate:async()=>false})));const value=await page.evaluate(async()=>({active:__folderTest.disk.getDiskLibraryState().id,source:await __folderTest.db.localGet('local-default','notes:synthetic-legacy')}));assert.equal(value.active,active);assert.equal(value.source.note,'source retained');assert.equal(staged.size,0);});
-  await check('original ZIP restore publishes only a new staged folder, with prior library unchanged',async()=>{const value=await page.evaluate(async()=>{const source=__folderTest.disk.getDiskLibraryState().id,chunks=[];await __folderTest.archive.writeLocalArchive(source,new WritableStream({write(chunk){chunks.push(chunk)}}));const target=await __folderTest.disk.prepareDiskLibraryImport();try{await __folderTest.archive.restoreLocalArchive(target.id,[new File(chunks,'synthetic-migration.zip')]);const note=await __folderTest.db.localGet(target.id,'notes:synthetic-legacy');await target.activate();return{source,target:target.id,note,original:await __folderTest.db.localGet(source,'notes:synthetic-legacy')};}catch(e){await target.discard();throw e;}});assert.notEqual(value.source,value.target);assert.deepEqual(value.note,value.original);assert.equal(value.note.note,'source retained');});
+  await check('whole-library transition barrier rejects activation and preserves current records',async()=>{
+    await page.evaluate(async id=>{await __folderTest.db.localSet(id,'notes:synthetic-current',{note:'source retained'});__folderTest.disk.installDiskLibraryTransitionGuard(async()=>{throw Error('Synthetic pending save failure');});},first.id);
+    await assert.rejects(()=>page.evaluate(()=>__folderTest.native.selectNativeFolderLibrary()),/Synthetic pending save failure/);
+    assert.equal(await page.evaluate(()=>__folderTest.disk.getDiskLibraryState().id),first.id);
+    assert.equal(staged.size,0);
+    await page.evaluate(()=>__folderTest.native.installNativeFolderStorage());
+  });
+  await check('failed native write or declined save preserves active library and staged cleanup',async()=>{
+    const active=await page.evaluate(()=>__folderTest.disk.getDiskLibraryState().id);
+    failWrite=true;await assert.rejects(()=>page.evaluate(()=>__folderTest.native.selectNativeFolderLibrary()));
+    await assert.rejects(()=>page.evaluate(()=>__folderTest.disk.selectDiskLibrary('create',async()=>false)));
+    assert.equal(await page.evaluate(()=>__folderTest.disk.getDiskLibraryState().id),active);
+    assert.equal(staged.size,0);
+  });
+  await check('original ZIP restore publishes only a new staged folder, with prior library unchanged',async()=>{const value=await page.evaluate(async()=>{const source=__folderTest.disk.getDiskLibraryState().id,chunks=[];await __folderTest.archive.writeLocalArchive(source,new WritableStream({write(chunk){chunks.push(chunk)}}));const target=await __folderTest.disk.prepareDiskLibraryImport();try{await __folderTest.archive.restoreLocalArchive(target.id,[new File(chunks,'synthetic-migration.zip')]);const note=await __folderTest.db.localGet(target.id,'notes:synthetic-current');await target.activate();return{source,target:target.id,note,original:await __folderTest.db.localGet(source,'notes:synthetic-current')};}catch(e){await target.discard();throw e;}});assert.notEqual(value.source,value.target);assert.deepEqual(value.note,value.original);assert.equal(value.note.note,'source retained');});
   await check('small metadata safely evicts cache mappings beyond its memory budget and remains readable',async()=>{await page.evaluate(async()=>{const id=__folderTest.disk.getDiskLibraryState().id;for(let i=0;i<72;i++){const value=String(i)+':'+ 'x'.repeat(250000);await __folderTest.db.localSet(id,'notes:cache-budget-'+i,value);if(await __folderTest.db.localGet(id,'notes:cache-budget-'+i)!==value)throw Error('metadata mismatch');}if(!(await __folderTest.db.localGet(id,'notes:cache-budget-0')).startsWith('0:'))throw Error('evicted metadata unreadable');});assert.equal(reads.size,0);});
 
   }
@@ -86,8 +109,10 @@ try{
       await Promise.all([
         db.localSet(owner,'english:book:colliding',book('colliding','Local English')),
         db.localSet(owner,'english:entry:colliding',entry('colliding')),
+        db.localSet(owner,'english:file:colliding',new Blob(['Local English'])),
         db.localSet(owner,'chinese:book:local-cn',book('local-cn','Same text')),
         db.localSet(owner,'chinese:entry:local-cn',entry('local-cn')),
+        db.localSet(owner,'chinese:file:local-cn',new Blob(['Same text'])),
         db.localSet(owner,'chinese:state:local-cn',state('local-cn',revision,'Local Chinese',65)),
         db.localSet(owner,'research:paper:'+id,paper('Local research')),
         db.localSet(owner,'research:file:'+id,new Blob([pdf],{type:'application/pdf'})),
@@ -96,6 +121,7 @@ try{
         db.localSet(remote,'english:file:colliding',new Blob(['Remote English'])),
         db.localSet(remote,'chinese:book:remote-cn',book('remote-cn','Same text')),
         db.localSet(remote,'chinese:entry:remote-cn',entry('remote-cn')),
+        db.localSet(remote,'chinese:file:remote-cn',new Blob(['Same text'])),
         db.localSet(remote,'chinese:state:remote-cn',state('remote-cn',revision,'Remote Chinese',20)),
         db.localSet(remote,'research:paper:'+id,{...paper('Remote research'),page:3}),
         db.localSet(remote,'research:file:'+id,new Blob([pdf],{type:'application/pdf'})),
@@ -153,26 +179,6 @@ try{
     assert.deepEqual((await notes()).map(x=>x.value.note),['first','second']);
     assert.equal(await page.evaluate(id=>__folderTest.db.localGet(id,'english:entry:colliding').then(x=>x.progress),mergeOwner),71);
   });
-  await check('legacy multipart backup appends to the active folder without replacing records',async()=>{
-    const result=await page.evaluate(async owner=>{
-      const {archive,db}=__folderTest,remote='synthetic-legacy-v2',parts=[];
-      await db.localSet(remote,'notes:legacy-append',{text:'older backup'});
-      for await(const volume of archive.exportLocalBackupParts(remote))parts.push(volume instanceof File?volume:new File([volume.blob],volume.filename));
-      const first=await archive.mergeLocalArchive(owner,parts);
-      const repeated=await archive.mergeLocalArchive(owner,parts);
-      return {first,repeated,note:await db.localGet(owner,'notes:legacy-append')};
-    },mergeOwner);
-    assert.equal(result.first.written,1);assert.equal(result.repeated.written,0);assert.equal(result.note.text,'older backup');
-  });
-
-  await check('original single-file v1 backup can append without touching existing records',async()=>{
-    const result=await page.evaluate(async owner=>{
-      const {archive,db}=__folderTest,remote='synthetic-legacy-v1';
-      await db.localSet(remote,'notes:legacy-v1',{text:'original backup format'});
-      const zip=new File([await archive.exportLegacyLocalBackup(remote)],'legacy-v1.zip');
-      return {summary:await archive.mergeLocalArchive(owner,[zip]),note:await db.localGet(owner,'notes:legacy-v1'),local:await db.localGet(owner,'english:entry:colliding')};
-    },mergeOwner);
-    assert.equal(result.summary.written,1);assert.equal(result.note.text,'original backup format');assert.equal(result.local.progress,71);
-  });
+  // Old account/multipart formats are intentionally outside Transight Open.
   report('PASS');
 }catch(e){report('FAIL',e.stack);throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -16,7 +16,24 @@ try{
  const context=await browser.newContext({viewport:{width:1395,height:884}}),page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));await page.goto('http://127.0.0.1:'+server.address().port);
  const handle=page.getByRole('separator',{name:'调整测试助手宽度',exact:true}),width=async()=>Number(await handle.getAttribute('aria-valuenow'));
  await handle.waitFor();assert.equal(await width(),350);
- async function drag(pixels){const box=await handle.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+150);await page.mouse.down();await page.mouse.move(box.x+box.width/2-pixels,box.y+150,{steps:18});await page.mouse.up();}
+ await page.locator('html').evaluate(el=>el.classList.add('transight-native'));
+ async function drag(pixels) {
+   const box=await handle.boundingBox(), initial=await width();
+   const x=box.x+box.width/2, y=box.y+150;
+   const saved=()=>page.evaluate(()=>localStorage.getItem('transight-panel-width:v1:qa-owner-a:qa'));
+   const before=await saved();
+   await page.mouse.move(x,y);
+   await page.mouse.down();
+   for(const fraction of [.5,1]) {
+     await page.mouse.move(x-pixels*fraction,y,{steps:8});
+     await page.waitForFunction(expected=>Math.round(document.querySelector('.fixture aside').getBoundingClientRect().width)===expected,initial+pixels*fraction);
+     const panel=await page.locator('.fixture aside').boundingBox(), divider=await handle.boundingBox();
+     assert.ok(Math.abs(panel.x-divider.x-divider.width/2)<=1);
+     assert.equal(await saved(),before);
+   }
+   await page.mouse.up();
+   assert.equal(JSON.parse(await saved()).width,initial+pixels);
+ }
  await drag(250);assert.equal(await width(),600);assert.equal(await page.locator('aside').evaluate(e=>Math.round(e.getBoundingClientRect().width)),600);assert.ok(await page.locator('article').evaluate(e=>e.getBoundingClientRect().width>=420));checks.push('real pointer drag immediately widens the assistant from 350 to 600 without squeezing the document');
  await handle.focus();await page.keyboard.press('ArrowLeft');assert.equal(await width(),620);await page.keyboard.press('ArrowRight');assert.equal(await width(),600);await page.keyboard.press('Home');assert.equal(await width(),350);await page.keyboard.press('End');assert.equal(await width(),760);checks.push('keyboard arrows, Home and End respect accessible min/max values');
  await handle.dblclick();assert.equal(await width(),350);await drag(210);assert.equal(await width(),560);await page.reload();await handle.waitFor();assert.equal(await width(),560);checks.push('double-click restores the default and refresh restores the saved account width');
@@ -28,7 +45,18 @@ try{
  const origin='http://127.0.0.1:5173',auth='tmp/unified-ui-auth.json';if(fs.existsSync(auth)){
   const app=await browser.newContext({storageState:auth,viewport:{width:1395,height:884}});await app.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(/^https?:/.test(url.protocol)&&url.origin!==origin)return route.abort();if(request.method()==='POST'&&/^\/api\/(analysis|chinese-analysis|research)(\/|$)/.test(url.pathname)){blockedAI.push(url.pathname);return route.abort();}return route.continue();});const tab=await app.newPage();tab.on('pageerror',error=>errors.push(error.message));
   await tab.goto(origin+'/',{waitUntil:'networkidle'});await tab.locator('.shelf-book-open').first().click();await tab.getByLabel('书籍正文',{exact:true}).waitFor();await tab.getByRole('button',{name:'打开阅读助手',exact:true}).click();const english=tab.getByRole('separator',{name:'调整英语阅读助手宽度',exact:true});await english.waitFor();await english.focus();await tab.keyboard.press('Home');await tab.keyboard.press('ArrowLeft');assert.equal(await english.getAttribute('aria-valuenow'),'370');assert.equal(await tab.locator('#reader-assistant').evaluate(e=>Math.round(e.getBoundingClientRect().width)),370);await tab.screenshot({path:path.join(output,'english-resizable.png')});checks.push('actual English reader applies the shared resize controller to its docked assistant');
+  await tab.getByRole('button',{name:'打开阅读记录',exact:true}).click();
+  const englishNotes=tab.getByRole('separator',{name:'调整英语笔记宽度',exact:true});
+  await englishNotes.press('ArrowLeft');
+  assert.equal(await tab.locator('.en-notes-panel').evaluate(el=>Math.round(el.getBoundingClientRect().width)),390);
+  await tab.getByRole('button',{name:'返回书架',exact:true}).click();
   await tab.getByRole('link',{name:'切换到中文阅读',exact:true}).click();await tab.getByRole('heading',{name:'中文书架',exact:true}).waitFor();if(await tab.locator('.zh-book-cover').count())await tab.locator('.zh-book-cover').first().click();else await tab.getByRole('button',{name:'阅读原创示例',exact:true}).click();await tab.locator('.zh-reading-scroll').waitFor();await tab.getByRole('button',{name:'打开AI助手',exact:true}).click();const chinese=tab.getByRole('separator',{name:'调整中文AI助手宽度',exact:true});await chinese.waitFor();await chinese.focus();await tab.keyboard.press('End');assert.equal(await tab.locator('.zh-ai').evaluate(e=>Math.round(e.getBoundingClientRect().width)),760);await tab.screenshot({path:path.join(output,'chinese-resizable.png')});checks.push('actual Chinese AI drawer can grow to 760px while retaining its existing content');
+  await tab.getByRole('button',{name:'打开笔记',exact:true}).click();
+  const chineseNotes=tab.getByRole('separator',{name:'调整中文笔记宽度',exact:true});
+  await chineseNotes.press('ArrowRight');
+  assert.equal(await tab.getByRole('complementary',{name:'阅读笔记',exact:true}).evaluate(el=>Math.round(el.getBoundingClientRect().width)),740);
+  await tab.getByRole('button',{name:'打开AI助手',exact:true}).click();
+  checks.push('English and Chinese notes can resize from their current sidebar width');
   await tab.setViewportSize({width:390,height:844});await chinese.waitFor({state:'hidden'});assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await tab.locator('.zh-ai').evaluate(e=>Math.round(e.getBoundingClientRect().width)),390);checks.push('mobile hides dragging and keeps the assistant full width without page overflow');await app.close();
  }
  assert.deepEqual(errors,[]);console.log('PASS '+checks.length+' resizable panel UI checks; no live model calls.');

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-provider-agent-status"
+description = "Enables the provider_agent_status command without any pre-configured scope."
+commands.allow = ["provider_agent_status"]
+
+[[permission]]
+identifier = "deny-provider-agent-status"
+description = "Denies the provider_agent_status command without any pre-configured scope."
+commands.deny = ["provider_agent_status"]

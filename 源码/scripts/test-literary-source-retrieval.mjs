@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+
+globalThis.fetch=()=>{throw new Error('Real network forbidden');};
+const built=await build({stdin:{resolveDir:process.cwd(),contents:'import * as english from "./lib/local-assist/retrieval-core"; import * as chinese from "./lib/chinese-retrieval"; export {english,chinese};'},bundle:true,platform:'node',format:'esm',write:false});
+const {english,chinese}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+const sources=Array.from({length:100},(_,chapter)=>({chapter,paragraph:0,text:`Clouds passed over the quiet lake. Observation ${chapter}.`}));
+sources[61].text='The estate passed under an entail. The family discussed property and marriage.';
+sources[77].text='At the church the villagers observed the funeral ritual and offered a prayer.';
+sources[85].text='The preface describes the author writing a memoir.';
+sources[91].text='They worked through the industrial revolution in the nineteenth century.';
+const end={chapter:99,paragraph:0,offset:sources[99].text.length};
+const result=english.retrieveEvidence(english.createLocalIndex(sources),'社会制度与文化习俗如何影响人物？','',end,end);
+assert.ok(result.paragraphs.some(p=>p.chapter===61),'Chinese societal question must find English original entail evidence without preprocessing.');
+assert.ok(result.paragraphs.some(p=>p.chapter===77),'Missing cultural evidence must find a distinct original passage.');
+assert.ok(english.questionConcepts('时代背景').flat().includes('industrial'));
+assert.equal(english.questionConcepts('你好').length,0);
+assert.ok(english.retrieveEvidence(english.createLocalIndex(sources),'时代背景','',end,end).paragraphs.some(p=>p.chapter===91));
+assert.ok(english.retrieveEvidence(english.createLocalIndex(sources),'作者自传线索','',end,end).paragraphs.some(p=>p.chapter===85));
+assert.ok(result.paragraphs.reduce((sum,p)=>sum+p.text.length,0)<=30000);
+assert.ok(result.paragraphs.length<=english.maxReadingSources);
+
+const protectedSources=sources.map(source=>({...source}));
+for(let i=1;i<55;i++)protectedSources[i].text=`An estate marriage and property. Number ${i}. `.repeat(170);
+protectedSources[80].text='Arden opened the sealed codicil and refused the arrangement.';
+const direct=english.retrieveEvidence(english.createLocalIndex(protectedSources),'Arden sealed codicil 社会制度','',end,end);
+assert.ok(direct.paragraphs.some(p=>p.chapter===80),'Thematic candidates cannot crowd out the exact question evidence.');
+assert.ok(direct.paragraphs.reduce((sum,p)=>sum+p.text.length,0)<=30000);
+const long=[{chapter:0,paragraph:0,text:'Clouds passed slowly. '.repeat(2500)+' The estate was subject to an entail and marriage obligations.'},{chapter:1,paragraph:0,text:'The traveller returned.'}];
+const longEnd={chapter:1,paragraph:0,offset:long[1].text.length};
+const longResult=english.retrieveEvidence(english.createLocalIndex(long),'社会制度','',longEnd,longEnd);
+assert.ok(longResult.paragraphs.some(p=>p.text.includes('entail')),'Long unprocessed paragraphs contribute a matching, bounded window.');
+assert.ok(longResult.paragraphs.reduce((sum,p)=>sum+p.text.length,0)<=30000);
+const clipped=sources.map(source=>({...source}));
+clipped[40].text='The gate was quiet. FUTURE marriage and entail revealed.';
+const cutoff={chapter:40,paragraph:0,offset:'The gate was quiet.'.length};
+const scoped=english.retrieveEvidence(english.createLocalIndex(clipped),'社会制度与时代背景','',cutoff,cutoff);
+assert.ok(scoped.paragraphs.every(p=>p.chapter<=40&&!p.text.includes('FUTURE')));
+
+const book={id:'synthetic-no-preprocessing',title:'Synthetic literature',author:'Fixture',format:'TXT',chapters:Array.from({length:100},(_,chapter)=>({id:String(chapter),title:`第 ${chapter+1} 章`,paragraphs:[`山间的云慢慢移向远处，河水流过青石。第 ${chapter+1} 景。`.repeat(12)]}))};
+book.chapters[61].paragraphs[0]='家中讲求门第，他只能等待科举的结果，礼教压在亲事之上。';
+book.chapters[77].paragraphs[0]='村中举行祭祀，读书人谈论儒家礼仪。';
+const request=question=>({bookId:book.id,action:'question',scope:'read',position:{chapter:99,paragraph:0,offset:book.chapters[99].paragraphs[0].length},question,history:[]});
+for(const question of ['How do social institutions affect this character?','这段体现了什么社会制度？']){
+  const input=request(question),material=await chinese.prepareChineseMaterial(book,input),retrieved=chinese.retrieveChineseSources(material,input,1600);
+  assert.ok(retrieved.sources.some(source=>source.chapter===61),'Cross-language and category expansion recover original Chinese institutions.');
+  assert.ok(retrieved.sources.reduce((sum,source)=>sum+chinese.utf8Length(source.text),0)<=1600);
+  assert.ok(retrieved.sources.length<=500);
+  for(const source of retrieved.sources)assert.equal(book.chapters[source.chapter].paragraphs[source.paragraph].slice(source.start,source.end),source.text);
+}
+const mixed=request('Social institutions and cultural tradition'),mixedMaterial=await chinese.prepareChineseMaterial(book,mixed),mixedResult=chinese.retrieveChineseSources(mixedMaterial,mixed,2000);
+assert.ok(mixedResult.sources.some(source=>source.chapter===61));assert.ok(mixedResult.sources.some(source=>source.chapter===77));
+book.chapters[88].paragraphs[0]='LinQian kept the coded agreement.';
+const exact=request('LinQian social institutions'),exactMaterial=await chinese.prepareChineseMaterial(book,exact),exactResult=chinese.retrieveChineseSources(exactMaterial,exact,300);
+assert.ok(exactResult.sources.some(source=>source.chapter===88),'Exact source survives a tight budget ahead of background candidates.');
+book.chapters[40].paragraphs[0]='此处只读到河岸。未读秘密与科举门第有关。';
+const bounded={...request('Social institutions'),position:{chapter:40,paragraph:0,offset:'此处只读到河岸。'.length}},material=await chinese.prepareChineseMaterial(book,bounded),retrieved=chinese.retrieveChineseSources(material,bounded,2000);
+assert.ok(retrieved.sources.every(source=>source.chapter<=40&&!source.text.includes('未读秘密')));
+assert.equal(material.sources.at(-1).end,bounded.position.offset);
+const changedFuture=structuredClone(book);changedFuture.chapters[40].paragraphs[0]='此处只读到河岸。';
+const cleanMaterial=await chinese.prepareChineseMaterial(changedFuture,bounded),cleanResult=chinese.retrieveChineseSources(cleanMaterial,bounded,2000);
+assert.deepEqual(retrieved.sources,cleanResult.sources,'Unread thematic words must not influence ranking.');
+console.log('PASS local literary supplementation without preprocessing, bilingual themes, exact evidence priority, bounded long passages, original source ranges and spoiler boundaries.');

@@ -69,7 +69,6 @@ export default function WordReview({bookId, bookTitle, untranslated, onBack}: {
     {error && <div className="analysis-error" role="alert"><p>{error}</p><Button variant="outline" size="sm" disabled={busy || loading} onClick={() => void load()}>重新读取复习列表</Button>{phase === 'practice' && <p>当前卡片仍保留，可重试刚才的评价。</p>}</div>}
     {!loading && phase === 'intro' && <>
       <div className="review-stats"><div><strong>{due.length}</strong><span>待复习</span></div><div><strong>{items.filter(item => item.review.lastReviewedAt === null).length}</strong><span>首次回忆</span></div><div><strong>{items.length}</strong><span>收藏单词</span></div></div>
-      <p className="analysis-help">先回忆，再展开答案。根据“不认识 / 模糊 / 认识”安排下次复习；不认识的词在本轮穿插重练。每轮最多 20 个。</p>
       {untranslated > 0 && <p className="favorite-location">另有 {untranslated} 个单词尚无释义，可先返回收藏补充意思。</p>}
       <Button className="review-start" disabled={!due.length || !!error} onClick={start}>{due.length ? `开始复习 · ${Math.min(due.length, 20)} 个词` : items.length ? '当前没有到期单词' : '还没有可复习的单词'}</Button>
       {!!items.length && !due.length && <p className="analysis-help">最近一次计划：{new Date(Math.min(...items.map(item => item.review.dueAt))).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}。到期后再来复习。</p>}

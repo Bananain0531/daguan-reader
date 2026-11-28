@@ -1,0 +1,11 @@
+# Wry adds this override when generating Android's RustWebView.kt.
+[env]
+WRY_RUSTWEBVIEW_CLASS_EXTENSION = """
+    override fun startActionMode(
+        callback: android.view.ActionMode.Callback,
+        type: Int,
+    ): android.view.ActionMode? {
+        val readerCallback = (context as? MainActivity)?.readerSelectionCallback(this, callback, type)
+        return super.startActionMode(readerCallback ?: callback, type)
+    }
+"""

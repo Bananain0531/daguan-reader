@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const store=new Map(),reads=[];globalThis.diagnosticFixture={store,reads};
+const output=await build({entryPoints:['lib/local-assist/preprocessing-batch-diagnostics.ts'],bundle:true,platform:'node',format:'esm',write:false,plugins:[{name:'read-only-fixture',setup(b){
+  b.onResolve({filter:/local-data\/database$/},()=>({path:'db',namespace:'fixture'}));
+  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export async function localGet(owner,key){globalThis.diagnosticFixture.reads.push([owner,key]);return structuredClone(globalThis.diagnosticFixture.store.get(owner+'\\n'+key));}`}));
+}}]});
+const {readPreprocessBatchDiagnostics}=await import('data:text/javascript;base64,'+Buffer.from(output.outputFiles[0].text).toString('base64'));
+globalThis.fetch=()=>{throw Error('Network forbidden');};
+const book={id:'book',chapters:[{title:'第一章',paragraphs:['SECRET_SOURCE']},{title:'第二章',paragraphs:[]}]};
+const task={revision:'r1',spec:'scenes-v1'},prepared={revision:'r1',batches:[{id:'b0',chapter:0},{id:'b1',chapter:1},{id:'b2',chapter:1}]};
+const key=id=>'owner\npreprocess:batch:r1:scenes-v1:'+id;
+store.set(key('b0'),{revision:'r1',status:'failed',attempts:6,scenes:[{summary:'SECRET_MODEL_OUTPUT'}],issues:[{code:'empty-scenes',message:'SECRET_RAW_ERROR'},{code:'empty-scenes',message:'SECRET_DUPLICATE'}]});
+store.set(key('b1'),{revision:'r1',status:'partial',attempts:3,issues:[{code:'invalid-quote',message:'SECRET_QUOTE'},{code:'UNSAFE_ERROR_CODE',message:'SECRET_KEY'}]});
+store.set(key('b2'),{revision:'r1',status:'complete',attempts:1});
+const before=JSON.stringify([...store]),rows=await readPreprocessBatchDiagnostics('owner',book,prepared,task);
+assert.equal(rows.length,2);assert.equal(rows[0].batchNumber,1);assert.equal(rows[1].chapterTitle,'第二章');assert.equal(rows[0].attempts,6);assert.equal(rows[0].issues.length,1);assert.equal(rows[1].issues[1].code,'invalid-response');assert.equal(JSON.stringify([...store]),before);
+assert(!JSON.stringify(rows).includes('SECRET'));assert(!JSON.stringify(rows).includes('UNSAFE'));assert.equal(reads.length,3);
+assert.deepEqual(await readPreprocessBatchDiagnostics('owner',book,prepared,{...task,revision:'old'}),[]);assert.equal(reads.length,3);
+assert.deepEqual(await readPreprocessBatchDiagnostics('other-owner',book,prepared,task),[]);
+console.log(JSON.stringify({passed:true,readOnly:true,sanitized:true,scopeIsolated:true,modelCalls:0}));

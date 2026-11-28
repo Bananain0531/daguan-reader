@@ -1,83 +1,84 @@
 ﻿[CmdletBinding()]
-param([ValidateSet('Prepare','Check','Build','Dev','NativeDev')][string]$Task='Dev')
+param([ValidateSet('Prepare','Check','Build','Dev','NativeDev','Installer')][string]$Task='Dev',[string]$ToolRoot=$env:TRANSIGHT_NATIVE_TOOLS,[switch]$Offline)
 $ErrorActionPreference='Stop'
-$PSNativeCommandUseErrorActionPreference=$false
-$editionRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$readerRoot=Join-Path $editionRoot '源码'
-$nativeRoot=Join-Path $readerRoot 'native-app'
-$editionConfig=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'profile.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$reader=Join-Path $root '源码'
+$native=Join-Path $reader 'native-app'
 $nodeExe=$env:TRANSIGHT_NODE_EXE
-if(!$nodeExe){if(Test-Path -LiteralPath 'D:\nodejs\node.exe'){$nodeExe='D:\nodejs\node.exe'}else{$nodeExe=(Get-Command node -ErrorAction Stop).Source}}
-& $nodeExe -e "if(Number(process.versions.node.split('.')[0])<22)process.exit(2)"
-if($LASTEXITCODE -ne 0){throw 'Node.js 24 is recommended; Node.js 22.13+ is required.'}
-$env:PATH=(Split-Path -Parent $nodeExe)+';'+$env:PATH
-function Invoke-Node([string[]]$Arguments){
- & $nodeExe @Arguments
- if($LASTEXITCODE -ne 0){throw "Node command failed with exit code $LASTEXITCODE"}
+if(!$nodeExe){$nodeExe=(Get-Command node -ErrorAction Stop).Source}
+$env:Path=(Split-Path -Parent $nodeExe)+';'+$env:Path
+function Run-Node([string[]]$Arguments){
+  & $nodeExe @Arguments
+  if($LASTEXITCODE -ne 0){throw "Node command failed ($LASTEXITCODE)"}
 }
-function Restore-Dependencies([string]$Kind,[string]$Target){
- $metadata=Get-Content -LiteralPath (Join-Path $editionRoot "依赖缓存/$Kind-dependencies.json") -Raw -Encoding UTF8 | ConvertFrom-Json
- $lockHash=(Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $Target 'package-lock.json')).Hash.ToLowerInvariant()
- if($lockHash -cne $metadata.sourceLockSha256){
-  if(Test-Path -LiteralPath (Join-Path $Target 'node_modules/typescript/bin/tsc')){Write-Warning "Lockfile changed: verify dependencies with npm ci in $Target";return}
-  throw "Lockfile differs from the offline cache. Run npm ci --include=dev --include=optional in $Target"
- }
- if(Test-Path -LiteralPath (Join-Path $Target 'node_modules/typescript/bin/tsc')){return}
- $zip=Join-Path $editionRoot ('依赖缓存/'+$metadata.archive)
- if(!(Test-Path -LiteralPath $zip)){throw 'Offline cache is missing. Run npm ci in the source directory.'}
- if((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant() -cne $metadata.sha256){throw 'Offline dependency archive hash mismatch.'}
- if(Test-Path -LiteralPath (Join-Path $Target 'node_modules')){throw "Partial node_modules already exists. Inspect it before restoring $Target"}
- Write-Output "Restoring verified $Kind dependencies..."
- Add-Type -AssemblyName System.IO.Compression.FileSystem
- [IO.Compression.ZipFile]::ExtractToDirectory($zip,$Target)
+function Prepare-Dependencies([string]$Target,[string]$Kind){
+  if(Test-Path -LiteralPath (Join-Path $Target 'node_modules/typescript/bin/tsc')){return}
+  $index=Join-Path $root "依赖缓存/$Kind-dependencies.json"
+  if(Test-Path -LiteralPath $index){
+    $meta=Get-Content -LiteralPath $index -Raw | ConvertFrom-Json
+    $zip=Join-Path $root ('依赖缓存/'+$meta.archive)
+    $lockHash=(Get-FileHash -LiteralPath (Join-Path $Target 'package-lock.json')).Hash
+    if((Test-Path -LiteralPath $zip) -and $lockHash -eq $meta.sourceLockSha256){
+      if((Get-FileHash -LiteralPath $zip).Hash -ne $meta.sha256){throw '离线依赖归档校验失败。'}
+      if(Test-Path -LiteralPath (Join-Path $Target 'node_modules')){throw "请先检查不完整的依赖目录：$Target"}
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      [IO.Compression.ZipFile]::ExtractToDirectory($zip,$Target)
+      return
+    }
+  }
+  throw "请在 $Target 运行 npm ci --include=dev --include=optional。"
 }
-Restore-Dependencies 'reader' $readerRoot
-if($editionConfig.edition -ne 'web'){Restore-Dependencies 'native' $nativeRoot}
-if($Task -eq 'Prepare'){Write-Output "Dependencies ready: $editionRoot";exit 0}
-Push-Location $readerRoot
+Prepare-Dependencies $reader 'reader'
+Prepare-Dependencies $native 'native'
+if($Task -eq 'Prepare'){return}
+if($Task -in 'NativeDev','Installer'){
+  if($ToolRoot){
+    $rustBin=Join-Path $ToolRoot 'rustup/toolchains/stable-x86_64-pc-windows-gnu/bin'
+    $env:CARGO_HOME=Join-Path $ToolRoot 'cargo'
+    $env:RUSTUP_HOME=Join-Path $ToolRoot 'rustup'
+    $env:RUSTUP_TOOLCHAIN='stable-x86_64-pc-windows-gnu'
+    $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=Join-Path $ToolRoot 'mingw64/bin/gcc.exe'
+    $env:Path=$rustBin+';'+(Join-Path $ToolRoot 'cargo/bin')+';'+(Join-Path $ToolRoot 'mingw64/bin')+';'+$env:Path
+  }
+  if(!(Get-Command cargo -ErrorAction SilentlyContinue)){throw '请安装 Rust 和 Windows 的 Tauri 构建工具。'}
+  if(!$env:CARGO_TARGET_DIR){$env:CARGO_TARGET_DIR=Join-Path $env:TEMP 'transight-open-cargo'}
+  if($Offline){$env:CARGO_NET_OFFLINE='true'}
+  if(!$env:CARGO_BUILD_JOBS){$env:CARGO_BUILD_JOBS='1'}
+  if(!$env:RUST_MIN_STACK){$env:RUST_MIN_STACK='67108864'}
+}
+Push-Location -LiteralPath $native
 try{
- if($Task -eq 'Check'){
-  Invoke-Node @('node_modules/typescript/bin/tsc','--noEmit')
-  if($editionConfig.edition -ne 'web'){
-   Push-Location $nativeRoot
-   try{Invoke-Node @('node_modules/typescript/bin/tsc','--noEmit')}finally{Pop-Location}
+  switch($Task){
+    'Check' {Run-Node @('--stack-size=2048','node_modules/typescript/bin/tsc','--noEmit')}
+    'Build' {Run-Node @('node_modules/vite/bin/vite.js','build')}
+    'Dev' {Run-Node @('node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','1420','--strictPort')}
+    'NativeDev' {Run-Node @('node_modules/@tauri-apps/cli/tauri.js','dev','--config',(Join-Path $PSScriptRoot 'native-dev.config.json'))}
+    'Installer' {
+      $hostTriple=((rustc -vV | Select-String '^host:').Line -replace '^host:\s*','')
+      if($hostTriple -notmatch '^x86_64-pc-windows-(msvc|gnu)$'){throw '本安装包只支持 Windows x64。'}
+      Run-Node @('node_modules/vite/bin/vite.js','build')
+      cargo build --manifest-path src-tauri/Cargo.toml --release --locked --bin transight-native --features tauri/custom-protocol
+      if($LASTEXITCODE -ne 0){throw "Rust build failed ($LASTEXITCODE)"}
+      $release=Join-Path $env:CARGO_TARGET_DIR 'release'
+      $loader=Get-ChildItem -LiteralPath (Join-Path $release 'build') -Directory -Filter 'webview2-com-sys-*' | ForEach-Object {
+        $candidate=Join-Path $_.FullName 'out/x64/WebView2Loader.dll'
+        if(Test-Path -LiteralPath $candidate){Get-Item -LiteralPath $candidate}
+      } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+      if(!$loader){throw 'WebView2 Loader 不在 Rust 构建产物中。'}
+      $bundleConfig=Join-Path $env:CARGO_TARGET_DIR 'transight-open-nsis.json'
+      Copy-Item -LiteralPath $loader.FullName -Destination (Join-Path $native 'src-tauri/WebView2Loader.dll') -Force
+      $resourceMap=@{'WebView2Loader.dll'='WebView2Loader.dll';'../../LICENSE'='LICENSE.txt';'../../THIRD_PARTY_NOTICES.md'='THIRD_PARTY_NOTICES.md'}
+      $installerIcon=Join-Path $native 'src-tauri/icons/icon.ico'
+      @{bundle=@{resources=$resourceMap;windows=@{nsis=@{installerIcon=$installerIcon;uninstallerIcon=$installerIcon}}}} |
+        ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $bundleConfig -Encoding utf8
+      Run-Node @('node_modules/@tauri-apps/cli/tauri.js','bundle','--bundles','nsis','--config',$bundleConfig,'--ci')
+      $installer=Get-ChildItem -LiteralPath (Join-Path $release 'bundle/nsis') -File -Filter '*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+      if(!$installer){throw '未找到 NSIS 安装包。'}
+      & (Join-Path $PSScriptRoot 'Windows安装包兼容.ps1') -RenderedScript (Join-Path $release 'nsis/x64/installer.nsi') -InstallerPath $installer.FullName
+      $output=Join-Path $root '安装包/exe'
+      New-Item -ItemType Directory -Path $output -Force | Out-Null
+      Copy-Item -LiteralPath $installer.FullName -Destination $output
+      Get-FileHash -LiteralPath (Join-Path $output $installer.Name)
+    }
   }
- }elseif($Task -eq 'Build'){
-  if($editionConfig.edition -eq 'web'){Invoke-Node @('scripts/build-reader.mjs')}
-  else{Push-Location $nativeRoot;try{Invoke-Node @('node_modules/vite/bin/vite.js','build')}finally{Pop-Location}}
- }elseif($Task -eq 'Dev'){
-  if($editionConfig.edition -eq 'web'){
-   if(!(Test-Path -LiteralPath '.dev.vars')){
-    $seedBytes=New-Object byte[] 48
-    $generator=[Security.Cryptography.RandomNumberGenerator]::Create();$generator.GetBytes($seedBytes);$generator.Dispose()
-    $secret=[Convert]::ToBase64String($seedBytes)
-    $variables="AUTH_MODE=transight`nAUTH_ORIGIN=http://127.0.0.1:$($editionConfig.port)`nAUTH_SECRET=$secret`nBILLING_ENABLED=false`n"
-    [IO.File]::WriteAllText((Join-Path $readerRoot '.dev.vars'),$variables,[Text.UTF8Encoding]::new($false))
-   }
-   Invoke-Node @('scripts/run-framework.mjs','dev','--host','127.0.0.1','--port',"$($editionConfig.port)")
-  }else{
-   Push-Location $nativeRoot
-   try{Invoke-Node @('node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',"$($editionConfig.port)",'--strictPort')}finally{Pop-Location}
-  }
- }elseif($Task -eq 'NativeDev'){
-  if($editionConfig.edition -eq 'web'){throw 'This edition does not contain the native shell.'}
-  $oldTools='C:\Users\aige\Documents\Codex\2026-11-03\task-2\.native-tools'
-  if(!(Get-Command cargo -ErrorAction SilentlyContinue)){
-   $rustBin=Join-Path $oldTools 'rustup/toolchains/stable-x86_64-pc-windows-gnu/bin'
-   if(!(Test-Path -LiteralPath (Join-Path $rustBin 'cargo.exe'))){throw 'Install Rust and the platform Tauri build prerequisites first.'}
-   $env:CARGO_HOME=Join-Path $oldTools 'cargo';$env:RUSTUP_HOME=Join-Path $oldTools 'rustup';$env:RUSTUP_TOOLCHAIN='stable-x86_64-pc-windows-gnu'
-   $env:PATH=$rustBin+';'+(Join-Path $oldTools 'cargo/bin')+';'+(Join-Path $oldTools 'mingw64/bin')+';'+$env:PATH
-  }
-  $env:CARGO_TARGET_DIR=Join-Path $editionRoot '.build-cache/cargo'
-  $env:TRANSIGHT_READER_ROOT=$readerRoot
-  foreach($name in @('TRANSIGHT_ACCOUNT_ORIGIN','TRANSIGHT_UPDATE_MANIFEST_URL','TRANSIGHT_UPDATE_RELEASE_ORIGIN','TRANSIGHT_UPDATE_PUBLIC_KEY')){[Environment]::SetEnvironmentVariable($name,$null,'Process')}
-  if($editionConfig.edition -eq 'app'){
-   $public=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'native-public-config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-   $env:TRANSIGHT_ACCOUNT_ORIGIN=$public.TRANSIGHT_UPDATE_RELEASE_ORIGIN
-   # Development app deliberately does not enable the production updater.
-  }
-  Push-Location $nativeRoot
-  try{Invoke-Node @('node_modules/@tauri-apps/cli/tauri.js','dev','--config',(Join-Path $PSScriptRoot 'native-dev.config.json'))}finally{Pop-Location}
- }
- Write-Output "Completed $Task in $editionRoot"
 }finally{Pop-Location}

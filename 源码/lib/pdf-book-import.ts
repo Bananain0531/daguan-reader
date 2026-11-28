@@ -1,3 +1,4 @@
+import {readPdfTextContent} from './pdf-text-content';
 import type {Chapter, ReaderBook} from './sample-book';
 import {createBookImageCollector} from './book-images';
 
@@ -98,7 +99,7 @@ export async function loadPdfDocument(file: File, onProgress?: ParseProgress): P
       onProgress?.(pageNumber - 1, pdf.numPages);
       const page = await pdf.getPage(pageNumber);
       try {
-        const content = await page.getTextContent();
+        const content = await readPdfTextContent(page);
         let line = '';
         const lines: string[] = [];
         let lastY: number | undefined;

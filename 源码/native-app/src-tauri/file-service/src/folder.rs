@@ -4,6 +4,9 @@ use super::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+mod record_query;
+pub use record_query::IndexedRecord;
+
 const MAX_CAPS: usize = 65_536;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Role { Selection, Library, Meta, Records, Files, Bucket, File }
@@ -11,7 +14,7 @@ enum Role { Selection, Library, Meta, Records, Files, Bucket, File }
 struct Cap {path: PathBuf, root: PathBuf, root_identity: String, role: Role}
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Entry {pub id: String, pub name: String, pub kind: &'static str}
+pub struct Entry {pub id: String, pub name: String, pub kind: &'static str, pub record_query: bool}
 #[derive(Clone, Serialize, Deserialize)]
 struct Grant {path: PathBuf, identity: String}
 #[derive(Default, Serialize, Deserialize)]
@@ -19,6 +22,7 @@ struct Grants {libraries: HashMap<String, Grant>}
 pub struct FolderService {
     cache: PathBuf,
     caps: Mutex<HashMap<String, Cap>>,
+    record_catalog: Mutex<record_query::RecordCatalog>,
     staged: Mutex<HashMap<PathBuf, String>>,
     locks: Mutex<HashMap<PathBuf, File>>,
     writes: Mutex<HashMap<String, FolderWriter>>,
@@ -48,6 +52,11 @@ fn payload_name(value: &str) -> bool {
 }
 fn open_directory(path: &Path) -> Result<File> {
     reject_links(path)?;
+    let file = open_directory_handle(path)?;
+    reject_links(path)?;
+    Ok(file)
+}
+fn open_directory_handle(path: &Path) -> Result<File> {
     let mut opts = OpenOptions::new();opts.read(true);
     #[cfg(windows)] {
         use std::os::windows::fs::OpenOptionsExt;
@@ -60,11 +69,17 @@ fn open_directory(path: &Path) -> Result<File> {
         // No SHARE_DELETE: pin each ancestor against rename/reparse substitution.
         opts.custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE);
     }
+    #[cfg(target_os = "android")] {
+        use std::os::unix::fs::OpenOptionsExt;
+        // Android permits traversing /data without listing it. O_PATH obtains
+        // metadata handles without requiring read access to system ancestors.
+        opts.custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW);
+    }
     let file = opts.open(path).map_err(|e|fs_error("directory_open",e))?;
     let metadata=file.metadata().map_err(|e|fs_error("directory_metadata",e))?;
     #[cfg(windows)] {use std::os::windows::fs::MetadataExt;if metadata.file_attributes() & 0x400 != 0{return Err(error("linked_path","资料库目录不能使用重定向。"));}}
     if !metadata.is_dir() {return Err(invalid());}
-    reject_links(path)?;Ok(file)
+    Ok(file)
 }
 fn pin_chain(path: &Path) -> Result<Vec<File>> {
     let mut ancestors: Vec<_> = path.ancestors().filter(|p| p.exists()).collect();ancestors.reverse();
@@ -99,7 +114,7 @@ fn marker(path: &Path) -> Result<String> {
     let mut bytes=Vec::new();file.read_to_end(&mut bytes).map_err(|e|fs_error("marker_read",e))?;
     let v: serde_json::Value=serde_json::from_slice(&bytes).map_err(|_| invalid())?;
     let id=v.get("id").and_then(|s|s.as_str()).filter(|s|library_id(s)).ok_or_else(invalid)?;
-    if v.get("format").and_then(|s|s.as_str())!=Some("transight-library") || v.get("version").and_then(|n|n.as_u64())!=Some(1) {return Err(invalid());}
+    if v.get("format").and_then(|s|s.as_str())!=Some("transight-open-library") || v.get("version").and_then(|n|n.as_u64())!=Some(1) {return Err(invalid());}
     Ok(id.to_owned())
 }
 impl FileService {
@@ -119,26 +134,53 @@ impl FolderService {
         let _pins=pin_chain(&cache)?;let path=cache.join("native-profile.lock");reject_links(&path)?;
         let mut options=OpenOptions::new();options.read(true).write(true).create(true);
         #[cfg(windows)] {use std::os::windows::fs::OpenOptionsExt;use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;options.share_mode(0).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);}
-        let profile_lock=options.open(&path).map_err(|e|fs_context(error("profile_busy","Transight 已在使用此本机资料配置。请关闭另一 App 窗口后重试。"),"profile_lock",e))?;
+        let profile_lock=options.open(&path).map_err(|e|fs_context(error("profile_busy","大观阅读器已在使用此本机资料配置。请关闭另一个阅读器窗口后重试。"),"profile_lock",e))?;
         #[cfg(windows)] {use std::os::windows::fs::MetadataExt;if profile_lock.metadata().map_err(|e|fs_error("file_metadata",e))?.file_attributes()&0x400!=0{return Err(invalid());}}
-        Ok(Self {cache, caps: Mutex::new(HashMap::new()), staged: Mutex::new(HashMap::new()), locks: Mutex::new(HashMap::new()), writes: Mutex::new(HashMap::new()), rollback_files: Mutex::new(HashSet::new()), config: Mutex::new(()), operations: Mutex::new(()), _profile_lock:profile_lock})
+        #[cfg(target_os = "android")]
+        profile_lock.try_lock().map_err(|_| error("profile_busy", "大观阅读器已在使用此本机资料配置。请关闭另一个阅读器窗口后重试。"))?;
+        Ok(Self {record_catalog: Mutex::new(record_query::RecordCatalog::default()), cache, caps: Mutex::new(HashMap::new()), staged: Mutex::new(HashMap::new()), locks: Mutex::new(HashMap::new()), writes: Mutex::new(HashMap::new()), rollback_files: Mutex::new(HashSet::new()), config: Mutex::new(()), operations: Mutex::new(()), _profile_lock:profile_lock})
     }
     fn cap(&self, id: &str) -> Result<Cap> {self.caps.lock().map_err(state_error)?.get(id).cloned().ok_or_else(||error("unknown_handle","文件夹授权已失效，请重新选择原资料库。"))}
     fn checked(&self,id:&str)->Result<(Cap,Vec<File>)>{let cap=self.cap(id)?;let path=if cap.role==Role::File{cap.path.parent().ok_or_else(invalid)?}else{&cap.path};let pins=pin_chain(path)?;if identity(&cap.root)?!=cap.root_identity{return Err(error("library_identity_changed","资料库位置已变化，请重新选择原资料库。"));}Ok((cap,pins))}
     fn insert(&self, cap: Cap) -> Result<Entry> {
         let mut caps=self.caps.lock().map_err(state_error)?;
         let name=cap.path.file_name().map(|n|n.to_string_lossy().to_string()).unwrap_or_else(||"本机文件夹".into());
-        if let Some((id, existing))=caps.iter().find(|(_,c)|c.path==cap.path && c.role==cap.role && c.root_identity==cap.root_identity) {return Ok(Entry{id:id.clone(),name,kind:if existing.role==Role::File{"file"}else{"directory"}});}
+        if let Some((id, existing))=caps.iter().find(|(_,c)|c.path==cap.path && c.role==cap.role && c.root_identity==cap.root_identity) {return Ok(Entry{id:id.clone(),name,record_query:existing.role==Role::Records,kind:if existing.role==Role::File{"file"}else{"directory"}});}
         if caps.len()>=MAX_CAPS {return Err(error("too_many_entries","本次连接的资料库文件过多，请关闭并重新打开 App。"));}
-        let id=Uuid::new_v4().to_string();let kind=if cap.role==Role::File{"file"}else{"directory"};caps.insert(id.clone(),cap);Ok(Entry{id,name,kind})
+        let id=Uuid::new_v4().to_string();let kind=if cap.role==Role::File{"file"}else{"directory"};let record_query=cap.role==Role::Records;caps.insert(id.clone(),cap);Ok(Entry{id,name,kind,record_query})
     }
     fn select(&self, path: PathBuf) -> Result<Entry> {let _pins=pin_chain(&path)?;let root_identity=identity(&path)?;self.insert(Cap{root:path.clone(),path,root_identity,role:Role::Selection})}
+    #[cfg(any(target_os = "android", test))]
+    fn private_parent(&self, app_data: &Path) -> Result<Entry> {
+        // app_data is supplied only by Tauri, never by IPC. Resolve Android's
+        // /data/user/0 alias before applying normal no-symlink capability rules.
+        let root = fs::canonicalize(app_data).map_err(|e|fs_error("private_root",e))?;
+        let directory = root.join("libraries");
+        reject_links(&directory)?;
+        fs::create_dir_all(&directory).map_err(|e|fs_error("private_directory",e))?;
+        reject_links(&directory)?;
+        self.select(directory)
+    }
+    #[cfg(any(target_os = "android", test))]
+    fn private_ids(&self, app_data: &Path) -> Result<Vec<String>> {
+        let parent = fs::canonicalize(app_data).map_err(|e| fs_error("private_root", e))?.join("libraries");
+        let _guard = self.config.lock().map_err(state_error)?;
+        let grants = self.grants()?;
+        let mut ids: Vec<_> = grants.libraries.into_iter()
+            .filter(|(id, grant)| library_id(id) && grant.path.parent() == Some(parent.as_path()))
+            .map(|(id, _)| id)
+            .collect();
+        ids.sort_unstable();
+        Ok(ids)
+    }
     fn lock_library(&self, root: &Path) -> Result<()> {
         let mut locks=self.locks.lock().map_err(state_error)?;if locks.contains_key(root) {return Ok(());}
         let meta=root.join(".transight");let _pins=pin_chain(&meta)?;let path=meta.join("native-session.lock");reject_links(&path)?;
         let mut opts=OpenOptions::new();opts.read(true).write(true).create(true);
         #[cfg(windows)] {use std::os::windows::fs::OpenOptionsExt;use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;opts.share_mode(0).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);}
         let file=opts.open(path).map_err(|e|fs_context(error("library_busy","资料库正在其他 App 进程中使用，或文件夹不可写。请关闭另一窗口后重新选择。"),"library_lock",e))?;
+        #[cfg(target_os = "android")]
+        file.try_lock().map_err(|_| error("library_busy", "资料库正在其他 App 进程中使用，请关闭另一窗口后重试。"))?;
         locks.insert(root.to_path_buf(),file);Ok(())
     }
     fn child(&self, parent_id:&str, name:&str, kind:&str, create:bool) -> Result<Entry> {
@@ -218,32 +260,189 @@ impl FolderService {
         #[cfg(not(windows))] fs::rename(&scratch.path,&target).map_err(|e|fs_error("grants_commit",e))?;
         self.staged.lock().map_err(state_error)?.remove(&cap.path);Ok(())
     }
+    fn location(&self, library: &str) -> Result<String> {
+        let entry = self.restore(library)?.ok_or_else(|| error("unknown_library", "请先连接资料文件夹。"))?;
+        let (cap, _pins) = self.checked(&entry.id)?;
+        let location = cap.path.to_string_lossy();
+        #[cfg(windows)]
+        let location = if let Some(unc) = location.strip_prefix(r"\\?\UNC\") {format!(r"\\{}", unc)}
+            else {location.strip_prefix(r"\\?\").unwrap_or(&location).to_owned()};
+        #[cfg(not(windows))]
+        let location = location.into_owned();
+        Ok(location)
+    }
     fn restore(&self,library:&str)->Result<Option<Entry>> {
         if !library_id(library){return Err(invalid());}let _guard=self.config.lock().map_err(state_error)?;let grants=self.grants()?;let Some(grant)=grants.libraries.get(library)else{return Ok(None)};let _pins=pin_chain(&grant.path)?;
         if identity(&grant.path)?!=grant.identity||marker(&grant.path)?!=library{return Err(error("library_identity_changed","原资料库位置或标识已变化，请重新选择原资料库。"));}self.lock_library(&grant.path)?;self.insert(Cap{path:grant.path.clone(),root:grant.path.clone(),root_identity:grant.identity.clone(),role:Role::Library}).map(Some)
     }
 }
 
+/// A dialog reserves only the dialog slot, never the directory operation lock.
+/// The reservation resets on cancellation, error, or a dropped command future.
+struct FolderDialogReservation<'a>(&'a Mutex<bool>);
+impl<'a> FolderDialogReservation<'a> {
+    fn claim(dialog: &'a Mutex<bool>) -> Result<Self> {
+        let mut busy = dialog.lock().map_err(state_error)?;
+        if *busy {return Err(error("busy", "请先完成当前文件选择。"));}
+        *busy = true;
+        Ok(Self(dialog))
+    }
+}
+impl Drop for FolderDialogReservation<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut busy) = self.0.lock() {*busy = false;}
+    }
+}
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(work).await
+        .map_err(|_| error("file_io", "本地文件操作未完成，请重试。"))?
+}
+
 pub mod commands {
 use super::*;
-#[tauri::command]
-pub async fn native_folder_pick(window:WebviewWindow,app:AppHandle,state:State<'_,FileService>)->Result<Option<Entry>> {
-    check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;let mut busy=state.dialog.lock().map_err(state_error)?;if *busy{return Err(error("busy","请先完成当前文件选择。"));}*busy=true;drop(busy);
-    let dialog=app.dialog().file().set_title("选择 Transight 资料库文件夹或新资料库的保存位置");
-    #[cfg(any(target_os="windows",target_os="linux",target_os="macos"))] let dialog=dialog.set_parent(&window);
-    let selected=dialog.blocking_pick_folder();*state.dialog.lock().map_err(state_error)?=false;
-    selected.map(|p|p.as_path().ok_or_else(||error("unsupported","此平台尚未支持普通文件夹资料库。")).and_then(|p|state.folders.select(p.to_path_buf()))).transpose()
+use tauri::Manager;
+
+/// Blocking file IO and lock contention run outside the WebView/main thread.
+/// All existing directory capability, identity and atomic-write checks remain.
+async fn operation<T: Send + 'static>(
+    app: AppHandle,
+    work: impl FnOnce(&FileService) -> Result<T> + Send + 'static,
+) -> Result<T> {
+    blocking(move || {
+        let state = app.state::<FileService>();
+        let _operation = state.folders.operations.lock().map_err(state_error)?;
+        work(&state)
+    }).await
 }
-#[tauri::command] pub fn native_folder_restore(window:WebviewWindow,state:State<'_,FileService>,library_id:String)->Result<Option<Entry>>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.restore(&library_id)}
-#[tauri::command] pub fn native_folder_remember(window:WebviewWindow,state:State<'_,FileService>,id:String,library_id:String)->Result<()>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.remember(&id,&library_id)}
-#[tauri::command] pub fn native_folder_child(window:WebviewWindow,state:State<'_,FileService>,id:String,name:String,kind:String,create:bool)->Result<Entry>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.child(&id,&name,&kind,create)}
-#[tauri::command] pub fn native_folder_list(window:WebviewWindow,state:State<'_,FileService>,id:String)->Result<Vec<Entry>>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.list(&id)}
-#[tauri::command] pub fn native_folder_read_begin(window:WebviewWindow,state:State<'_,FileService>,id:String)->Result<ReadFile>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;let (cap,_pins)=state.folders.checked(&id)?;if cap.role!=Role::File{return Err(invalid());}let mut source=read_regular(&cap.path)?;let (reader,sha256)=state.snapshot_source(&mut source)?;let bytes=reader.bytes;let id=Uuid::new_v4().to_string();let mut readers=state.readers.lock().map_err(state_error)?;if readers.len()>=MAX_READERS{return Err(error("busy","请等待当前资料读取完成。"));}readers.insert(id.clone(),reader);Ok(ReadFile{id,name:cap.path.file_name().unwrap().to_string_lossy().into(),bytes,sha256})}
-#[tauri::command] pub fn native_folder_write_begin(window:WebviewWindow,state:State<'_,FileService>,id:String)->Result<Selection>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.begin_write(&id)}
-#[tauri::command] pub fn native_folder_write(window:WebviewWindow,state:State<'_,FileService>,id:String,offset:u64,bytes:Vec<u8>)->Result<u64>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.write(&id,offset,&bytes)}
-#[tauri::command] pub fn native_folder_write_finish(window:WebviewWindow,state:State<'_,FileService>,id:String,expected_bytes:u64,expected_sha256:String)->Result<SavedFile>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.finish(&id,expected_bytes,&expected_sha256)}
-#[tauri::command] pub fn native_folder_write_abort(window:WebviewWindow,state:State<'_,FileService>,id:String)->Result<()>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.writes.lock().map_err(state_error)?.remove(&id);Ok(())}
-#[tauri::command] pub fn native_folder_remove(window:WebviewWindow,state:State<'_,FileService>,id:String,name:String,recursive:bool)->Result<()>{check_window(&window)?;let _operation=state.folders.operations.lock().map_err(state_error)?;state.folders.remove(&id,&name,recursive)}
+
+#[tauri::command]
+pub async fn native_folder_pick(window: WebviewWindow, app: AppHandle, state: State<'_, FileService>) -> Result<Option<Entry>> {
+    check_window(&window)?;
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+        let _ = state;
+        let root = app.path().app_data_dir().map_err(io_error)?;
+        return operation(app, move |state| state.folders.private_parent(&root).map(Some)).await;
+    }
+    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+    {
+    let reservation = FolderDialogReservation::claim(&state.dialog)?;
+    let dialog = app.dialog().file().set_title("选择大观阅读器资料库文件夹或新资料库的保存位置");
+    #[cfg(any(target_os="windows", target_os="linux", target_os="macos"))]
+    let dialog = dialog.set_parent(&window);
+    let (send, mut receive) = tauri::async_runtime::channel(1);
+    // The callback-based picker lets native/UI and file-save events keep running
+    // while the user is choosing a directory.
+    dialog.pick_folder(move |selected| {let _ = send.try_send(selected);});
+    let selected = receive.recv().await.ok_or_else(|| error("dialog_closed", "文件夹选择未完成，请重试。"))?;
+    drop(reservation);
+    operation(app, move |state| {
+        selected.map(|path| path.as_path()
+            .ok_or_else(|| error("unsupported", "此平台尚未支持普通文件夹资料库。"))
+            .and_then(|path| state.folders.select(path.to_path_buf()))).transpose()
+    }).await
+    }
+    #[cfg(not(any(target_os = "android", target_os = "windows", target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (app, state);
+        Err(error("unsupported", "此平台尚未支持资料库目录。"))
+    }
+}
+#[tauri::command]
+pub async fn native_folder_private_ids(window: WebviewWindow, app: AppHandle) -> Result<Vec<String>> {
+    check_window(&window)?;
+    #[cfg(target_os = "android")]
+    {
+        let root = app.path().app_data_dir().map_err(io_error)?;
+        operation(app, move |state| state.folders.private_ids(&root)).await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err(error("unsupported", "此设备使用文件夹资料库。"))
+    }
+}
+
+#[tauri::command]
+pub async fn native_folder_restore(window: WebviewWindow, app: AppHandle, library_id: String) -> Result<Option<Entry>> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.restore(&library_id)).await
+}
+#[tauri::command]
+pub async fn native_folder_location(window: WebviewWindow, app: AppHandle, library_id: String) -> Result<String> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.location(&library_id)).await
+}
+#[tauri::command]
+pub async fn native_folder_remember(window: WebviewWindow, app: AppHandle, id: String, library_id: String) -> Result<()> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.remember(&id, &library_id)).await
+}
+#[tauri::command]
+pub async fn native_folder_child(window: WebviewWindow, app: AppHandle, id: String, name: String, kind: String, create: bool) -> Result<Entry> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.child(&id, &name, &kind, create)).await
+}
+#[tauri::command]
+pub async fn native_folder_list(window: WebviewWindow, app: AppHandle, id: String) -> Result<Vec<Entry>> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.list(&id)).await
+}
+#[tauri::command]
+pub async fn native_folder_has_research_files(window: WebviewWindow, app: AppHandle, id: String, files: String, keys: Vec<String>) -> Result<Vec<Option<bool>>> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.has_research_files(&id,&files,&keys)).await
+}
+#[tauri::command]
+pub async fn native_folder_query_records(window: WebviewWindow, app: AppHandle, id: String, prefix: String,
+    exact: Option<String>, after: Option<String>, limit: Option<usize>, revisions_only: bool) -> Result<Option<Vec<IndexedRecord>>> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.query_records(&id, &prefix, exact.as_deref(), after.as_deref(), limit, revisions_only)).await
+}
+
+#[tauri::command]
+pub async fn native_folder_read_begin(window: WebviewWindow, app: AppHandle, id: String) -> Result<ReadFile> {
+    check_window(&window)?;
+    operation(app, move |state| {
+        let (cap, _pins) = state.folders.checked(&id)?;
+        if cap.role != Role::File {return Err(invalid());}
+        let mut source = read_regular(&cap.path)?;
+        let (reader, sha256) = state.snapshot_source(&mut source)?;
+        let bytes = reader.bytes;
+        let id = Uuid::new_v4().to_string();
+        let mut readers = state.readers.lock().map_err(state_error)?;
+        if readers.len() >= MAX_READERS {return Err(error("busy", "请等待当前资料读取完成。"));}
+        readers.insert(id.clone(), reader);
+        Ok(ReadFile {id, name: cap.path.file_name().unwrap().to_string_lossy().into(), bytes, sha256})
+    }).await
+}
+#[tauri::command]
+pub async fn native_folder_write_begin(window: WebviewWindow, app: AppHandle, id: String) -> Result<Selection> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.begin_write(&id)).await
+}
+#[tauri::command]
+pub async fn native_folder_write(window: WebviewWindow, app: AppHandle, id: String, offset: u64, bytes: Vec<u8>) -> Result<u64> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.write(&id, offset, &bytes)).await
+}
+#[tauri::command]
+pub async fn native_folder_write_finish(window: WebviewWindow, app: AppHandle, id: String, expected_bytes: u64, expected_sha256: String) -> Result<SavedFile> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.finish(&id, expected_bytes, &expected_sha256)).await
+}
+#[tauri::command]
+pub async fn native_folder_write_abort(window: WebviewWindow, app: AppHandle, id: String) -> Result<()> {
+    check_window(&window)?;
+    operation(app, move |state| {state.folders.writes.lock().map_err(state_error)?.remove(&id); Ok(())}).await
+}
+#[tauri::command]
+pub async fn native_folder_remove(window: WebviewWindow, app: AppHandle, id: String, name: String, recursive: bool) -> Result<()> {
+    check_window(&window)?;
+    operation(app, move |state| state.folders.remove(&id, &name, recursive)).await
+}
 }
 pub use commands::*;
 

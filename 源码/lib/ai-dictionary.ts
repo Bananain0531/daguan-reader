@@ -1,10 +1,8 @@
 import {z} from 'zod/v3';
 import {AnalysisError} from './analysis-material';
 import {wordLexemeSchema} from './analysis-types';
-import {deepSeekJSON,DeepSeekOutputError} from './deepseek-client';
-import {resolveAccountAIConfig,assertAIConnectionRevision} from './ai-connection-config';
+import {deepSeekJSON,DeepSeekOutputError,type DeepSeekConfig} from './deepseek-client';
 import {aiDictionaryContentSchema,aiDictionaryRequestSchema,aiDictionaryLimits,type AIDictionaryRequest,type AIDictionaryResult} from './ai-dictionary-types';
-import {getAIDictionaryCache,saveAIDictionaryCache} from './ai-dictionary-store';
 
 const lexicalInstructions=`用户只提供已按句子确定的词头 headword。查询这个词头的一般词典义项，保持词头不变，不再还原或替换词头，不把词源或其他拼写的意思并入本词条。例如 check 应含真实常见的 v. 和 n. 义项；stunned 作为形容词词头应解释 stunned，不改为 stun。
 按真实存在的常见词性分组（最多 ${aiDictionaryLimits.groups} 组），各组 1–${aiDictionaryLimits.meaningsPerGroup} 个常见中文义项，全部词性合计不超过 ${aiDictionaryLimits.totalMeanings} 个；多义词可列出其常见的不同用法，每个义项简短、避免重复。动词统一为 v. 一组。词性只能用 n./v./adj./adv./pron./prep./conj./det./art./num./aux./modal v./interj.；不要为了凑齐词性而编造。无需例句、词形变化、近反义词、音标、罕见术语或全面列举。
@@ -57,21 +55,16 @@ function dictionaryContent(value:unknown){
   return aiDictionaryContentSchema.safeParse({...raw,groups});
 }
 
-export async function runAIDictionary(owner:string,request:AIDictionaryRequest,signal?:AbortSignal,localConfig?:import('./ai-connection-types').ResolvedAIConfig):Promise<AIDictionaryResult>{
-  if(!owner)throw new AnalysisError('请先登录，再使用阅读助手。',401);
+export async function runAIDictionary(_workspace:string,request:AIDictionaryRequest,signal:AbortSignal|undefined,config:DeepSeekConfig):Promise<AIDictionaryResult>{
   const parsed=aiDictionaryRequestSchema.safeParse(request);
   if(!parsed.success)throw new AnalysisError('单词或查询选项无效。');
   if(signal?.aborted)throw new AnalysisError('本次查询已取消。',504);
-  const config={...(localConfig||await resolveAccountAIConfig(owner,parsed.data.model)),owner},headword=parsed.data.headword;
-  if(!localConfig)assertAIConnectionRevision(config,parsed.data.connectionRevision);
-  const cached=localConfig?null:await getAIDictionaryCache(owner,headword,config.model,config.provider==='custom'?config.cacheIdentity:undefined);
-  if(signal?.aborted)throw new AnalysisError('本次查询已取消。',504);
-  if(cached)return {...cached,cached:true};
+  const headword=parsed.data.headword;
   for(let attempt=0;attempt<2;attempt++){
     let value:unknown;
     try{
       const system=attempt===0?(config.service==='qwen'?flatInstructions:instructions):flatInstructions+'\nThe previous response failed JSON structure validation. Generate a new entry with this flat entries structure. Each meaning must be a string value. Return only the specified JSON object.';
-      value=await deepSeekJSON(config,system,{headword},signal,undefined,1200);
+      value=await deepSeekJSON(config,system,{headword},signal);
     }catch(error){
       // Only output-format failures get one repair. Network, authentication,
       // quota and cancellation failures never trigger another paid request.
@@ -83,8 +76,6 @@ export async function runAIDictionary(owner:string,request:AIDictionaryRequest,s
     if(!content.success)continue;
     if(content.data.headword!==headword)throw new AnalysisError('AI 词典返回的词条不匹配，请重试。',502);
     const result:AIDictionaryResult={...content.data,model:config.model};
-    // A cache outage must not discard a complete validated dictionary entry.
-    if(!localConfig)await saveAIDictionaryCache(owner,result,config.provider==='custom'?config.cacheIdentity:undefined).catch(()=>console.warn('AI dictionary cache save failed.'));
     return result;
   }
   throw new AnalysisError('AI 词典返回的词条不完整，请重试。',502);

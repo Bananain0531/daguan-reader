@@ -15,7 +15,7 @@ impl Drop for Root {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
 fn setup()->(Root,FileService,Entry){let root=Root::new();let state=FileService::new(root.0.join("private-cache")).unwrap();let selected=root.0.join("selected");fs::create_dir(&selected).unwrap();fs::write(selected.join("unrelated.txt"),b"preserve me").unwrap();let parent=state.folders.select(selected).unwrap();(root,state,parent)}
 fn new_library(state:&FileService,parent:&Entry)->(Entry,String){let uuid=Uuid::new_v4().to_string();let entry=state.folders.child(&parent.id,&format!("Transight-{uuid}"),"directory",true).unwrap();let meta=state.folders.child(&entry.id,".transight","directory",true).unwrap();state.folders.child(&meta.id,"records","directory",true).unwrap();state.folders.child(&meta.id,"files","directory",true).unwrap();(entry,format!("folder-{uuid}"))}
 fn write(state:&FileService,entry:&Entry,bytes:&[u8])->Result<SavedFile>{let writer=state.folders.begin_write(&entry.id)?;let mut offset=0;for chunk in bytes.chunks(CHUNK){offset=state.folders.write(&writer.id,offset,chunk)?;}state.folders.finish(&writer.id,bytes.len()as u64,&format!("{:x}",Sha256::digest(bytes)))}
-fn publish(state:&FileService,library:&Entry,id:&str){let marker=state.folders.child(&library.id,"transight-library.json","file",true).unwrap();write(state,&marker,serde_json::to_string(&serde_json::json!({"format":"transight-library","version":1,"id":id})).unwrap().as_bytes()).unwrap();state.folders.remember(&library.id,id).unwrap();}
+fn publish(state:&FileService,library:&Entry,id:&str){let marker=state.folders.child(&library.id,"transight-library.json","file",true).unwrap();write(state,&marker,serde_json::to_string(&serde_json::json!({"format":"transight-open-library","version":1,"id":id})).unwrap().as_bytes()).unwrap();state.folders.remember(&library.id,id).unwrap();}
 #[test]#[cfg(windows)]
 fn setup_runtime_cache_with_forward_slash_persists_and_reopens_grants() {
     let root=Root::new();let cache_root=Root::temporary();
@@ -29,7 +29,7 @@ fn setup_runtime_cache_with_forward_slash_persists_and_reopens_grants() {
     let parent=state.folders.select(selected.clone()).unwrap();
     let (library,id)=new_library(&state,&parent);
     let marker=state.folders.child(&library.id,"transight-library.json","file",true).unwrap();
-    write(&state,&marker,serde_json::to_string(&serde_json::json!({"format":"transight-library","version":1,"id":id})).unwrap().as_bytes()).unwrap();
+    write(&state,&marker,serde_json::to_string(&serde_json::json!({"format":"transight-open-library","version":1,"id":id})).unwrap().as_bytes()).unwrap();
     state.folders.remember(&library.id,&id).unwrap();
     state.folders.remember(&library.id,&id).unwrap();
     assert!(cache.join("folder-grants-v1.json").is_file());
@@ -150,4 +150,247 @@ fn real_windows_picked_path_sequence_creates_reopens_checks_and_remembers_librar
         assert!(state.folders.restore(&id).unwrap().is_some());
         assert_eq!(fs::read(ordinary.join("unrelated.txt")).unwrap(),b"untouched");
     }
+}
+
+#[test]
+fn directory_dialog_keeps_current_library_writes_available_and_releases_slot() {
+    let (_root, state, parent) = setup();
+    let (library, _) = new_library(&state, &parent);
+    let marker = state.folders.child(&library.id, "transight-library.json", "file", true).unwrap();
+    let reservation = FolderDialogReservation::claim(&state.dialog).unwrap();
+    assert_eq!(FolderDialogReservation::claim(&state.dialog).err().unwrap().code, "busy");
+    // A pending system directory dialog must not retain either mutex. Saving
+    // an AI batch/current progress can complete before the user closes it.
+    let _operation = state.folders.operations.try_lock().expect("directory dialog blocked saving");
+    let saved = write(&state, &marker, b"synthetic result saved during directory choice").unwrap();
+    assert_eq!(saved.bytes, 46);
+    drop(_operation);
+    drop(reservation);
+    assert!(!*state.dialog.lock().unwrap());
+    assert!(FolderDialogReservation::claim(&state.dialog).is_ok());
+}
+
+#[test]
+fn directory_lock_contention_yields_the_command_instead_of_blocking_the_caller() {
+    use std::{future::Future, task::{Context, Poll, Waker}, time::{Duration, Instant}};
+    let (_root, state, _parent) = setup();
+    let state = std::sync::Arc::new(state);
+    let guard = state.folders.operations.lock().unwrap();
+    let worker = state.clone();
+    let mut request = Box::pin(blocking(move || {
+        let _operation = worker.folders.operations.lock().map_err(state_error)?;
+        Ok(42)
+    }));
+    let started = Instant::now();
+    let mut context = Context::from_waker(Waker::noop());
+    assert!(matches!(request.as_mut().poll(&mut context), Poll::Pending));
+    assert!(started.elapsed() < Duration::from_secs(1), "lock wait blocked command polling");
+    drop(guard);
+    assert_eq!(tauri::async_runtime::block_on(request).unwrap(), 42);
+}
+
+#[test]
+fn displayed_location_requires_a_persisted_matching_library_grant() {
+    let (_root, state, parent) = setup();
+    let (library, id) = new_library(&state, &parent);
+    assert_eq!(state.folders.location(&id).unwrap_err().code, "unknown_library");
+    assert_eq!(state.folders.location("../renderer/path").unwrap_err().code, "invalid_entry");
+    publish(&state, &library, &id);
+    assert_eq!(PathBuf::from(state.folders.location(&id).unwrap()), state.folders.cap(&library.id).unwrap().path);
+}
+#[test]
+fn app_private_library_uses_same_checked_format_and_survives_service_restart() {
+    let root=Root::new();let app_data=root.0.join("app-private");fs::create_dir(&app_data).unwrap();
+    let cache=app_data.join("transfer-cache");let state=FileService::new(cache.clone()).unwrap();
+    assert!(!app_data.join("libraries").exists(),"startup must not create a library before consent");
+    let parent=state.folders.private_parent(&app_data).unwrap();
+    assert_eq!(state.folders.cap(&parent.id).unwrap().path,fs::canonicalize(&app_data).unwrap().join("libraries"));
+    let (library,id)=new_library(&state,&parent);
+    let meta=state.folders.child(&library.id,".transight","directory",false).unwrap();
+    let files=state.folders.child(&meta.id,"files","directory",false).unwrap();
+    let payload=state.folders.child(&files.id,&format!("{}.txt",Uuid::new_v4()),"file",true).unwrap();
+    write(&state,&payload,b"synthetic offline book, notes and highlights").unwrap();
+    let payload_path=state.folders.cap(&payload.id).unwrap().path;
+    publish(&state,&library,&id);
+    let (second, second_id) = new_library(&state, &parent);
+    let marker = state.folders.child(&second.id, "transight-library.json", "file", true).unwrap();
+    write(&state, &marker, &serde_json::to_vec(&serde_json::json!({
+        "format": "transight-open-library", "version": 1, "id": second_id, "name": "合成资料库"
+    })).unwrap()).unwrap();
+    state.folders.remember(&second.id, &second_id).unwrap();
+    let (_staged, staged_id) = new_library(&state, &parent);
+    let unrelated = root.0.join("unrelated");
+    fs::create_dir(&unrelated).unwrap();
+    let (other, other_id) = new_library(&state, &state.folders.select(unrelated).unwrap());
+    publish(&state, &other, &other_id);
+    drop(state);
+    let state=FileService::new(cache).unwrap();let reopened=state.folders.restore(&id).unwrap().unwrap();
+    let ids = state.folders.private_ids(&app_data).unwrap();
+    assert_eq!(ids.len(), 2);
+    assert!(ids.contains(&id) && ids.contains(&second_id));
+    assert!(!ids.contains(&staged_id) && !ids.contains(&other_id));
+    assert_eq!(reopened.name,library.name);
+    assert_eq!(fs::read(payload_path).unwrap(),b"synthetic offline book, notes and highlights");
+    assert_eq!(fs::read_dir(app_data.join("libraries")).unwrap().count(),3);
+    assert!(state.folders.child(&reopened.id,"..","directory",false).is_err());
+}
+
+#[test]
+#[cfg(windows)]
+fn trusted_runtime_alias_is_resolved_before_child_paths_are_checked() {
+    fn junction(link:&Path,target:&Path) {
+        let result=std::process::Command::new("cmd.exe").args(["/c","mklink","/J"]).arg(link).arg(target).output().unwrap();
+        assert!(result.status.success(),"{}",String::from_utf8_lossy(&result.stderr));
+    }
+    let root=Root::new();let actual=root.0.join("private-app");fs::create_dir(&actual).unwrap();
+    let alias=root.0.join("os-managed-alias");junction(&alias,&actual);
+    // This is the old order: rejecting the full unresolved cache aborts startup.
+    let unresolved=alias.join("cache/native-backup-transfer");
+    assert_eq!(FileService::new(unresolved).err().unwrap().code,"linked_path");
+    // Only the OS-owned root is resolved. Child paths keep the normal checks.
+    let trusted=fs::canonicalize(&alias).unwrap();
+    let service=FileService::new(trusted.join("cache/native-backup-transfer")).unwrap();drop(service);
+    let outside=root.0.join("untouched");fs::create_dir(&outside).unwrap();fs::write(outside.join("keep.txt"),b"preserve").unwrap();
+    let redirect=trusted.join("redirected-cache");junction(&redirect,&outside);
+    assert_eq!(FileService::new(redirect.join("transfer")).err().unwrap().code,"linked_path");
+    assert_eq!(fs::read_dir(&outside).unwrap().count(),1);
+    assert_eq!(fs::read(outside.join("keep.txt")).unwrap(),b"preserve");
+    fs::remove_dir(redirect).unwrap();fs::remove_dir(alias).unwrap();
+}
+
+// Seed the existing, immutable on-disk format directly, like a library created
+// by an older application. These fixtures never select an existing user folder.
+fn indexed_fixture(root:&Path, key:&str, parent:Option<&str>, batch:Option<&str>, value:Option<&str>) -> String {
+    let dir=root.join(format!("{:x}",Sha256::digest(key.as_bytes())));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("key.json"),serde_json::to_vec(key).unwrap()).unwrap();
+    let id=Uuid::new_v4().to_string();
+    if let Some(text)=value {
+        fs::write(dir.join(format!("v-{id}.json")),serde_json::to_vec(&serde_json::json!({"type":"scalar","value":text})).unwrap()).unwrap();
+    }
+    let kind=if batch.is_some() {"p"} else {"r"};
+    fs::write(dir.join(format!("{kind}-{id}.json")),serde_json::to_vec(&serde_json::json!({"id":id,"at":123,"parents":parent.into_iter().collect::<Vec<_>>(),"batch":batch,"deleted":value.is_none()})).unwrap()).unwrap();
+    id
+}
+
+#[test]
+fn catalog_visibility_tracks_batch_publication_deletion_restart_and_streaming_values() {
+    let (root,state,parent)=setup();
+    let (library,library_id)=new_library(&state,&parent);
+    publish(&state,&library,&library_id);
+    let meta=state.folders.child(&library.id,".transight","directory",false).unwrap();
+    let records=state.folders.child(&meta.id,"records","directory",false).unwrap();
+    let path=state.folders.cap(&records.id).unwrap().path;
+    let prefix="chinese:state:";
+    let key="chinese:state:synthetic";
+    let initial=indexed_fixture(&path,key,None,None,Some("old"));
+    let batch=Uuid::new_v4().to_string();
+    let later=indexed_fixture(&path,key,Some(&initial),Some(&batch),Some("new"));
+    let fetch=|s:&FolderService,id:&str|s.query_records(id,prefix,None,None,None,false).unwrap().unwrap();
+    assert_eq!(fetch(&state.folders,&records.id)[0].revision,initial);
+    indexed_fixture(&path,&format!("archive-commit:{batch}"),None,None,Some(&batch));
+    let fresh=fetch(&state.folders,&records.id);
+    assert_eq!(fresh[0].revision,later);
+    assert!(fresh[0].value.as_ref().unwrap().contains("new"));
+    assert!(state.folders.query_records(&records.id,prefix,None,None,None,true).unwrap().unwrap()[0].value.is_none());
+    assert!(state.folders.query_records(&meta.id,prefix,None,None,None,true).is_err());
+    assert!(state.folders.query_records(&records.id,"",None,None,None,true).is_err());
+    indexed_fixture(&path,key,Some(&later),None,None);
+    assert!(fetch(&state.folders,&records.id).is_empty());
+    let big=indexed_fixture(&path,"chinese:state:big",None,None,Some(&"a".repeat(3*1024*1024)));
+    assert!(root.0.join("private-cache/reader-catalog-v1.sqlite").is_file());
+    drop(state);
+    let restored=FileService::new(root.0.join("private-cache")).unwrap();
+    let r=restored.folders.restore(&library_id).unwrap().unwrap();
+    let m=restored.folders.child(&r.id,".transight","directory",false).unwrap();
+    let rec=restored.folders.child(&m.id,"records","directory",false).unwrap();
+    let result=fetch(&restored.folders,&rec.id);
+    assert_eq!(result.len(),1);assert_eq!(result[0].revision,big);assert!(result[0].value.is_none());
+    indexed_fixture(&path,"chinese:state:new",None,None,Some("added after indexing"));
+    assert_eq!(fetch(&restored.folders,&rec.id).len(),2);
+    let page=restored.folders.query_records(&rec.id,prefix,None,Some("chinese:state:big"),Some(1),false).unwrap().unwrap();
+    assert_eq!(page[0].key,"chinese:state:new");
+}
+
+#[test]
+fn catalog_performance_compares_real_folder_calls_and_restart() {
+    use std::time::Instant;
+    let (root,state,parent)=setup();
+    let (library,library_id)=new_library(&state,&parent);
+    publish(&state,&library,&library_id);
+    let meta=state.folders.child(&library.id,".transight","directory",false).unwrap();
+    let records=state.folders.child(&meta.id,"records","directory",false).unwrap();
+    let path=state.folders.cap(&records.id).unwrap().path;
+    let prefix="english:entry:";
+    for n in 0..144 {
+        let key=if n<32 {format!("{prefix}{n:03}")} else {format!("preprocess:book:chunk:{n:03}")};
+        let first=indexed_fixture(&path,&key,None,None,Some("synthetic source"));
+        if n<32 {indexed_fixture(&path,&key,Some(&first),None,Some("new title"));}
+    }
+    // Lower bound for the old renderer path: real capability listings and
+    // immutable source file reads, omitting WebView IPC and snapshot overhead.
+    let t=Instant::now();
+    let mut count=0;
+    for dir in state.folders.list(&records.id).unwrap() {
+        let k=state.folders.child(&dir.id,"key.json","file",false).unwrap();
+        let name:String=serde_json::from_reader(read_regular(&state.folders.cap(&k.id).unwrap().path).unwrap()).unwrap();
+        if name.starts_with(prefix) {let _=state.folders.list(&dir.id).unwrap();count+=1;}
+    }
+    assert_eq!(count,32);
+    let old=t.elapsed();
+    let recent=|s:&FolderService,id:&str|{let t=Instant::now();let result=s.query_records(id,prefix,None,None,None,false).unwrap().unwrap();assert_eq!(result.len(),32);t.elapsed()};
+    let first=recent(&state.folders,&records.id);
+    let mut warm:Vec<_>=(0..20).map(|_|recent(&state.folders,&records.id)).collect();warm.sort();
+    drop(state);
+    let restored=FileService::new(root.0.join("private-cache")).unwrap();
+    let r=restored.folders.restore(&library_id).unwrap().unwrap();
+    let m=restored.folders.child(&r.id,".transight","directory",false).unwrap();
+    let rec=restored.folders.child(&m.id,"records","directory",false).unwrap();
+    let restart=recent(&restored.folders,&rec.id);
+    eprintln!("catalog benchmark: 144 keys, 32 matching books; legacy lower bound {old:?}, initial build {first:?}, reopened {restart:?}, warm p95 {:?}",warm[18]);
+}
+
+#[test]
+fn catalog_can_rebuild_or_bypass_an_unavailable_private_database() {
+    for damaged in [true,false] {
+        let (root,state,parent)=setup();
+        let (library,_)=new_library(&state,&parent);
+        let meta=state.folders.child(&library.id,".transight","directory",false).unwrap();
+        let records=state.folders.child(&meta.id,"records","directory",false).unwrap();
+        let path=state.folders.cap(&records.id).unwrap().path;
+        let cache=root.0.join("private-cache");
+        let catalog=cache.join("reader-catalog-v1.sqlite");
+        if damaged {fs::write(&catalog,b"not a valid SQLite database").unwrap();} else {fs::create_dir(&catalog).unwrap();}
+        let rev=indexed_fixture(&path,"english:entry:sample",None,None,Some("untouched source"));
+        let found=state.folders.query_records(&records.id,"english:entry:",None,None,None,false).unwrap().unwrap();
+        assert_eq!(found[0].revision,rev);
+        if damaged {
+            assert!(fs::read(catalog).unwrap().starts_with(b"SQLite format 3"));
+            assert!(fs::read_dir(cache).unwrap().flatten().any(|f|f.file_name().to_string_lossy().starts_with("reader-catalog-damaged-")));
+        }
+    }
+}
+
+#[test]
+fn catalog_checks_pdf_payload_existence_in_order_without_decoding_files() {
+    let (_root,state,parent)=setup();
+    let (library,_)=new_library(&state,&parent);
+    let meta=state.folders.child(&library.id,".transight","directory",false).unwrap();
+    let records=state.folders.child(&meta.id,"records","directory",false).unwrap();
+    let files=state.folders.child(&meta.id,"files","directory",false).unwrap();
+    let root=state.folders.cap(&records.id).unwrap().path;
+    let payload=state.folders.cap(&files.id).unwrap().path;
+    let key="research:file:present";
+    let name=format!("{}.pdf",Uuid::new_v4());
+    let rev=indexed_fixture(&root,key,None,None,Some("present"));
+    let dir=root.join(format!("{:x}",Sha256::digest(key.as_bytes())));
+    fs::write(dir.join(format!("v-{rev}.json")),serde_json::to_vec(&serde_json::json!({"type":"blob","path":name,"size":32*1024*1024,"mime":"application/pdf"})).unwrap()).unwrap();
+    let legacy="research:file:legacy";
+    indexed_fixture(&root,legacy,None,None,Some("old pointer"));
+    let keys:Vec<_>=[legacy,key,"research:file:unknown",key].into_iter().map(str::to_string).collect();
+    assert_eq!(state.folders.has_research_files(&records.id,&files.id,&keys).unwrap(),vec![None,Some(false),Some(false),Some(false)]);
+    File::create(payload.join(name)).unwrap().set_len(32*1024*1024).unwrap();
+    assert_eq!(state.folders.has_research_files(&records.id,&files.id,&keys).unwrap(),vec![None,Some(true),Some(false),Some(true)]);
+    assert!(state.folders.has_research_files(&records.id,&meta.id,&keys).is_err());
+    assert!(state.folders.has_research_files(&records.id,&files.id,&["research:paper:forbidden".to_string()]).is_err());
 }

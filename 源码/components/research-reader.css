@@ -320,10 +320,10 @@
 
 /* Shared reading shell: the library and original-page workspace are separate views. */
 .research-app{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--app-bg,#f6f5ef);color:var(--app-ink,#243b35);--research-green:var(--app-accent,#28584b);--research-muted:var(--app-muted,#77827a);--research-line:var(--app-line,#dce1d4)}
-.research-workspace,.research-workspace.research-library-hidden{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;flex:1;min-height:0;overflow:hidden;padding-top:54px}
+.research-workspace,.research-workspace.research-library-hidden{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;flex:1;min-height:0;overflow:hidden;padding-top:var(--research-toolbar-height,54px)}
 .research-workspace.research-assistant-hidden,.research-workspace.research-library-hidden.research-assistant-hidden{grid-template-columns:minmax(0,1fr)}
 .research-document{height:100%;min-height:0;background:var(--app-bg,#f6f5ef)}
-.research-library{position:absolute;top:54px;left:0;bottom:0;z-index:18;width:240px;background:var(--app-surface,#fffef9);box-shadow:5px 0 20px #0002;color:var(--app-ink);border-color:var(--app-line)}
+.research-library{position:absolute;top:var(--research-toolbar-height,54px);left:0;bottom:0;z-index:18;width:240px;background:var(--app-surface,#fffef9);box-shadow:5px 0 20px #0002;color:var(--app-ink);border-color:var(--app-line)}
 .research-assistant{background:var(--app-surface,#fffef9);color:var(--app-ink);border-color:var(--app-line);width:340px;min-height:0}
 .research-assistant[hidden]{display:none!important}
 .research-assistant-heading>button{border:0;background:none;color:var(--app-muted);padding:5px;display:grid;place-items:center}
@@ -335,27 +335,59 @@
 .research-question-form textarea,.research-note-editor textarea,.research-shelf-rename input{background:var(--app-surface);color:var(--app-ink);border-color:var(--app-line)}
 .research-assistant-footer,.research-paper-list article.active,.research-paper-list article:not(.active):hover{background:var(--app-soft);border-color:var(--app-line)}
 .research-assistant-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.reading-shelf .research-shelf-cover{padding-block:16px 13px;align-items:flex-start}
-.research-shelf-preview{align-self:center;width:78px;height:102px;flex:none;display:grid;place-items:center;border:1px solid #fff7;border-radius:3px;background:#fff;color:#718576;overflow:hidden;box-shadow:1px 2px 5px #0001;margin-top:8px}
-.research-shelf-preview img{width:100%;height:100%;object-fit:contain;display:block}
-.reading-shelf .research-shelf-cover h2{font-size:17px;line-height:1.3;-webkit-line-clamp:2;margin:9px 0 4px}
-.reading-shelf .research-shelf-cover .reading-shelf-author{-webkit-line-clamp:1;font-size:10px}
 .research-shelf-local{font-size:11px;line-height:1.8;color:var(--app-muted);margin:20px 0}
 .research-shelf-rename{width:100%;display:flex;gap:6px;flex-wrap:wrap;padding:0 9px 10px}
 .research-shelf-rename input{border:1px solid var(--app-line);padding:8px;border-radius:6px;min-width:0;flex:1;font-size:13px}
 .research-shelf-rename>button:last-of-type{background:none;border:0;color:var(--app-muted)}
 .research-shelf-rename p{width:100%;color:#a64d3b;font-size:12px;margin:0}
-@media(max-width:767px){.research-shelf-preview{width:61px;height:81px}.reading-shelf .research-shelf-cover h2{font-size:15px}}
 .research-toolbar-title{max-width:150px;font-size:12px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--app-muted)}
 .research-save-status{font-size:10px;white-space:nowrap;color:var(--app-muted)}
 .research-assistant-body-question{overflow:hidden;background:var(--app-surface)}
 .research-assistant-body-question>.research-question-form{background:var(--app-surface)}
 @media(max-width:767px){.research-assistant{height:auto;max-height:none}.research-assistant-body-question{overflow:hidden}}
 @media(min-width:1600px){.research-workspace:not(.research-library-hidden){grid-template-columns:240px minmax(0,1fr) 340px}.research-workspace:not(.research-library-hidden).research-assistant-hidden{grid-template-columns:240px minmax(0,1fr)}.research-workspace:not(.research-library-hidden)>.research-library{position:static;box-shadow:none;width:240px}}
-@media(max-width:1279px){.research-workspace,.research-workspace.research-library-hidden{grid-template-columns:minmax(0,1fr)}.research-assistant{position:absolute;right:0;top:54px;bottom:0;z-index:19;width:360px;box-shadow:-8px 0 30px #0002}.research-toolbar-title{max-width:80px}}
-@media(max-width:767px){.research-app{height:100dvh;min-height:0;overflow:hidden}.research-workspace,.research-workspace.research-library-hidden{display:grid;flex:1;min-height:0;padding-top:54px}.research-document{height:100%;min-height:0}.research-library{top:54px;position:absolute;bottom:0;width:min(280px,90vw)}.research-assistant{width:100%;top:54px;bottom:0;min-height:0;border-top:0}.research-assistant-body{overflow:auto}.research-toolbar-title{display:none}}
-/* The translation stays on the PDF page; only the AI assistant has a side column. */
-.research-workspace,.research-workspace.research-library-hidden{grid-template-columns:minmax(0,1fr) var(--assistant-width,360px)}.research-assistant{width:var(--assistant-width,360px)}.research-workspace.research-assistant-hidden,.research-workspace.research-library-hidden.research-assistant-hidden{grid-template-columns:minmax(0,1fr)}.research-document-inner{display:flex;flex:1;min-height:0;min-width:0;height:100%}.research-original{flex:1;min-height:0;min-width:0;height:100%;display:flex;flex-direction:column}.research-original>.rpv-viewer{flex:1}.research-assistant-resize-handle{top:54px}
+@media(max-width:1279px){.research-workspace,.research-workspace.research-library-hidden{grid-template-columns:minmax(0,1fr)}.research-assistant{position:absolute;right:0;top:var(--research-toolbar-height,54px);bottom:0;z-index:19;width:360px;box-shadow:-8px 0 30px #0002}.research-toolbar-title{max-width:80px}}
+@media(max-width:767px){.research-app{height:100dvh;min-height:0;overflow:hidden}.research-workspace,.research-workspace.research-library-hidden{display:grid;flex:1;min-height:0;padding-top:var(--research-toolbar-height,54px)}.research-document{height:100%;min-height:0}.research-library{top:var(--research-toolbar-height,54px);position:absolute;bottom:0;width:min(280px,90vw)}.research-assistant{width:100%;top:var(--research-toolbar-height,54px);bottom:0;min-height:0;border-top:0}.research-assistant-body{overflow:auto}.research-toolbar-title{display:none}}
+/* The original PDF and optional comparison share the document column. */
+.research-workspace,.research-workspace.research-library-hidden{grid-template-columns:minmax(0,1fr) var(--assistant-width,360px)}.research-assistant{width:var(--assistant-width,360px)}.research-workspace.research-assistant-hidden,.research-workspace.research-library-hidden.research-assistant-hidden{grid-template-columns:minmax(0,1fr)}.research-document-inner{display:flex;flex:1;min-height:0;min-width:0;height:100%}.research-original{flex:1;min-height:0;min-width:0;height:100%;display:flex;flex-direction:column}.research-original>.rpv-viewer{flex:1}.research-assistant-resize-handle{top:var(--research-toolbar-height,54px)}
 @media(min-width:1600px){.research-workspace:not(.research-library-hidden){grid-template-columns:240px minmax(0,1fr) var(--assistant-width,360px)}.research-workspace:not(.research-library-hidden).research-assistant-hidden{grid-template-columns:240px minmax(0,1fr)}}
 @media(max-width:1279px){.research-workspace,.research-workspace.research-library-hidden{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767px){.research-assistant{width:100%}.research-assistant-resize-handle{display:none}}
+.research-document-inner{overflow:hidden}
+.research-cross-page-button[aria-pressed=true]{background:var(--app-accent);color:var(--app-surface)}
+
+@media(max-width:1279px){.research-assistant,.research-assistant-resize-handle{bottom:var(--research-footer-clearance,80px)}}
+
+/* The global header uses the same dimensions in all three reading modes. */
+
+.research-assistant :is(.research-note, .research-highlight) .research-note-jump-text {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.research-note-jump-text:hover { text-decoration: underline; text-underline-offset: .2em; }
+.research-notes-panel {
+  --en-note-line: var(--app-line);
+  --en-note-muted: var(--app-muted);
+  --en-note-accent: var(--app-accent);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.research-notes-panel .en-notes-heading > div {display: flex; align-items: center}
+.research-notes-panel .en-notes-list {min-height: 0; overscroll-behavior: contain}
+.research-new-note {padding: 10px 20px; border-top: 1px solid var(--app-line)}
+.research-note-dialog blockquote {overflow-wrap: anywhere}
+@media (max-width: 767px) {
+  .research-notes-panel .en-notes-tabs button, .research-notes-panel .en-notes-heading button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

@@ -33,7 +33,7 @@ globalThis.fetch=async(url,options)=>{
   assert.equal(url,expectedEndpoint);assert.equal(options.headers.Authorization,`Bearer ${expectedKey}`);
   const body=JSON.parse(options.body),data=JSON.parse(body.messages[1].content);requests.push({url,body,data,signal:options.signal,key:options.headers.Authorization});
   assert.deepEqual(Object.keys(data),['headword'],'The general dictionary sends no sentence, whole book or original selected inflection');
-  assert.equal(body.stream,false);assert.ok(body.max_tokens<=1200);assert.match(body.messages[0].content,/不要为了凑齐词性而编造/);
+  assert.equal(body.stream,false);assert.ok(!('max_tokens' in body));assert.match(body.messages[0].content,/不要为了凑齐词性而编造/);
   const value=override?await override(data,options):data.headword==='stunned'?stunned:{...check,headword:data.headword};
   return value instanceof Response?value:Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]});
 };
@@ -122,7 +122,7 @@ for(const kind of ['json','length']){
 before=count();const qwenAbort=new AbortController();override=data=>{qwenAbort.abort();return malformed(data.headword);};assert.equal((await qwenQuery('cancelled',qwenAbort.signal)).status,504);assert.equal(count(),before+1,'Cancellation before repair does not consume a second request');assert.equal(qwenCache('cancelled'),0);
 before=count();assert.equal((await query({headword:'stale',model:'qwen-max',connectionRevision:'stale-fixture-revision'})).status,409);assert.equal(count(),before,'A stale provider revision is rejected before any provider call');
 assert.ok(requests.slice(qwenStart).every(call=>call.url===expectedEndpoint&&call.key===`Bearer ${expectedKey}`&&call.body.model==='qwen-max'),'All initial and repair calls retain the account endpoint, credential and model');
-assert.ok(requests.slice(qwenStart).every(call=>call.body.max_tokens<=1200&&Object.keys(call.data).join(',')==='headword'),'Format repair stays bounded and sends no book text or provider response back');
+assert.ok(requests.slice(qwenStart).every(call=>!('max_tokens' in call.body)&&Object.keys(call.data).join(',')==='headword'),'Format repair stays bounded and sends no book text or provider response back');
 override=undefined;setOwner('A');expectedEndpoint='https://api.deepseek.com/chat/completions';expectedKey='fixture-only';
 
 // Run the real client hook with controlled fetches to check autoload, request

@@ -7,7 +7,16 @@ const headingText=/^(?:(?:chapter\s+)?(?:\d+|[ivxlcdm]+|one|two|three|four|five|
 
 // Classification never removes text or changes source coordinates. Existing
 // books receive the same presentation without rewriting stored progress.
+const layouts = new WeakMap<ReaderBook, ReturnType<typeof classifyBook>>();
 export function bookLayout(book:ReaderBook){
+  const existing = layouts.get(book);
+  if (existing) return existing;
+  const layout = classifyBook(book);
+  layouts.set(book, layout);
+  return layout;
+}
+
+function classifyBook(book:ReaderBook){
   const textDocument=/^(?:TXT|DOCX)(?:\s|$)/i.test(book.format);
   let leading=true,promotionalAppendix=false;
   const kinds=book.chapters.map((chapter,index):NonNullable<Chapter['kind']>=>{
@@ -41,7 +50,11 @@ export function bookLayout(book:ReaderBook){
     leading=false;return 'content';
   });
   // Orphaned heading leaves remain readable if there is no following body.
-  for(let i=kinds.length-1;i>=0;i--)if(kinds[i]==='heading'&&!kinds.slice(i+1).includes('content'))kinds[i]='content';
+  let hasFollowingContent=false;
+  for(let i=kinds.length-1;i>=0;i--){
+    if(kinds[i]==='heading'&&!hasFollowingContent)kinds[i]='content';
+    if(kinds[i]==='content')hasFollowingContent=true;
+  }
   const sections=book.chapters.flatMap((chapter,index)=>{
     if(kinds[index]!=='content')return [];
     const previous=book.chapters[index-1];

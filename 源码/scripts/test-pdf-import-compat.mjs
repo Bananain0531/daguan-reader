@@ -38,9 +38,11 @@ if (!childCase) {
   assert.match(source, /workerSrc\s*=\s*'\/vendor\/pdf\.worker\.min\.mjs\?v=legacy-'/);
   source = source.replace("'/vendor/pdf.worker.min.mjs?v=legacy-' + pdfjs.version", 'globalThis.__pdfWorkerUrl');
   if (childCase === 'metadata') source = source.replace("await import('pdfjs-dist/legacy/build/pdf.mjs')", 'await globalThis.__loadPdfForTest()');
-  const imageSource = fs.readFileSync(path.join(root, 'lib/book-images.ts'), 'utf8');
-  fs.writeFileSync(path.join(output, 'book-images.mjs'), ts.transpileModule(imageSource, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText);
-  source = source.replace("from './book-images'", "from './book-images.mjs'");
+  for (const name of ['book-images', 'pdf-text-content']) {
+    const dependency = fs.readFileSync(path.join(root, 'lib', name + '.ts'), 'utf8');
+    fs.writeFileSync(path.join(output, name + '.mjs'), ts.transpileModule(dependency, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText);
+    source = source.replace(`from './${name}'`, `from './${name}.mjs'`);
+  }
   const compiled = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText;
   const modulePath = path.join(output, `pdf-book-import-${childCase}.mjs`);
   fs.writeFileSync(modulePath, compiled);

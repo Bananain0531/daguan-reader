@@ -39,6 +39,29 @@ function copyBlock({id,page,index,sourceHash,translation,continuityVersion}:Cach
   return {id,page,index,sourceHash,translation,...(continuityVersion===2?{continuityVersion:2 as const}:{})};
 }
 
+/** The ZIP may contain additional completed paragraphs from the same PDF page. */
+export function mergeArchivedTranslationCache(suffix:string,current:unknown,incoming:unknown):unknown {
+  if (current === undefined) return incoming;
+  if (!Array.isArray(current) || !Array.isArray(incoming)) return current;
+  if (suffix === ':empty') {
+    const pages = new Set(current);
+    const added = incoming.filter(page => validPage(page) && !pages.has(page));
+    return added.length ? [...new Set([...current, ...added])].sort((a,b) => a-b) : current;
+  }
+  const page = /^:blocks:[^:]+:(\d+)$/.exec(suffix);
+  if (!page) return current;
+  const blocks = new Map(current.filter(valid).map(block => [blockIdentity(block),block]));
+  let changed = false;
+  for (const block of incoming.filter(valid)) {
+    if (block.page !== Number(page[1])) continue;
+    const key = blockIdentity(block), previous = blocks.get(key);
+    if (previous && (previous.continuityVersion === 2 || block.continuityVersion !== 2)) continue;
+    blocks.set(key,copyBlock(block));
+    changed = true;
+  }
+  return changed ? [...blocks.values()] : current;
+}
+
 export async function loadResearchTranslationCache(owner:string,paperId:string,cacheKey:string):Promise<CachedResearchTranslation[]>{
   requireScope(owner,paperId);
   if(!cacheKey||cacheKey.length>300)throw new Error('译文模型版本无效。');
@@ -49,6 +72,34 @@ export async function loadResearchTranslationCache(owner:string,paperId:string,c
   const blocks=new Map(legacy.map(block=>[blockIdentity(block),block]));
   for(const {value} of rows)if(Array.isArray(value))for(const block of value.filter(valid))blocks.set(blockIdentity(block),copyBlock(block));
   return [...blocks.values()];
+}
+
+/** Reading a completed translation does not require the model that produced it.
+ * Keep variants separate: callers match source hashes before displaying any
+ * fallback, and must never save it as output from the newly selected model. */
+export async function loadResearchTranslationVariants(owner:string,paperId:string):Promise<{cacheKey:string;blocks:CachedResearchTranslation[]}[]>{
+  requireScope(owner,paperId);
+  const prefix=translationCachePrefix(paperId)+'blocks:';
+  const variants=new Map<string,Map<string,CachedResearchTranslation>>();
+  const add=(cacheKey:string,block:CachedResearchTranslation)=>{
+    if(!/^research-translation-v1:[a-f0-9]{64}$/.test(cacheKey)||!valid(block))return;
+    const blocks=variants.get(cacheKey)||new Map<string,CachedResearchTranslation>();
+    blocks.set(blockIdentity(block),copyBlock(block));variants.set(cacheKey,blocks);
+  };
+  if(!isDisk(owner)){
+    const legacy=await transaction<Row[]>([STORE],'readonly',(tx,set)=>{const request=tx.objectStore(STORE).index('scope').getAll(scope(owner,paperId));request.onsuccess=()=>set(request.result as Row[]);});
+    for(const row of legacy){
+      if(row.schema!==1||row.owner!==owner||row.paperId!==paperId||row.scope!==scope(owner,paperId)||!valid(row))continue;
+      try{const parts:unknown=JSON.parse(row.variant);if(!Array.isArray(parts)||parts.length!==3||parts[0]!==owner||parts[1]!==paperId||typeof parts[2]!=='string'||row.key!==key(owner,paperId,parts[2],row))continue;add(parts[2],row);}catch{}
+    }
+  }
+  for(const row of await localList<CachedResearchTranslation[]>(owner,prefix)){
+    const suffix=row.key.slice(prefix.length),match=/^([^:]+):(\d+)$/.exec(suffix);
+    if(!row.key.startsWith(prefix)||!match||!Array.isArray(row.value))continue;
+    try{const cacheKey=decodeURIComponent(match[1]);for(const block of row.value)if(valid(block)&&block.page===Number(match[2]))add(cacheKey,block);}catch{}
+  }
+  const last=await loadResearchTranslationIdentity(owner,paperId);
+  return [...variants].map(([cacheKey,blocks])=>({cacheKey,blocks:[...blocks.values()]})).sort((a,b)=>Number(b.cacheKey===last?.cacheKey)-Number(a.cacheKey===last?.cacheKey));
 }
 
 export async function saveResearchTranslationCache(owner:string,paperId:string,cacheKey:string,values:CachedResearchTranslation[]){

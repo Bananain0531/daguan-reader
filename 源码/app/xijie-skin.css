@@ -1,0 +1,321 @@
+/* 西街花信: warm-paper folios with one outlined house in the library rail. */
+html:root[data-app-skin="xijie-print"][data-app-theme] {
+  --app-bg:#f7f0e3; --app-surface:#fcf7ed; --app-soft:#eee4d3;
+  --app-ink:#40382e; --app-muted:#706252; --app-line:#d2c2aa;
+  --app-accent:#923f2e; --app-selected:#ecddc7; --app-reading-paper:#fcf5e7;
+  --app-action:#923f2e; --app-action-ink:#fff9ef;
+  --app-brand-surface:#76634b; --app-brand-ink:#fff9ef;
+  --app-cover-blue:#827354; --app-cover-clay:#a15c43; --app-progress:#7b6a4e;
+  --app-danger:#993f30; --app-danger-soft:#f4ded3; --app-shadow:0 12px 32px #50361d12;
+  --primary:var(--app-action); --primary-foreground:var(--app-action-ink); --ring:var(--app-accent);
+  --xijie-rule:#a27357; --xijie-rail:#eee4d3; --xijie-rule-opacity:.52;
+  --library-rail:var(--xijie-rail); --library-rail-active:var(--app-selected);
+  --skin-scene-wash:linear-gradient(#f7f0e330,#f7f0e350);
+  --mobile-skin-page-wash:linear-gradient(#f7f0e3fa 0%,#f7f0e3f0 65%,#f7f0e3d9);
+  --skin-shelf-position:center bottom; --skin-mobile-position:35% bottom;
+  --shelf-jacket-art:url('/skins/xijie/scene.webp');
+  --xijie-gucuo:url('/skins/xijie/gucuo-outline.svg');
+  --xijie-page-wash:color-mix(in srgb,var(--app-bg) 90%,transparent);
+  --xijie-plaque:#833f30;
+  --xijie-plaque-ink:#fff3db;
+  --xijie-brass:#ddb888;
+  --xijie-print-density:.62;
+  --xijie-sign-border:inset 0 0 0 3px var(--xijie-plaque), inset 0 0 0 4px color-mix(in srgb,var(--xijie-brass) 58%,var(--xijie-plaque));
+}
+html:root[data-app-skin="xijie-print"][data-app-theme="dark"] {
+  --app-bg:#24211d; --app-surface:#2e2923; --app-soft:#373027;
+  --app-ink:#eee3d0; --app-muted:#c9bba6; --app-line:#655642;
+  --app-accent:#efae8c; --app-selected:#4a392a; --app-reading-paper:#2c2720;
+  --app-action:#efae8c; --app-action-ink:#36251b;
+  --app-brand-surface:#756248; --app-brand-ink:#fff4df;
+  --app-cover-blue:#776c51; --app-cover-clay:#946a4e; --app-progress:#c5ae80;
+  --app-danger:#f3b19a; --app-danger-soft:#4c3027; --app-shadow:0 12px 32px #0003;
+  --xijie-rule:#be9a70; --xijie-rail:#2b261f; --xijie-rule-opacity:.46;
+  --skin-scene-wash:linear-gradient(#24211df5,#24211de8 55%,#24211dc9);
+  --mobile-skin-page-wash:linear-gradient(#24211dfa,#24211df5 65%,#24211de9);
+  --xijie-page-wash:#24211deb;
+  --xijie-plaque:#724638;
+  --xijie-plaque-ink:#fff2da;
+  --xijie-brass:#eac99c;
+  --xijie-print-density:.25;
+}
+/* Register the paper patch to the scene so it follows the same cover crop. */
+html:root[data-app-skin="xijie-print"][data-shelf-landscape]:not([data-mobile-layout]) .reading-shelf {
+  background:
+    var(--skin-scene-wash),
+    url('/skins/xijie/shelf-corner-paper.svg') var(--skin-shelf-position) / cover no-repeat,
+    var(--shelf-landscape-image) var(--skin-shelf-position) / cover no-repeat var(--app-bg);
+}
+
+/* Page and reader headings stay free of decorative rules. */
+html:root[data-app-skin="xijie-print"] :is(.library-brand,.reading-shelf-heading,.mobile-hub-heading,[data-slot=sheet-header],[data-slot=dialog-header],.assistant-head,.research-assistant-heading) {position:relative;isolation:isolate}
+html:root[data-app-skin="xijie-print"] :is(.reading-shelf-heading,.mobile-hub-heading,[data-slot=sheet-header],[data-slot=dialog-header],.assistant-head,.research-assistant-heading)::after {
+  content:none;display:none;
+}
+html:root[data-app-skin="xijie-print"] :is(.mobile-hub-heading,[data-slot=sheet-header],[data-slot=dialog-header],.assistant-head,.research-assistant-heading)::before {content:none}
+html:root[data-app-skin="xijie-print"] :is(.reading-shelf-heading h1,.mobile-hub-heading h1,[data-slot=sheet-title]) {color:var(--app-ink);font-family:var(--app-display-font);font-weight:600;letter-spacing:.025em}
+/* Warm navigation is part of the same paper surface, with a cinnabar current-route mark. */
+html:root[data-app-skin="xijie-print"] .reader-app-header {background:var(--xijie-rail);color:var(--app-ink);border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] .reader-app-header.is-library::before,
+html:root[data-app-skin="xijie-print"] .reader-app-header.is-library::after {content:none}
+html:root[data-app-skin="xijie-print"] .library-brand > svg {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .reader-app-header .reading-mode-nav > :is(a,span) {position:relative;border-radius:3px;color:var(--app-muted)}
+html:root[data-app-skin="xijie-print"][data-app-theme] .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+  background:var(--xijie-plaque);
+  color:var(--xijie-plaque-ink);
+  border-radius:3px;
+  box-shadow:var(--xijie-sign-border);
+}
+html:root[data-app-skin="xijie-print"][data-app-theme] .reader-app-header.is-library .reading-mode-nav > [aria-current=page] :is(svg,span,small) {color:inherit}
+html:root[data-app-skin="xijie-print"] .reader-app-header.is-library .reading-mode-nav > [aria-current=page]::after {content:none}
+html:root[data-app-skin="xijie-print"] .reader-app-header.is-library .app-header-actions > button {border-radius:3px}
+html:root[data-app-skin="xijie-print"] .reader-app-header.is-library .app-header-actions > .app-import-trigger {background:transparent!important;color:var(--app-accent)!important;border:1px solid var(--app-line)}
+html:root[data-app-skin="xijie-print"] .mobile-library-nav {background:var(--xijie-rail);border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] .mobile-library-nav button[aria-current=page] {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-library-nav button[aria-current=page] svg {background:var(--xijie-plaque);color:var(--xijie-plaque-ink);border-radius:3px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-library-nav button[aria-current=page]::before {content:none}
+html:root[data-app-skin="xijie-print"]:not([data-mobile-layout]) .reader-app-header.is-library {border-right:1px solid var(--app-line)}
+html:root[data-app-skin="xijie-print"]:not([data-mobile-layout]) .is-library .library-brand {margin-bottom:28px;padding-bottom:30px}
+html:root[data-app-skin="xijie-print"]:not([data-mobile-layout]) .is-library .library-brand::after {content:'';position:absolute;inset:auto 0 0;width:100%;height:26px;background:var(--xijie-rule);mask:var(--xijie-gucuo) center bottom/148px 26px no-repeat;opacity:.85;pointer-events:none}
+/* Keep the existing shelf, jacket and tool layout. */
+html:root[data-app-skin="xijie-print"] .reading-shelf::before {content:none;animation:none}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-heading {padding-bottom:26px;margin-bottom:24px}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-count {color:var(--app-muted);background:var(--app-bg);padding:6px 10px;border:0;border-radius:3px}
+/* A street print, a terracotta tile binding and a tea-colored lattice binding. */
+html:root[data-app-skin="xijie-print"][data-app-theme] .reading-shelf {
+  .reading-shelf-card {
+    --xijie-binding:var(--app-surface);
+    --xijie-type:var(--app-ink);
+    --xijie-fold:var(--xijie-rule);
+    --xijie-view:18% bottom;
+  }
+  .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) {
+    --xijie-binding:#884c3a;
+    --xijie-type:#fff5e2;
+    --xijie-fold:#6c3e33;
+  }
+  .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) {
+    --xijie-binding:#4d5544;
+    --xijie-type:#faf1d9;
+    --xijie-fold:#343e31;
+  }
+  .reading-shelf-slot:nth-child(4n) > :where(.reading-shelf-card) {--xijie-view:94% top}
+  .reading-shelf-card .reading-shelf-cover {
+    border-radius:2px 7px 7px 2px;
+    background:var(--xijie-binding);
+    color:var(--xijie-type);
+  }
+  .reading-shelf-card .reading-shelf-cover::before {
+    background:linear-gradient(to bottom,var(--xijie-binding) 12%,color-mix(in srgb,var(--xijie-binding) 92%,transparent) 47%,transparent 88%), var(--shelf-jacket-art) var(--xijie-view)/auto 128% no-repeat;
+    opacity:var(--xijie-print-density);
+  }
+  .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      linear-gradient(120deg,var(--xijie-binding) 37%,transparent 83%),
+      conic-gradient(at 1px 50%,transparent 0 75%,#ebc5a8 75%) 0 0/34px 28px,
+      conic-gradient(at 1px 50%,transparent 0 75%,#ebc5a8 75%) 17px 14px/34px 28px,
+      repeating-linear-gradient(0deg,transparent 0 13px,#ebc5a8 13px 14px);
+    opacity:.16;
+  }
+  .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      linear-gradient(108deg,var(--xijie-binding) 34%,transparent 92%),
+      repeating-linear-gradient(45deg,transparent 0 13px,#d6d1ae 13px 14px),
+      repeating-linear-gradient(-45deg,transparent 0 13px,#d6d1ae 13px 14px);
+    opacity:.24;
+  }
+  .reading-shelf-card .reading-shelf-cover::after {
+    inset:0 auto 0 0;
+    width:5px;
+    height:auto;
+    background:var(--xijie-fold);
+    opacity:.9;
+  }
+  .reading-shelf-card .reading-shelf-cover > :is(h2,.reading-shelf-format,.reading-shelf-author) {color:var(--xijie-type)}
+  .reading-shelf-card .reading-shelf-cover > .reading-shelf-format {
+    opacity:1;
+    border:1px solid currentColor;
+    border-radius:1px;
+    background:var(--xijie-binding);
+  }
+  .reading-shelf-card .reading-shelf-cover > .reading-shelf-author {
+    width:fit-content;
+    max-width:100%;
+    background:var(--xijie-binding);
+    padding-inline:3px;
+  }
+}
+html:root[data-app-skin="xijie-print"] .reading-shelf .shelf-import {background:var(--app-surface);color:var(--app-accent);border-color:var(--app-line);border-radius:4px}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-tools > label:first-child {border-radius:3px;border-color:var(--app-line);border-bottom-color:var(--xijie-rule);background:var(--app-surface)}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-tools > label:first-child > svg {color:var(--app-muted)}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-tools > select {border-radius:3px;background:var(--app-surface);color:var(--app-ink);border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] .reading-shelf .reading-shelf-tools > div:has(button) {background:var(--app-surface);border-radius:3px}
+/* All sheet layers use one sheet of paper, including the formerly white backup gutter. */
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]:not(.research-phone-assistant) {--xijie-panel-pad:24px;isolation:isolate;color:var(--app-ink);background:var(--app-bg);border-color:var(--app-line);scrollbar-color:var(--xijie-rule) transparent}
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]:not(:where(.reading-settings-sheet))>[data-slot=sheet-header] {flex:none;min-height:108px;justify-content:center;padding:24px 68px 32px var(--xijie-panel-pad);margin:0;background:transparent;border:0}
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]>[data-slot=sheet-header]::after {left:var(--xijie-panel-pad);right:var(--xijie-panel-pad)}
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-title] {overflow-wrap:anywhere;line-height:1.4}
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]>[data-slot=sheet-close] {z-index:3;top:14px;right:14px;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;opacity:1;background:transparent;color:var(--app-muted);border-radius:3px}
+html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]>[data-slot=sheet-close]:hover,
+html:root[data-app-skin="xijie-print"] .reading-settings-close:hover {background:var(--app-selected);color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] :is(.local-data-sheet,.reading-settings-sheet)::after {content:none}
+html:root[data-app-skin="xijie-print"] .local-data-sheet[data-slot=sheet-content] {--xijie-panel-pad:28px;background:var(--app-bg);color:var(--app-ink);border:0;gap:0;overflow:hidden}
+html:root[data-app-skin="xijie-print"] .local-data-sheet>.local-data-body {background:transparent;padding:0 28px 28px;min-height:0}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-section {background:transparent;border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-transfer {gap:18px;padding-top:22px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet :is(.local-data-export,.local-data-import) {margin:0;padding:18px 0;border:0;border-bottom:1px solid var(--app-line);background:transparent;border-radius:0;gap:12px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-library-line {padding-bottom:18px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet :is(.local-data-export,.local-data-import)>h3 {color:var(--app-ink);font-family:var(--app-display-font);font-size:20px;font-weight:600;letter-spacing:.02em}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-export>h3>svg {padding:0;border:0;color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-includes summary {color:var(--app-muted);text-underline-offset:4px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-includes summary:hover {color:var(--app-accent);text-decoration:underline}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-more {border:0;padding-top:0}
+html:root[data-app-skin="xijie-print"] .local-data-sheet[data-intent=import] .local-data-section {padding-block:24px 12px;border:0;gap:0}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-location {align-items:center;gap:8px;margin-bottom:18px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-location p {display:flex;flex-wrap:wrap;gap:2px 6px;min-width:0;font-size:12px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-location strong {overflow-wrap:anywhere;color:var(--app-ink);font-weight:600}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-data-location button {font-size:12px;text-decoration:underline;text-underline-offset:4px}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-import-choice {display:grid;grid-template-columns:32px minmax(0,1fr) 20px;grid-template-rows:auto auto;align-content:center;align-items:center;gap:5px 14px;min-height:112px;padding:22px 12px;border:0;border-bottom:1px solid var(--app-line);border-radius:0;background:transparent;text-align:left;transition:background-color 140ms ease-out}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-import-choice:hover {background:var(--app-selected)}
+html:root[data-app-skin="xijie-print"] .local-import-choice .local-import-symbol {display:block;grid-column:1;grid-row:1/3;width:25px;height:25px;padding:0;border:0;color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .local-import-choice strong {grid-column:2;grid-row:1;min-width:0;color:var(--app-ink);font-size:18px;font-weight:600}
+html:root[data-app-skin="xijie-print"] .local-import-choice span {grid-column:2;grid-row:2;min-width:0;overflow-wrap:anywhere;color:var(--app-muted)}
+html:root[data-app-skin="xijie-print"] .local-import-choice .local-import-arrow {display:block;grid-column:3;grid-row:1/3;color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .local-data-sheet .local-import-archive {margin:0;padding:22px 12px;border:0;color:var(--app-accent)}
+/* Reading controls stay on the same paper rather than inside nested cards. */
+html:root[data-app-skin="xijie-print"] .reading-settings-tabs>[data-slot=tabs-list] {border-radius:3px;background:var(--app-soft);padding:4px}
+html:root[data-app-skin="xijie-print"] .reading-settings-tabs>[data-slot=tabs-list]::before {border-radius:2px;background:var(--app-surface);border-bottom:2px solid var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .reading-settings-tabs [data-slot=tabs-trigger][data-state=active] {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] :is(.reading-settings-group-heading,.reading-audio-heading) h3 {color:var(--app-ink)}
+html:root[data-app-skin="xijie-print"] .reading-settings-mode-picker {background:transparent;border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] :is(.reading-settings-sheet,.local-data-sheet) :is(select,input:not([type=range],[type=checkbox])) {border-color:var(--app-line);border-bottom-color:var(--xijie-rule);border-radius:3px;background:var(--app-surface);caret-color:var(--app-accent)}
+/* Notes, favorites and phone settings share a folio heading, without separate title cards. */
+html:root[data-app-skin="xijie-print"] :is(.desktop-records-page,.mobile-hub-page) {isolation:isolate;background-color:var(--app-bg);background-image:linear-gradient(var(--app-bg) calc(100% - 200px),var(--xijie-page-wash)),url('/skins/xijie/scene.webp');background-size:100% 100%,100% auto;background-position:left bottom;background-repeat:no-repeat}
+html:root[data-app-skin="xijie-print"] :is(.desktop-records-page,.mobile-hub-page)>.mobile-hub-heading {display:flex;align-items:center;min-height:86px;gap:16px;margin-bottom:24px;padding:8px 132px 30px 0;border:0;border-radius:0;background:transparent}
+html:root[data-app-skin="xijie-print"] .records-back {position:absolute;right:0;top:0;min-height:44px;color:var(--app-muted);z-index:1}
+html:root[data-app-skin="xijie-print"] [data-hub-page=records] .mobile-hub-segments {background:transparent;padding:0;gap:0;border:0;border-bottom:1px solid var(--app-line);border-radius:0}
+html:root[data-app-skin="xijie-print"] [data-hub-page=records] .mobile-hub-segments button[aria-pressed=true] {background:var(--app-selected);color:var(--app-accent);border-color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] [data-hub-page=records] .mobile-record-filters select {border-radius:3px;background:var(--app-surface);border-color:var(--app-line);border-bottom-color:var(--xijie-rule)}
+html:root[data-app-skin="xijie-print"] .records-book-groups {border:0;border-top:1px solid var(--app-line);border-radius:0;background:var(--app-surface)}
+html:root[data-app-skin="xijie-print"] .records-book-group {border-bottom:1px solid var(--app-line)}
+html:root[data-app-skin="xijie-print"] .records-book-toggle {padding:18px 20px;min-height:84px}
+html:root[data-app-skin="xijie-print"] .records-book-toggle>svg:first-child {width:22px;height:24px;padding:0;border:0;color:var(--app-muted);background:transparent}
+html:root[data-app-skin="xijie-print"] .records-book-toggle[aria-expanded=true] {background:var(--app-soft)}
+html:root[data-app-skin="xijie-print"] .records-book-toggle[aria-expanded=true]>svg:first-child {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] [data-hub-page=records] .records-book-group .mobile-record-list {margin-inline:56px 20px}
+html:root[data-app-skin="xijie-print"] :is(.record-inline-detail,.mobile-record-detail) blockquote {background:var(--app-bg);border-color:var(--app-line);color:var(--app-ink);border-radius:3px}
+html:root[data-app-skin="xijie-print"] .mobile-settings-group {padding:14px 0 0;border:0;border-top:1px solid var(--app-line);border-radius:0;background:transparent}
+html:root[data-app-skin="xijie-print"] .mobile-settings-group h2 {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .mobile-settings-group .mobile-hub-action:last-child {border-bottom:0}
+html:root[data-app-skin="xijie-print"] :is(.mobile-shelf-action-sheet,.mobile-record-detail,.mobile-book-sheet,.book-information-sheet) [data-slot=sheet-header] {min-height:0;margin:0 0 16px;padding:16px 44px 30px 0;background:transparent}
+html:root[data-app-skin="xijie-print"] :is(.mobile-shelf-action-sheet,.mobile-record-detail,.mobile-book-sheet,.book-information-sheet) [data-slot=sheet-header]::after {left:0;right:0}
+html:root[data-app-skin="xijie-print"] .mobile-record-detail [data-slot=sheet-header] {padding-left:16px}
+html:root[data-app-skin="xijie-print"] .mobile-record-detail [data-slot=sheet-header]::after {left:16px;right:16px}
+html:root[data-app-skin="xijie-print"] .mobile-shelf-action-list button:not(.is-destructive)>svg {color:var(--app-accent)}
+html:root[data-app-skin="xijie-print"] .mobile-book-sheet-close {z-index:3;background:var(--app-bg);color:var(--app-muted)}
+/* All assistants keep warm, compact tabs without a decorative title rule. */
+html:root[data-app-skin="xijie-print"] body .reader-assistant {background-color:var(--app-bg)}
+html:root[data-app-skin="xijie-print"] body .reader-assistant :is(.assistant-head,.research-assistant-heading) {position:relative;isolation:isolate;min-height:76px;padding:8px 12px 24px;margin-bottom:16px;border:0;background:transparent}
+html:root[data-app-skin="xijie-print"] body .reader-assistant .research-assistant-heading {margin-inline:16px}
+html:root[data-app-skin="xijie-print"] body .reader-assistant .reader-assistant-nav {border-radius:3px;border:0;background:var(--app-soft)}
+html:root[data-app-skin="xijie-print"] .reader-assistant-nav {--assistant-tab-radius:2px;--assistant-tab-edge:2px solid var(--app-accent)}
+html:root[data-app-skin="xijie-print"] :is(.en-note-dialog,.zh-note-dialog,.zh-info-dialog,.chinese-import-preview,.reader-appearance-dialog) {background:var(--app-bg);color:var(--app-ink);border-color:var(--app-line)}
+html:root[data-app-skin="xijie-print"] :is(.en-note-dialog,.zh-note-dialog,.zh-info-dialog,.chinese-import-preview,.reader-appearance-dialog) [data-slot=dialog-header] {min-height:76px;justify-content:center;padding:0 28px 26px 0;margin-bottom:8px;border:0;background:none}
+/* Paper choice stays independent from the UI skin and never overlays source PDF pixels. */
+:is(:root[data-reading-paper="xijie-letter"],[data-paper-option="xijie-letter"]) {--reading-paper-fill:#fcf3e1;--reading-paper-edge:transparent;--xijie-paper-wash:#fff8ed6b}
+:root[data-app-theme="dark"][data-reading-paper="xijie-letter"],:root[data-app-theme="dark"] [data-paper-option="xijie-letter"] {--reading-paper-fill:#2c2720;--xijie-paper-wash:#2c2720ed}
+:root[data-reading-paper="xijie-letter"] :is(.paged-reader-paper,.mobile-scroll-reader),.reader-paper-swatch[data-paper-option="xijie-letter"] {background-color:var(--reading-paper-fill);background-image:linear-gradient(var(--xijie-paper-wash),var(--xijie-paper-wash)),url('/skins/xijie/paper.webp');background-size:100% 100%;background-repeat:no-repeat}
+.reader-paper-swatch[data-paper-option="xijie-letter"] {background-position:right top;background-size:100% 100%,100% auto}
+html:root[data-app-skin="xijie-print"] :is(.reading-shelf,.desktop-records-page,.mobile-hub-page,[data-slot=sheet-content],.reader-assistant) ::selection {background:var(--app-selected);color:var(--app-ink)}
+html:root[data-app-skin="xijie-print"] :is(button,select,input,summary):focus-visible {outline:2px solid var(--app-accent);outline-offset:3px}
+
+/* Hardware, label plates and paper slips repeat at the button and panel scale. */
+html:root[data-app-skin="xijie-print"][data-app-theme] {
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.mobile-book-toolbar,.rpv-phone-toolbar) {
+    background:linear-gradient(110deg,var(--app-surface) 43%,var(--app-soft));
+    border-color:var(--app-line);
+    color:var(--app-ink);
+  }
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar) .desktop-reading-settings,
+  .local-data-sheet .local-data-export [data-variant="default"] {
+    color:var(--xijie-plaque-ink);
+    background:var(--xijie-plaque);
+    border-radius:3px;
+    box-shadow:var(--xijie-sign-border);
+  }
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar) .desktop-reading-settings:hover,
+  .local-data-sheet .local-data-export [data-variant="default"]:hover {
+    background:color-mix(in srgb,var(--xijie-plaque) 89%,var(--xijie-plaque-ink));
+  }
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.mobile-book-toolbar,.rpv-phone-toolbar) button:is([aria-pressed="true"],.is-active) {
+    background:var(--app-selected);
+    color:var(--app-accent);
+    box-shadow:inset 3px 0 var(--xijie-rule);
+    border-radius:2px;
+  }
+  :is(.en-notes-panel,.zh-drawer,[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]) {
+    background-color:var(--app-bg);
+    color:var(--app-ink);
+    border-color:var(--app-line);
+  }
+  :is(.en-note-card,.zh-note-card,.research-note,.record-inline-detail) {
+    background:var(--app-surface);
+    border-color:var(--app-line);
+    box-shadow:inset 3px 0 color-mix(in srgb,var(--xijie-rule) 68%,var(--app-surface));
+    border-radius:2px 5px 5px 2px;
+  }
+  :is(.en-notes-heading,.zh-panel-heading) h2,
+  .reader-assistant :is(.assistant-head,.research-assistant-heading) > strong {
+    font-family:var(--app-display-font);
+    color:var(--app-ink);
+  }
+  :is(.en-notes-tabs button.active,.zh-panel-tabs button[aria-selected="true"]) {
+    background:var(--app-selected);
+    color:var(--app-accent);
+    border-color:var(--xijie-rule);
+  }
+  :is([data-slot="dropdown-menu-item"],[data-slot="select-item"])[data-highlighted] {
+    background:var(--app-selected);
+    color:var(--app-accent);
+  }
+  :is(.reading-settings-sheet,.reader-assistant,.local-data-sheet,.zh-drawer,.en-notes-panel) :is(input,select,textarea) {
+    accent-color:var(--app-accent);
+    caret-color:var(--app-accent);
+  }
+}
+@media(max-width:640px) {
+  html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]:not(.research-phone-assistant) {--xijie-panel-pad:20px}
+  html:root[data-app-skin="xijie-print"] .local-data-sheet>.local-data-body {padding-inline:20px}
+  html:root[data-app-skin="xijie-print"] .local-import-choice strong {font-size:16px}
+  html:root[data-app-skin="xijie-print"] .local-data-sheet .local-import-choice {grid-template-columns:28px minmax(0,1fr) 18px;padding-inline:6px;gap:5px 10px}
+}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .reading-shelf .reading-shelf-count {background:var(--app-bg);padding:6px 8px}
+html:root[data-app-skin="xijie-print"][data-app-theme][data-mobile-layout] .reading-shelf .reading-shelf-card .reading-shelf-cover::after {
+  inset:0 auto 0 0;
+  width:4px;
+}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .reading-shelf .reading-shelf-heading {padding-bottom:22px;margin-bottom:18px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-hub-page {background-size:100% 100%,auto 240px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-hub-page>.mobile-hub-heading {margin:0 20px;min-height:88px;padding:20px 0 30px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-hub-page>.mobile-favorites-header {flex-direction:column;align-items:flex-start;gap:12px;padding-top:8px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-favorites-header h1 {width:100%;margin:0;line-height:1.4;overflow-wrap:normal}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .mobile-favorites-back {min-width:64px;min-height:44px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] .records-book-toggle {padding:16px 12px;gap:10px}
+html:root[data-app-skin="xijie-print"][data-mobile-layout] [data-hub-page=records] .records-book-group .mobile-record-list {margin-inline:12px}
+@media(max-height:600px) {
+  html:root[data-app-skin="xijie-print"] [data-slot=sheet-content]:not(:where(.reading-settings-sheet))>[data-slot=sheet-header] {min-height:88px;padding-block:12px 26px}
+  html:root[data-app-skin="xijie-print"] body .reader-assistant :is(.assistant-head,.research-assistant-heading) {min-height:64px;padding-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce) {
+  html:root[data-app-skin="xijie-print"] .local-data-sheet[data-state=open] {animation:reader-control-fade 80ms ease-out!important}
+  html:root[data-app-skin="xijie-print"] .local-data-sheet[data-state=closed] {animation:reader-overlay-out 60ms ease-out!important}
+}
+@media(forced-colors:active) {
+  html:root[data-app-skin="xijie-print"] :is(.desktop-records-page,.mobile-hub-page) {background-image:none}
+  html:root[data-app-skin="xijie-print"] :is(.library-brand,.reading-shelf-heading,.mobile-hub-heading,[data-slot=sheet-header],[data-slot=dialog-header],.assistant-head,.research-assistant-heading)::after {display:none}
+}
+
+/* The icon-only desktop rail has no room for the architectural outline. */
+@media(max-width:767px) {
+  html:root[data-app-skin="xijie-print"]:not([data-mobile-layout]) .is-library .library-brand::after {display:none}
+}

@@ -1,47 +1,144 @@
 /* Color only. Shelf geometry belongs to the shared reading-shelf layout. */
-:root[data-app-skin="jiangnan-mist"] {
-  --app-bg: #f4f0e7;
-  --app-surface: #fffdf8;
-  --app-soft: #eaf0e7;
-  --app-ink: #283b36;
-  --app-muted: #50635a;
-  --app-line: #d0dcd0;
-  --app-accent: #356858;
-  --app-selected: #dce8de;
+html:root[data-app-skin="summer-coast"][data-app-theme] {
+  --coast-sea: #166563;
+  --coast-mint: #d2ece1;
+  --coast-lemon: #f1ce79;
+  --coast-shell: #fff9eb;
+  --app-bg: #e8f2ef;
+  --app-surface: #fffdf4;
+  --app-soft: #eaf4ef;
+  --app-ink: #173c44;
+  --app-muted: #4b676a;
+  --app-line: #bed4cb;
+  --app-accent: var(--coast-sea);
+  --app-selected: var(--coast-mint);
+  --app-action-ink: #fffdf3;
   --app-reading-paper: #fffaf0;
-  --app-cover-blue: #405963;
-  --app-cover-clay: #6b5948;
-  --app-progress: #527d68;
-  --app-brand-surface: #315c50;
-  --skin-scene-wash: linear-gradient(180deg, #f4f0e7e8 0%, #f4f0e7b3 25%, #f4f0e724 78%);
-  --skin-mist: radial-gradient(ellipse at 38% 66%, #fafdf0a8, #e6ece13c 38%, transparent 72%);
-  --skin-mist-duration: 50s;
-  --skin-mist-travel: 18px;
-  --skin-mobile-position: 73% bottom;
+  --app-brand-surface: #245e63;
+  --app-brand-ink: #fff9e9;
+  --app-cover-blue: #28677f;
+  --app-cover-clay: #985b47;
+  --app-progress: #28776d;
+  --app-danger: #993f37;
+  --app-shadow: 0 7px 22px #224d4e1a;
+  --skin-mist: radial-gradient(ellipse at 36% 56%, #fdf7cc36, transparent 62%);
+  --skin-mist-travel: 15px;
+  --skin-mist-duration: 64s;
+}
+html:root[data-app-skin="summer-coast"][data-app-theme="dark"] {
+  --coast-sea: #a2dfd3;
+  --coast-mint: #30534f;
+  --coast-lemon: #e5c57d;
+  --coast-shell: #263d42;
+  --app-bg: #162d32;
+  --app-surface: #233a3d;
+  --app-soft: #2a4548;
+  --app-ink: #f2f4e7;
+  --app-muted: #bed0c9;
+  --app-line: #4b6564;
+  --app-action-ink: #143834;
+  --app-reading-paper: #213538;
+  --app-brand-surface: #356263;
+  --app-brand-ink: #fffae9;
+  --app-cover-blue: #335d71;
+  --app-cover-clay: #765345;
+  --app-progress: #94d7c9;
+  --app-danger: #ffb3a3;
+  --app-shadow: 0 8px 24px #08191e45;
+  --skin-mist: radial-gradient(ellipse at 36% 56%, #d2f0df22, transparent 62%);
 }
 
-:root[data-app-skin="qinglv-mountains"] {
-  --app-bg: #eeebdd;
-  --app-surface: #fffaf0;
-  --app-soft: #e8ede2;
-  --app-ink: #243f37;
-  --app-muted: #50625a;
-  --app-line: #d2d9ca;
-  --app-accent: #326d63;
-  --app-selected: #d9e7db;
-  --app-reading-paper: #fdf7e9;
-  --app-cover-blue: #426873;
-  --app-cover-clay: #725438;
-  --app-progress: #477f70;
-  --app-brand-surface: #2f6359;
-  --skin-scene-wash: linear-gradient(180deg, #eeebdde8 0%, #eeebdda6 25%, #eeebdd14 78%);
-  --skin-mist: radial-gradient(ellipse at 73% 55%, #f6efd7bc, #f6efd737 39%, transparent 71%);
-  --skin-mist-duration: 65s;
-  --skin-mist-travel: 28px;
-  --skin-mobile-position: 80% bottom;
+html:root[data-app-skin="jade-ferry"][data-app-theme] {
+  --jade-paper: #faf7ed;
+  --jade-celadon: #e4ecda;
+  --jade-pine: #315b48;
+  --jade-line: #c6cfbd;
+  --jade-seal: #954e3d;
+  --app-bg: #f4f1e5;
+  --app-surface: var(--jade-paper);
+  --app-soft: #edf1e5;
+  --app-ink: #243e34;
+  --app-muted: #516252;
+  --app-line: var(--jade-line);
+  --app-accent: var(--jade-pine);
+  --app-selected: var(--jade-celadon);
+  --app-reading-paper: #fcf9ef;
+  --app-action-ink: #fffbed;
+  --app-brand-surface: #345d4a;
+  --app-brand-ink: #f7f3e5;
+  --app-cover-blue: #476d62;
+  --app-cover-clay: #886447;
+  --app-progress: #51805c;
+  --app-danger: #9a4439;
+  --app-shadow: 0 7px 22px #2c422417;
+}
+html:root[data-app-skin="jade-ferry"][data-app-theme="dark"] {
+  --jade-paper: #26382f;
+  --jade-celadon: #3a5345;
+  --jade-pine: #b8d9b5;
+  --jade-line: #506452;
+  --jade-seal: #edaf93;
+  --app-bg: #1f2e27;
+  --app-soft: #304537;
+  --app-ink: #f0f0db;
+  --app-muted: #c2cbb5;
+  --app-reading-paper: #25332a;
+  --app-action-ink: #223a29;
+  --app-brand-surface: #42634d;
+  --app-cover-blue: #4b655a;
+  --app-cover-clay: #665647;
+  --app-progress: #a4c498;
+  --app-danger: #f3b1a0;
+  --app-shadow: 0 7px 22px #071a1240;
 }
 
-:root:is([data-app-skin="jiangnan-mist"], [data-app-skin="qinglv-mountains"]) {
+:root[data-app-skin="ink-wash"][data-app-theme] {
+  --app-bg: #f1eee6;
+  --app-surface: #fffdf7;
+  --app-soft: #eae6dd;
+  --app-ink: #292824;
+  --app-muted: #56524a;
+  --app-line: #d3cbbd;
+  --app-accent: #793a32;
+  --app-selected: #efe2db;
+  --app-cover-blue: #454c4d;
+  --app-cover-clay: #6a5042;
+  --app-progress: #7c6851;
+  --app-brand-surface: #343732;
+  --app-brand-ink: #f9f2e5;
+  --app-shadow: 0 12px 32px #30292314;
+  --skin-scene-wash: linear-gradient(180deg, #f1eee6f5 0%, #f1eee6df 37%, #f1eee61f 92%);
+  --skin-mist: radial-gradient(ellipse at 62% 63%, #f8f5ec96, #e9e6de36 40%, transparent 72%);
+  --skin-mist-duration: 64s;
+  --skin-mist-travel: 22px;
+  --skin-shelf-position: center bottom;
+  --skin-mobile-position: 74% bottom;
+}
+
+:root[data-app-skin="mucha-garden"][data-app-theme] {
+  --app-bg: #f1e8dd;
+  --app-surface: #fffaf1;
+  --app-soft: #eee1d5;
+  --app-ink: #382c32;
+  --app-muted: #605058;
+  --app-line: #dcc9b8;
+  --app-accent: #76384f;
+  --app-selected: #eedde0;
+  --app-cover-blue: #496257;
+  --app-cover-clay: #775045;
+  --app-progress: #83596a;
+  --app-brand-surface: #703c51;
+  --app-brand-ink: #fff1e5;
+  --app-shadow: 0 12px 32px #593d4817;
+  --skin-scene-wash: linear-gradient(180deg, #f1e8ddf7 0%, #f1e8dde8 40%, #f1e8dd26 94%);
+  --skin-mist: radial-gradient(ellipse at 72% 72%, #f7dba775, #f7dba72b 40%, transparent 72%);
+  --skin-mist-duration: 70s;
+  --skin-mist-travel: 16px;
+  --skin-shelf-position: 67% bottom;
+  --skin-mobile-position: 76% bottom;
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"]) {
   --app-action: var(--app-accent);
   --app-action-ink: #fffdf8;
   --primary: var(--app-action);
@@ -49,46 +146,92 @@
   --ring: var(--app-accent);
 }
 
-:root:is([data-app-skin="jiangnan-mist"], [data-app-skin="qinglv-mountains"])[data-app-theme="light"] {
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="light"] {
   --app-surface: #fff;
-  --app-reading-paper: #fff;
 }
 
-:root[data-app-skin="jiangnan-mist"][data-app-theme="dark"] {
-  --app-bg: #172521;
-  --app-surface: #21322b;
-  --app-soft: #2a3d34;
-  --app-ink: #e9eee4;
-  --app-muted: #bdc9bc;
-  --app-line: #41594e;
-  --app-accent: #acd0bd;
-  --app-selected: #344d41;
-  --app-reading-paper: #1d2d26;
-  --app-action-ink: #1a3528;
-  --skin-scene-wash: linear-gradient(180deg, #172521f5, #172521d9 40%, #172521a6);
-  --skin-mist: radial-gradient(ellipse at 38% 66%, #728e80a8, #728e8030 38%, transparent 72%);
+:root[data-app-skin="ink-wash"][data-app-theme="dark"] {
+  --app-bg: #22221e;
+  --app-surface: #2e2d28;
+  --app-soft: #38362f;
+  --app-ink: #f2ede3;
+  --app-muted: #cec7b8;
+  --app-line: #514b42;
+  --app-accent: #f1b9a9;
+  --app-selected: #503832;
+  --app-action: var(--app-accent);
+  --app-action-ink: #382623;
+  --app-cover-blue: #3d4b4d;
+  --app-cover-clay: #654b3e;
+  --app-progress: #c7aa87;
+  --app-brand-surface: #4b4940;
+  --app-brand-ink: #f8eee0;
+  --app-shadow: 0 12px 32px #0004;
+  --skin-scene-wash: linear-gradient(180deg, #22221ef9, #22221ee8 43%, #22221eb8);
+  --skin-mist: radial-gradient(ellipse at 62% 63%, #7e807270, #7e807220 40%, transparent 72%);
 }
 
-:root[data-app-skin="qinglv-mountains"][data-app-theme="dark"] {
-  --app-bg: #142724;
-  --app-surface: #203631;
-  --app-soft: #29433b;
-  --app-ink: #edf0e4;
-  --app-muted: #bdcabb;
-  --app-line: #415c53;
-  --app-accent: #a6d3c7;
-  --app-selected: #334e46;
-  --app-reading-paper: #1b302a;
-  --app-action-ink: #15342c;
-  --skin-scene-wash: linear-gradient(180deg, #142724f5, #142724db 40%, #142724a6);
-  --skin-mist: radial-gradient(ellipse at 73% 55%, #78918493, #7891842d 39%, transparent 71%);
+:root[data-app-skin="mucha-garden"][data-app-theme="dark"] {
+  --app-bg: #2b222a;
+  --app-surface: #382c35;
+  --app-soft: #453640;
+  --app-ink: #f6ebec;
+  --app-muted: #dfc9cd;
+  --app-line: #5d4a52;
+  --app-accent: #f5bdcd;
+  --app-selected: #573849;
+  --app-action: var(--app-accent);
+  --app-action-ink: #422535;
+  --app-cover-blue: #40544c;
+  --app-cover-clay: #725148;
+  --app-progress: #d3a1b2;
+  --app-brand-surface: #68455a;
+  --app-brand-ink: #ffeced;
+  --app-shadow: 0 12px 32px #0004;
+  --skin-scene-wash: linear-gradient(180deg, #2b222af9, #2b222aeb 42%, #2b222ab8);
+  --skin-mist: radial-gradient(ellipse at 72% 72%, #ba936b62, #ba936b19 40%, transparent 72%);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])
+  :is(.reader-appearance-dialog, .reading-settings-sheet, .favorites-sheet) {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+/* The legacy dark shelf has fixed green colors. Follow each skin's palette instead. */
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover {
+  color: var(--app-brand-ink);
+  background: var(--app-brand-surface);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover.tone-1 {
+  background: var(--app-cover-blue);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover.tone-2 {
+  background: var(--app-cover-clay);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import {
+  color: var(--app-accent);
+  background: var(--app-surface);
+  border-color: var(--app-progress);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import:is(:hover, :active):not(:disabled) {
+  background: var(--app-selected);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import :is(span, small) {
+  color: var(--app-muted);
 }
 
 /* A scenery layer only exists while an actual bookshelf is mounted. */
 :root[data-shelf-landscape] .reading-shelf {
   position: relative;
   isolation: isolate;
-  background: var(--skin-scene-wash), var(--shelf-landscape-image) center bottom / cover no-repeat var(--app-bg);
+  background: var(--skin-scene-wash), var(--shelf-landscape-image) var(--skin-shelf-position, center bottom) / cover no-repeat var(--app-bg);
 }
 
 :root[data-shelf-landscape] .reading-shelf-content {
@@ -131,12 +274,10 @@
   :root[data-shelf-landscape][data-shelf-motion] .reading-shelf::before { content: none; animation: none; }
 }
 
-/* All reader views are static. Existing text and progress updates still render. */
-:root:is(:has(main.reader-app:not(.bookshelf-app), main.chinese-app.is-reading), :has(main.research-app):not(:has(main.research-app > .reading-shelf)))
-  :is(main, [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) *,
-:root:is(:has(main.reader-app:not(.bookshelf-app), main.chinese-app.is-reading), :has(main.research-app):not(:has(main.research-app > .reading-shelf)))
-  :is(main, [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
-  animation: none !important;
-  transition: none !important;
-  scroll-behavior: auto !important;
+/* Keep document pixels and text stable; reader controls own their motion. */
+:is(.paged-reader-viewport,[data-mobile-book-surface],.reading-text,.rpv-paper-wrap),
+:is(.paged-reader-viewport,[data-mobile-book-surface],.reading-text,.rpv-paper-wrap) *{
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
 }

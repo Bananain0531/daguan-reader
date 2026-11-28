@@ -1,0 +1,366 @@
+/* Shared control colors follow the selected palette on desktop and touch layouts. */
+@media (prefers-reduced-motion: no-preference) {
+  .reading-shelf :is(.reading-shelf-continue > span:last-child > svg, .shelf-import > svg) {
+    transition: translate 200ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .reading-shelf .reading-shelf-continue:enabled:hover > span:last-child > svg {
+      translate: 4px 0;
+    }
+    .reading-shelf .shelf-import:enabled:hover > svg {
+      translate: 0 -3px;
+    }
+  }
+
+  /* Keep press feedback local to the control, including on touch screens. */
+  :is(.app-header-actions, .book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar, .rpv-phone-toolbar,
+      .mobile-book-toolbar, .mobile-book-shortcuts, .reading-shelf-card-actions, .reading-shelf-tools)
+    button:enabled,
+  .mobile-shelf-more:enabled {
+    transition: scale 160ms var(--reader-motion-ease), background-color 140ms, color 140ms, border-color 140ms;
+  }
+  :is(.app-header-actions, .book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar, .rpv-phone-toolbar,
+      .mobile-book-toolbar, .mobile-book-shortcuts, .reading-shelf-card-actions, .reading-shelf-tools)
+    button:enabled:is(:active, [data-touch-pressed]),
+  .mobile-shelf-more:enabled:is(:active, [data-touch-pressed]) {
+    scale: .975;
+    transition-duration: 75ms;
+  }
+}
+
+html:root[data-app-theme] {
+  --primary: var(--app-action, var(--app-accent));
+  --primary-foreground: var(--app-action-ink, #fff);
+  --ring: var(--app-accent);
+  --destructive: var(--app-danger, #9f3f36);
+  --app-accent-ink: var(--app-action-ink, #fff);
+  --app-warning: #856020;
+  --app-warning-soft: color-mix(in srgb, var(--app-surface) 88%, var(--app-warning));
+  --app-danger-soft: color-mix(in srgb, var(--app-surface) 90%, var(--app-danger, #9f3f36));
+}
+html:root[data-app-theme="dark"] {
+  --app-warning: #e6c48b;
+}
+
+/* Native theme defaults must not override a skin's accent with the old green action. */
+html:root[data-app-theme][data-app-skin] {
+  --app-action: var(--app-accent);
+}
+/* Explicit button variants keep portal dialogs and AI actions on the same palette. */
+:root[data-app-theme] [data-slot="button"][data-variant="default"] {
+  color: var(--app-action-ink);
+  background-color: var(--app-action);
+}
+:root[data-app-theme] [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--app-action) 90%, var(--app-action-ink));
+}
+:root[data-app-theme] [data-slot="button"][data-variant="outline"] {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] [data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"]):hover:not(:disabled) {
+  color: var(--app-accent);
+  background-color: var(--app-selected);
+}
+
+/* Import progress and local preparation states are surfaces, including their progress tracks. */
+:root[data-app-theme] :is(.import-progress, .loading-book, .book-preparation, .zh-import-status) {
+  color: var(--app-ink);
+  background: var(--app-soft);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(.import-progress small, .book-preparation small) {
+  color: var(--app-muted);
+}
+:root[data-app-theme] :is(.import-progress, .book-preparation, .research-document-status) progress {
+  background: var(--app-line);
+  accent-color: var(--app-progress);
+}
+:root[data-app-theme] :is(.import-progress, .book-preparation, .research-document-status) progress::-webkit-progress-bar {
+  background: var(--app-line);
+}
+:root[data-app-theme] :is(.import-progress, .book-preparation, .research-document-status) progress::-webkit-progress-value {
+  background: var(--app-progress);
+}
+:root[data-app-theme] :is(.import-progress, .book-preparation, .research-document-status) progress::-moz-progress-bar {
+  background: var(--app-progress);
+}
+:root[data-app-theme] :is(.notice, .zh-busy, .zh-toast, .native-toast) {
+  color: var(--app-action-ink);
+  background: var(--app-action);
+  box-shadow: var(--app-shadow);
+}
+
+/* English and Chinese AI explanation, evidence and chat controls. */
+:root[data-app-theme] :is(
+  .analysis-section, .analysis-module, .analysis-evidence article, .setting-section,
+  .plot-composer, .dictionary-entries > li, .word-dictionary-block
+) {
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(
+  .analysis-heading strong, .analysis-result h3, .analysis-module h4, .analysis-range strong,
+  .analysis-summary-scope > strong, .summary-character-option, .analysis-context-controls label,
+  .plot-conversation-toolbar, .plot-composer > label, .contextual-word-form strong,
+  .dictionary-headword strong, .dictionary-entry-head strong, .word-heading h2, .analysis-test-success
+) {
+  color: var(--app-accent);
+}
+:root[data-app-theme] :is(
+  .analysis-primary, .analysis-evidence, .analysis-context-answer, .selected-quote,
+  .plot-message-user, .plot-message-assistant, .dictionary-entry p, .word-dictionary-block,
+  .dictionary-note, .word-context-preview
+) {
+  color: var(--app-ink);
+}
+:root[data-app-theme] :is(
+  .analysis-help, .analysis-citation, .analysis-module small, .analysis-source,
+  .analysis-range small, .analysis-evidence strong, .plot-session-note, .plot-message-label,
+  .plot-answer-status, .plot-empty-selection, .contextual-word-form small,
+  .plot-composer-actions > small, .phonetic, .dictionary-pos, .dictionary-form-label,
+  .dictionary-source-note, .dictionary-name
+) {
+  color: var(--app-muted);
+}
+:root[data-app-theme] :is(
+  .analysis-range, .analysis-context-controls, .analysis-summary-scope, .analysis-source blockquote,
+  .selected-quote, .dictionary-note, .analysis-connection, .plot-selected-source,
+  .plot-message-user, .word-context-preview, .word-dictionary-block, .word-dictionary-form,
+  .word-dictionary-common, .definition-tag, .analysis-demo-label
+) {
+  background: var(--app-soft);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(.analysis-summary-output, .analysis-context-answer) {
+  background: var(--app-selected);
+  border-color: var(--app-accent);
+  color: var(--app-ink);
+}
+:root[data-app-theme] :is(
+  .analysis-model, .analysis-range select, .analysis-context-controls input,
+  .analysis-context-controls select, .analysis-context-controls textarea,
+  .plot-composer textarea, .dictionary-search input, .setting-choice, .plot-message-assistant
+) {
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(.setting-choice.active, .setting-choice[aria-pressed="true"]) {
+  color: var(--app-accent);
+  background: var(--app-selected);
+  border-color: var(--app-accent);
+}
+:root[data-app-theme] :is(
+  .analysis-checks input, .analysis-auto input, .summary-character-option input,
+  .spoiler-option input, .zh-ai-controls input
+) {
+  accent-color: var(--app-accent);
+}
+:root[data-app-theme] :is(
+  .analysis-context-controls textarea, .plot-composer textarea, .dictionary-search input
+):focus-visible {
+  outline-color: var(--app-accent);
+}
+:root[data-app-theme] :is(.analysis-error, .favorite-inline-error, .research-ai-error, .zh-error) {
+  color: var(--app-danger);
+  background: var(--app-danger-soft);
+  border-color: var(--app-danger);
+}
+
+/* Chinese import preview retains encoding/chapter controls when the parser needs them. */
+:root[data-app-theme] .chinese-import-preview[data-slot="dialog-content"] {
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(.chinese-import-options select, .chinese-import-actions button) {
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] .chinese-import-actions .chinese-import-confirm {
+  color: var(--app-action-ink);
+  background: var(--app-action);
+  border-color: var(--app-action);
+}
+:root[data-app-theme] :is(
+  .chinese-import-preview [data-slot="dialog-description"], .chinese-import-summary,
+  .chinese-import-content small, .chinese-import-loading
+) {
+  color: var(--app-muted);
+}
+:root[data-app-theme] :is(.chinese-import-content, .chinese-import-content section:first-child) {
+  border-color: var(--app-line);
+}
+:root[data-app-theme] .chinese-import-warning {
+  color: var(--app-warning);
+  background: var(--app-warning-soft);
+}
+:root[data-app-theme] .chinese-import-error {
+  color: var(--app-danger);
+  background: var(--app-danger-soft);
+}
+:root[data-app-theme] :is(.zh-question-form > div > button[type="submit"], .zh-lexical-search button, .zh-lexical-answer footer button) {
+  color: var(--app-action-ink);
+  background: var(--app-action);
+}
+
+/* Research assistant status, navigation and evidence cards. Highlight swatches keep their colors. */
+:root[data-app-theme] :is(
+  .research-document-status, .research-document-status.is-ready, .research-document-status.is-cancelled,
+  .research-overview-outline, .research-note-editor, .research-note, .research-assistant-tabs,
+  .research-hint-card, .research-highlight-popover, .research-original-label
+) {
+  color: var(--app-ink);
+  background: var(--app-soft);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(
+  .research-document-status-label, .research-document-status.is-ready .research-document-status-label,
+  .research-hint-icon, .research-assistant-tabs small
+) {
+  color: var(--app-accent);
+  background: var(--app-selected);
+}
+:root[data-app-theme] :is(
+  .research-document-status-heading svg, .research-section-heading,
+  .research-hint-card h3, .research-question-form label, .research-citations button,
+  .research-note button, .research-notes-toolbar button, .research-text-button,
+  .research-continue-button, .research-highlight-sources button, .research-highlights h3,
+  .research-document-status-meta button
+) {
+  color: var(--app-accent);
+}
+:root[data-app-theme] :is(
+  .research-document-status > p, .research-document-status-ready > span,
+  .research-document-status-progress-label, .research-document-status-meta small,
+  .research-document-status-coverage, .research-hint-card p, .research-hint-card > div,
+  .research-overview-outline p, .research-question-form small, .research-note-source,
+  .research-highlight-delete, .research-highlights h3 span, .research-highlight-popover > small
+) {
+  color: var(--app-muted);
+}
+:root[data-app-theme] :is(
+  .research-document-status .research-document-status-ready, .research-note p,
+  .research-note blockquote, .research-image-context strong
+) {
+  color: var(--app-ink);
+}
+:root[data-app-theme] :is(.research-document-status-actions button, .research-question-examples button) {
+  color: var(--app-accent);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(.research-document-status-actions button, .research-question-examples button, .research-citations button):hover {
+  color: var(--app-accent);
+  background: var(--app-selected);
+  border-color: var(--app-accent);
+}
+:root[data-app-theme] .research-document-status.is-error {
+  background: var(--app-warning-soft);
+  border-color: var(--app-warning);
+}
+:root[data-app-theme] .research-document-status.is-error :is(.research-document-status-label, .research-document-status-heading svg, p) {
+  color: var(--app-warning);
+}
+:root[data-app-theme] .research-document-status.is-error .research-document-status-label {
+  background: var(--app-surface);
+}
+:root[data-app-theme] :is(.research-document-status .research-document-status-notice, .research-scope) {
+  border-color: var(--app-line);
+}
+:root[data-app-theme] .research-assistant-tabs > button.active {
+  color: var(--app-accent);
+  background: var(--app-surface);
+}
+:root[data-app-theme] :is(.translation-primary, .research-cross-page-button[aria-pressed="true"]) {
+  color: var(--app-action-ink);
+  background: var(--app-action);
+  border-color: var(--app-action);
+}
+
+
+
+/* Small companion controls use the same surfaces as the analysis panel. */
+:root[data-app-theme] :is(
+  .summary-task-progress, .review-card, .favorite-definition,
+  .favorite-review-entry, .review-stats > div, .native-status-pill, .native-auth-icon,
+  .native-session-note, .native-account-notice, .native-subtle-tag, .empty-icon
+) {
+  color: var(--app-ink);
+  background: var(--app-soft);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] :is(
+  .summary-task-progress small, .review-notice,
+  .review-progress, .review-heading p, .review-stats span, .review-card-label,
+  .favorite-definition-source, .favorite-location, .favorite-phonetic, .favorite-empty,
+  .favorite-book-caption small, .favorite-book-caption > span, .favorite-book-count,
+  .native-onboarding p, .native-session-cover, .native-icon-button
+) {
+  color: var(--app-muted);
+}
+:root[data-app-theme] :is(
+  .review-heading h3, .review-stats strong, .review-done h4, .favorite-definition h5,
+  .favorite-ai-module h6, .favorite-word-header button, .favorite-word-highlight,
+  .favorite-book-detail > button, .local-data-message, .native-text-button
+) {
+  color: var(--app-accent);
+}
+:root[data-app-theme] :is(
+  .review-card h4, .review-card blockquote, .favorite-meaning,
+  .favorite-dictionary-text, .favorite-ai-module li, .favorite-word-header h4
+) {
+  color: var(--app-ink);
+}
+:root[data-app-theme] :is(.summary-task-progress, .review-progress, .local-preprocess-status) progress {
+  accent-color: var(--app-progress);
+}
+:root[data-app-theme] :is(.native-onboarding, .native-session-cover) {
+  background: var(--app-bg);
+  color: var(--app-ink);
+}
+:root[data-app-theme] :is(.native-modal, .native-modal-header, .native-onboarding-card, .native-account-toolbar, .favorite-book-card) {
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+:root[data-app-theme] .native-onboarding-brand {
+  color: var(--app-accent);
+}
+:root[data-app-theme] .native-primary-button {
+  color: var(--app-action-ink);
+  background: var(--app-action);
+  border-color: var(--app-action);
+}
+:root[data-app-theme] .native-primary-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-action) 90%, var(--app-action-ink));
+}
+:root[data-app-theme] :is(.native-onboarding-error, .local-data-error, .en-note-dialog > p) {
+  color: var(--app-danger);
+}
+:root[data-app-theme] :is(.favorite-book-card:hover, .favorite-review-entry:hover, .native-icon-button:hover) {
+  background: var(--app-selected);
+  border-color: var(--app-accent);
+}
+:root[data-app-theme] :is(.review-heading > span, .review-done > svg) {
+  color: var(--app-accent);
+  background: var(--app-selected);
+}
+:root[data-app-theme] .review-ratings button:first-child {
+  color: var(--app-warning);
+  background: var(--app-warning-soft);
+  border-color: var(--app-warning);
+}
+:root[data-app-theme] .reader-app .word.selected {
+  color: var(--app-accent);
+  background: var(--app-selected);
+  box-shadow: 0 2px var(--app-accent);
+}
+
+
+:root[data-app-theme] .favorite-book-icon {
+  color: var(--app-brand-ink);
+  background: var(--app-brand-surface);
+}

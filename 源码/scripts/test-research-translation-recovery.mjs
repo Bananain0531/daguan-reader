@@ -120,35 +120,37 @@ try{
       scenario.job.dispose();checks.push('per-paragraph attempts are bounded at three and exhausted errors do not block unrelated paragraphs');
     }
 
-    for(const transport of ['direct','gateway']){
-      const scenario=create('transient-'+transport,3,(input,attempt)=>{
-        if(attempt===1)return transport==='gateway'?envelope({error:'Fixture upstream unavailable'},502):json({error:'Fixture upstream unavailable'},502);
-        if(attempt===2)return transport==='gateway'?envelope({error:'Fixture upstream timeout'},504):json({error:'Fixture upstream timeout'},504);
+    for(const transport of ['direct','gateway'])for(const status of [502,504]){
+      const scenario=create('interrupted-'+transport+'-'+status,3,(input,attempt)=>{
+        if(attempt===1)return transport==='gateway'?envelope({error:'Fixture interrupted'},status):json({error:'Fixture interrupted'},status);
         return success(input.blocks);
       });
-      await scenario.job.load();await within(scenario.job.start(),'Transient provider recovery did not finish');
-      check(scenario.job.getSnapshot().phase==='complete'&&(await scenario.cache()).length===3,'Transient 502 and 504 responses must recover automatically');
-      check(scenario.calls.length===5&&scenario.calls.slice(1).every(input=>input.blocks.length===1),'Transient batch failure must recover with bounded singleton requests');
-      scenario.job.dispose();checks.push(transport+' 502/504 failures automatically recover with isolated bounded retries');
+      await scenario.job.load();await within(scenario.job.start(),'Interrupted provider request did not settle');
+      await sleep(30);
+      check(scenario.job.getSnapshot().phase==='error'&&scenario.calls.length===1,'An unknown provider outcome must not replay a potentially paid request');
+      await within(scenario.job.retry(),'Explicit retry did not finish');
+      check(scenario.calls.length===2&&scenario.job.getSnapshot().phase==='complete'&&(await scenario.cache()).length===3,'Explicit retry must recover all unfinished blocks');
+      scenario.job.dispose();checks.push(transport+' '+status+' stops and recovers on explicit resume');
     }
     {
       const scenario=create('network',1,(input,attempt)=>{if(attempt===1)throw new TypeError('Fixture network disconnected');return success(input.blocks);});
-      await scenario.job.load();await within(scenario.job.start(),'Network retry did not finish');
-      check(scenario.calls.length===2&&scenario.job.getSnapshot().phase==='complete','A transient network exception must retry automatically');
-      scenario.job.dispose();checks.push('transient network exceptions recover without another reader action');
+      await scenario.job.load();await within(scenario.job.start(),'Network interruption did not settle');
+      check(scenario.calls.length===1&&scenario.job.getSnapshot().phase==='error','Lost connectivity must wait for explicit resume');
+      await within(scenario.job.retry(),'Retry after connectivity returned did not finish');
+      check(scenario.calls.length===2&&scenario.job.getSnapshot().phase==='complete','Explicit retry must recover after network interruption');
+      scenario.job.dispose();checks.push('network interruption retains progress and recovers on explicit resume');
     }
-
     {
       const starts=[];
       const scenario=create('exponential-backoff',1,(input,attempt)=>{
         starts.push(performance.now());
-        if(attempt<3)return json({error:'Temporary provider outage'},attempt===1?502:504);
+        if(attempt<3)return json({error:'Incomplete singleton',errorCode:'research_translation_incomplete'},502);
         return success(input.blocks);
       },{recoveryIntervalMs:30});
       await scenario.job.load();await within(scenario.job.start(),'Exponential backoff did not finish');
-      check(scenario.job.getSnapshot().phase==='complete'&&starts.length===3,'Transient singleton retry must use its finite attempt budget');
-      check(starts[1]-starts[0]>=25&&starts[2]-starts[1]>=50,'Transient recovery must increase the second backoff rather than immediately hammering the provider');
-      scenario.job.dispose();checks.push('transient retries use increasing bounded exponential backoff delays');
+      check(scenario.job.getSnapshot().phase==='complete'&&starts.length===3,'Incomplete singleton must use its finite attempt budget');
+      check(starts[1]-starts[0]>=25&&starts[2]-starts[1]>=50,'Incomplete output recovery must increase the second backoff');
+      scenario.job.dispose();checks.push('known incomplete output uses increasing bounded backoff delays');
     }
     for(const transport of ['direct','gateway']){
       const starts=[];
@@ -203,7 +205,7 @@ try{
 
     {
       let fail=true;
-      const scenario=create('pause-backoff',1,input=>fail?json({error:'Fixture temporary outage'},502):success(input.blocks),{recoveryIntervalMs:1000});
+      const scenario=create('pause-backoff',1,input=>fail?json({error:'Incomplete result',errorCode:'research_translation_incomplete'},502):success(input.blocks),{recoveryIntervalMs:1000});
       await scenario.job.load();const run=scenario.job.start();
       await eventually(()=>scenario.calls.length===1,'The initial delayed-retry request did not start');await sleep(30);
       const pausedAt=performance.now();scenario.job.pause();await within(run,'Pausing a recovery delay did not settle promptly',250);

@@ -51,3 +51,6 @@ next-env.d.ts
 # Local browser-test sessions must never enter source exports or commits.
 /tmp/*auth*.json
 *.tsbuildinfo
+
+# Downloaded public model weights/runtime are reproducible via prepare-local-embeddings.mjs.
+/public/vendor/embeddings/

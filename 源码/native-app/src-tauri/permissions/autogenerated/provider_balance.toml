@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-provider-balance"
+description = "Enables the provider_balance command without any pre-configured scope."
+commands.allow = ["provider_balance"]
+
+[[permission]]
+identifier = "deny-provider-balance"
+description = "Denies the provider_balance command without any pre-configured scope."
+commands.deny = ["provider_balance"]

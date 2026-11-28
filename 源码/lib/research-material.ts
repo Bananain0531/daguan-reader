@@ -103,11 +103,15 @@ function prepareResearchTextMaterial(request: ResearchRequest): ResearchTextMate
     return {excerpts, allowedPages, isComplete: false,
       scope: `${allowedPages.length > 1 ? '跨页选文' : '选文'}与附近文字 · PDF 第 ${allowedPages.join('、')} 页`};
   }
+  const selectionPages = request.action === 'question' && request.selection
+    ? (request.selection.segments ?? [request.selection]).map(part => part.page) : [];
   const total = pages.reduce((length, page) => length + page.text.length, 0);
   const budget = request.action === 'overview' ? researchLimits.overviewCharacters : researchLimits.questionCharacters;
   if (total <= budget) {
     const excerpts = pages.filter(page => page.text.trim());
-    return {excerpts, allowedPages: excerpts.map(page => page.page), isComplete: true,
+    if (!excerpts.length && selectionPages.length) return {excerpts, allowedPages: uniqueSorted(selectionPages), isComplete: false,
+      scope: '用户所附选文 · PDF 第 ' + uniqueSorted(selectionPages).join('、') + ' 页'};
+    return {excerpts, allowedPages: uniqueSorted([...excerpts.map(page => page.page), ...selectionPages]), isComplete: true,
       scope: `全部可提取文字 · ${pages.length} 页 · 图表画面未参与分析`};
   }
   const all = chunks(pages);
@@ -132,7 +136,7 @@ function prepareResearchTextMaterial(request: ResearchRequest): ResearchTextMate
     candidates = [...ranked.slice(0, 12).map(item => item.part), ...first, ...overviewCandidates(all, pages)];
   }
   const excerpts = boundedExcerpts(candidates, budget);
-  const allowedPages = uniqueSorted(excerpts.map(part => part.page));
+  const allowedPages = uniqueSorted([...excerpts.map(part => part.page), ...selectionPages]);
   return {excerpts, allowedPages, isComplete: false,
     scope: `跨 ${allowedPages.length} 页文字节选 · 文件共 ${pages.length} 页 · 非全文逐字审阅；图表画面未参与分析`};
 }
@@ -229,7 +233,7 @@ function selectVisualEvidence(request: ResearchRequest): {pages: ResearchVisualP
   };
   const ranked = pages.map(page => ({page, score: score(page)})).sort((a, b) => b.score - a.score || a.page.page - b.page.page).map(item => item.page);
   const coverage = Array.from({length: Math.min(8, pages.length)}, (_, index) => pages[Math.round(index * (pages.length - 1) / Math.max(1, Math.min(8, pages.length) - 1))]);
-  const candidates = request.action === 'question' ? [...ranked, ...coverage] : [pages[0], ...ranked.filter(page => page.hasVisuals), ...coverage, ...ranked];
+  const candidates = request.action === 'question' ? [...ranked, ...coverage] : [...coverage, ...ranked.filter(page => page.hasVisuals), ...ranked];
   const included = new Set<number>(), selected: ResearchVisualPage[] = [];
   let remaining = budget;
   for (const page of candidates) {

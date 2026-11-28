@@ -1,17 +1,18 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
-import {pathToFileURL} from 'node:url';
-const output=path.resolve('.sites-runtime/analysis-resilience-tests');fs.mkdirSync(output,{recursive:true});
-for(const name of ['book-content','sample-book','analysis-types','word-lexeme','analysis-material','content-index','embedding-client','context-retrieval','deepseek-client','plot-conversation','deepseek-analysis','summary-progress','analysis-evidence','ai-usage','ai-endpoint','ai-provider-presets']){
- const code=ts.transpileModule(fs.readFileSync(`lib/${name}.ts`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText.replace(/from '(\.\/[^']+)'/g,(_,id)=>`from '${id}.mjs'`).replace(/from 'cloudflare:workers'/g,"from './fixture.mjs'");fs.writeFileSync(path.join(output,`${name}.mjs`),code);
-}
-fs.writeFileSync(path.join(output,'fixture.mjs'),'export const env={};');
-const load=name=>import(pathToFileURL(path.join(output,`${name}.mjs`)));
-const {defaultAnalysisSettings,analysisRequestSchema,analysisResultSchema}=await load('analysis-types');
-const {prepareAnalysisMaterial}=await load('analysis-material'),{analyzeDeepSeek,finishSummaryNotes}=await load('deepseek-analysis');
-const {displayEvidence,evidenceExcerpt,strongestDepthEvidence}=await load('analysis-evidence');
+import {build} from 'esbuild';
+
+const bundle = await build({
+  stdin: {
+    contents: ['analysis-types', 'analysis-material', 'deepseek-analysis', 'analysis-evidence']
+      .map(name => "export * from './lib/" + name + "';").join('\n'),
+    resolveDir: process.cwd(),
+  },
+  bundle: true, platform: 'node', format: 'esm', write: false,
+});
+const {
+  defaultAnalysisSettings, analysisRequestSchema, analysisResultSchema, prepareAnalysisMaterial,
+  analyzeDeepSeek, finishSummaryNotes, displayEvidence, evidenceExcerpt, strongestDepthEvidence,
+} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const config={key:'fixture-only',model:'deepseek-flash'},settings={...defaultAnalysisSettings,detail:'detailed'};
 const book={id:'resilience',title:'The Promise',author:'QA',format:'TXT',chapters:[{id:'one',title:'One',paragraphs:['Mara lent Felix the red umbrella.','Felix arrived without it.','She shook her head.','Felix finally returned the repaired umbrella.']}]};
 const anchor={start:{chapter:0,paragraph:2,offset:0},end:{chapter:0,paragraph:2,offset:19}};
@@ -19,14 +20,14 @@ const depth=analysisRequestSchema.parse({task:'depth',bookId:book.id,mode:'deeps
 const completion=(value,finish='stop')=>Response.json({choices:[{finish_reason:finish,message:{content:typeof value==='string'?value:JSON.stringify(value)}}]});
 const valid={primary:'她摇头表达否定，具体原因不能确定。',primaryReferences:['c1p3'],modules:[]};
 // A full regeneration repairs both truncated and malformed inner JSON; it
-// never joins partial text and increases the token budget only for truncation.
+// never joins partial text or imposes a per-request token limit.
 for(const kind of ['length','json','schema']){
- let calls=0,firstTokens;
+ let calls=0;
  const result=await analyzeDeepSeek(material,depth,config,undefined,async(url,init)=>{
   const body=JSON.parse(init.body),data=JSON.parse(body.messages[1].content);calls++;
-  if(calls===1){firstTokens=body.max_tokens;return kind==='length'?completion('{"primary":"unfinished','length'):kind==='json'?completion('{"primary":'):completion({primary:'她摇头。',modules:[]});}
+  assert.ok(!('max_tokens' in body));
+  if(calls===1){return kind==='length'?completion('{"primary":"unfinished','length'):kind==='json'?completion('{"primary":'):completion({primary:'她摇头。',modules:[]});}
   assert.ok(data.formatCorrection);assert.match(data.formatCorrection,/primaryReferences/);
-  assert.equal(body.max_tokens,kind==='length'?8000:firstTokens);
   return completion({...valid,title:'harmless model metadata',modules:[]});
  });assert.equal(calls,2);assert.equal(result.primary,valid.primary);assert.ok(analysisResultSchema.safeParse(result).success);
 }
@@ -81,7 +82,7 @@ const verbose={primary:'Mara 等待 Felix 归还雨伞。'.repeat(60)+'最后 Fe
 const concise=await analyzeDeepSeek(prepareAnalysisMaterial(book,chapterSummary),chapterSummary,config,undefined,async(_url,init)=>{
  const body=JSON.parse(init.body),data=JSON.parse(body.messages[1].content);condensedCalls++;
  if(condensedCalls===1){assert.ok(data.paragraphs);return completion(verbose);}
- assert.ok(data.summaryToCondense);assert.equal(data.paragraphs,undefined);assert.equal(data.orderedNotes,undefined);assert.deepEqual(data.allowedReferenceIds,['c1p1','c1p4']);assert.equal(body.max_tokens,1500);assert.match(body.messages[0].content,/不机械截断/);
+ assert.ok(data.summaryToCondense);assert.equal(data.paragraphs,undefined);assert.equal(data.orderedNotes,undefined);assert.deepEqual(data.allowedReferenceIds,['c1p1','c1p4']);assert.ok(!('max_tokens' in body));assert.match(body.messages[0].content,/不机械截断/);
  assert.equal(data.summaryLimits.previousPrimaryCharacters,verbose.primary.length);assert.equal(data.summaryLimits.countEnglishSpacesAndPunctuation,true);assert.equal(data.summaryLimits.primaryTargetCharacters,condensedCalls===2?160:100);assert.match(body.messages[0].content,/英文字母、空格、标点/);
  assert.match(body.messages[0].content,/中文摘要编辑/);assert.doesNotMatch(body.messages[0].content,/英文词语保留/);
  return completion(condensedCalls===2?verbose:{primary:'Mara 等待 Felix 履行承诺，最终收到了他归还的修好雨伞。',primaryReferences:['c1p4'],modules:[]});
@@ -91,9 +92,9 @@ let verboseRoleCalls=0;const editedRoles=await analyzeDeepSeek(prepareAnalysisMa
  verboseRoleCalls++;if(verboseRoleCalls===1)return completion({primary:'两人恢复信任。',modules:[{id:'characters',items:Array.from({length:8},()=>({text:'Mara 与 Felix 因归还雨伞而恢复信任。',references:['c1p4']}))}]});const data=JSON.parse(JSON.parse(init.body).messages[1].content);assert.deepEqual(data.requiredModuleIds,['characters']);assert.ok(data.summaryToCondense);return completion({primary:'两人恢复信任。',modules:[{id:'characters',items:[{text:'Mara 与 Felix：履行承诺后恢复信任。',references:['c1p4']}]}]});
 });assert.equal(verboseRoleCalls,2);assert.equal(editedRoles.modules[0].items.length,1);
 let condensedOutside=0;await assert.rejects(()=>analyzeDeepSeek(prepareAnalysisMaterial(book,chapterSummary),chapterSummary,config,undefined,async()=>{condensedOutside++;return completion(condensedOutside===1?verbose:{primary:'这是另一段的事情。',primaryReferences:['c1p2'],modules:[]});}),/范围之外/);assert.equal(condensedOutside,3);
-let compactTokens=0;await analyzeDeepSeek(prepareAnalysisMaterial(book,chapterSummary),chapterSummary,config,undefined,async(_url,init)=>{compactTokens++;const body=JSON.parse(init.body);if(compactTokens===1)return completion(verbose);if(compactTokens===2){assert.equal(body.max_tokens,1500);return completion('{','length');}assert.equal(body.max_tokens,3000);return completion({primary:'Mara 最终收到了 Felix 归还的修好雨伞。',primaryReferences:['c1p4'],modules:[]});});assert.equal(compactTokens,3);
-const previousFetch=globalThis.fetch;let finalNoteCalls=0;globalThis.fetch=async(_url,init)=>{finalNoteCalls++;const data=JSON.parse(JSON.parse(init.body).messages[1].content);if(finalNoteCalls===1){assert.ok(data.orderedNotes);return completion(verbose);}assert.equal(data.orderedNotes,undefined);assert.ok(data.summaryToCondense);return completion({primary:'Mara 最终收到了修好的雨伞，两人恢复信任。',primaryReferences:['c1p4'],modules:[]});};
-try{const merged=await finishSummaryNotes(chapterSummary,config,[{primary:'等待承诺兑现，最终雨伞归还。',primaryReferences:['c1p1','c1p4'],modules:[]}],'当前章节 · One');assert.match(merged.primary,/最终/);assert.equal(finalNoteCalls,2);}finally{globalThis.fetch=previousFetch;}
+let compactTokens=0;await analyzeDeepSeek(prepareAnalysisMaterial(book,chapterSummary),chapterSummary,config,undefined,async(_url,init)=>{compactTokens++;const body=JSON.parse(init.body);if(compactTokens===1)return completion(verbose);assert.ok(!('max_tokens' in body));if(compactTokens===2)return completion('{','length');return completion({primary:'Mara 最终收到了 Felix 归还的修好雨伞。',primaryReferences:['c1p4'],modules:[]});});assert.equal(compactTokens,3);
+let finalNoteCalls=0;const summaryRequest=async body=>{finalNoteCalls++;const data=JSON.parse(body.prompt);if(finalNoteCalls===1){assert.ok(data.orderedNotes);return completion(verbose);}assert.equal(data.orderedNotes,undefined);assert.ok(data.summaryToCondense);return completion({primary:'Mara 最终收到了修好的雨伞，两人恢复信任。',primaryReferences:['c1p4'],modules:[]});};
+const merged=await finishSummaryNotes(chapterSummary,{...config,request:summaryRequest},[{primary:'等待承诺兑现，最终雨伞归还。',primaryReferences:['c1p1','c1p4'],modules:[]}],'当前章节 · One');assert.match(merged.primary,/最终/);assert.equal(finalNoteCalls,2);
 for(const status of [401,402,429]){
  let calls=0;await assert.rejects(()=>analyzeDeepSeek(material,depth,config,undefined,async()=>{calls++;return new Response('',{status});}));assert.equal(calls,1);
 }

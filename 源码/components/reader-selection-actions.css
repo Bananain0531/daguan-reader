@@ -1,0 +1,105 @@
+[role="toolbar"][data-reader-selection-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  gap: 2px;
+  padding: 3px;
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+}
+.reader-selection-scroll { display: contents; }
+
+[role="toolbar"][data-reader-selection-actions] button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  [role="toolbar"][data-reader-selection-actions] button:hover:enabled { background: var(--app-selected); }
+}
+[role="toolbar"][data-reader-selection-actions] button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+[role="toolbar"][data-reader-selection-actions] button:disabled { opacity: .5; cursor: default; }
+[role="toolbar"][data-reader-selection-actions] button svg { width: 15px; height: 15px; flex-shrink: 0; }
+.rpv-selection-tools > [role="toolbar"][data-reader-selection-actions] { max-width: 100%; }
+
+html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] {
+  box-sizing: border-box;
+  max-width: min(calc(100% - 8px), var(--selection-viewport-width, 100vw));
+  flex-wrap: nowrap;
+  padding: 2px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--app-ink) 15%, transparent);
+}
+html[data-mobile-layout] .rpv-selection-tools > [role="toolbar"][data-reader-selection-actions] {
+  max-width: min(100%, var(--selection-viewport-width, 100vw));
+}
+html[data-mobile-layout] .reader-selection-scroll {
+  --edge-start: 0px;
+  --edge-end: 0px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  gap: 1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pinch-zoom;
+  scrollbar-width: none;
+  scroll-padding-inline: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--edge-start), #000 calc(100% - var(--edge-end)), transparent);
+}
+html[data-mobile-layout] .reader-selection-scroll::-webkit-scrollbar { display: none; }
+html[data-mobile-layout] .reader-selection-scroll[data-hidden-start] { --edge-start: 12px; }
+html[data-mobile-layout] .reader-selection-scroll[data-hidden-end] { --edge-end: 12px; }
+html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] button {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 9px;
+  border-radius: 8px;
+  color: var(--app-ink);
+  font: 500 13px/1.2 var(--app-ui-font, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] button:has(span) svg { display: none; }
+html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] button[aria-label="关闭选文操作"] { color: var(--app-muted); }
+html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] button:is(:active,[aria-expanded="true"]):enabled {
+  background: var(--app-selected);
+  color: var(--app-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-mobile-layout] [role="toolbar"][data-reader-selection-actions] {
+    animation: selection-tools-appear 135ms ease-out;
+  }
+  html[data-mobile-layout] .reader-selection-scroll button {
+    transition: background-color 110ms ease-out, color 110ms ease-out;
+  }
+}
+@keyframes selection-tools-appear { from { opacity: .55; } to { opacity: 1; } }
+@media (forced-colors: active) {
+  html[data-mobile-layout] .reader-selection-scroll { mask-image: none; scrollbar-width: thin; }
+}

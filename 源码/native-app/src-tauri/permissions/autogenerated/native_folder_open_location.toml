@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-folder-open-location"
+description = "Enables the native_folder_open_location command without any pre-configured scope."
+commands.allow = ["native_folder_open_location"]
+
+[[permission]]
+identifier = "deny-native-folder-open-location"
+description = "Denies the native_folder_open_location command without any pre-configured scope."
+commands.deny = ["native_folder_open_location"]

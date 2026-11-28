@@ -1,0 +1,50 @@
+{
+  "theme": "neon-dusk",
+  "generator": "OpenAI ImageGen",
+  "prompt": "One single large full bleed printer's proof sheet, wide 5:2 aspect ratio. EXACTLY TEN square bookbinding patterns, arranged in a strict 5-COLUMN by 2-ROW grid; all 10 panels exactly equal, edges shared, five across the TOP row then five across the BOTTOM row. The sheet has ZERO gutters, ZERO border/labels or margins. Fill sheet corner to corner. Absolutely no type, text, numerals, stamps, logos or diagram of books, no people or faces, not a mockup. Each tile stands alone. Each illustration is art-directed like an illustrated jacket from a beautifully produced art book series, flat print, decent color contrast, many asymmetric compositions. Aim for spare quiet upper left area for a real title to be overprinted, place detailed motifs mainly on lower half or toward right, yet distinctive enough to read as a tiny thumbnail. Each of the following 10 images occupies one entire different square cell; never combine prompts across cells. Stylized 1990s Japanese vaporwave album cover screenprints. Plum, indigo, grape and ultramarine shadow grounds on EVERY cover in the top-left, neon candy raspberry/magenta and apricot sunset rims, sparing pastel cyan, dithered airbrush bloom, gently wavy light reflections. Vivid with clear forms and silhouettes; no visual noise, no grunge, no dystopian cyberpunk. Ten different original urban reverie still lifes / landscapes. TOP row left-to-right: 1 a melting peach setting sun sliced into wavy bands reflected in calm violet sea, low skyline; 2 a single tall palm on an urban rooftop with a lit pink swimming pool; 3 a bold glossy violet vinyl record halfway out of its sleeve, colored reflections in grooves; 4 a curving turquoise swimming-pool diving board over luminous pink water; 5 a pale blue vintage rotary phone in side profile on a purple balcony with sliver of the sea. BOTTOM row left-to-right: 6 a luminous pink-orange glass goldfish floating in an aquarium, translucent fins and ripple light; 7 a 1990s lavender coastal electric railcar on elevated track at dusk, cyan windows; 8 an old graphic ice cream vending machine on a palm-lined empty sidewalk at sundown; 9 monumental lavender stairway over blue rippling water toward an abstract pink moon; 10 a close-up of a glowing jukebox outside a purple seaside diner at dusk. Standalone graphic motifs, composition changes dramatically from one cell to another.",
+  "layout": "5 columns × 2 rows, row-major",
+  "titleTone": "light",
+  "suggestedTitleColor": "#fff3f8",
+  "covers": [
+    {
+      "file": "01.webp",
+      "name": "水纹落日"
+    },
+    {
+      "file": "02.webp",
+      "name": "天台棕影"
+    },
+    {
+      "file": "03.webp",
+      "name": "曲面唱片"
+    },
+    {
+      "file": "04.webp",
+      "name": "粉池跳台"
+    },
+    {
+      "file": "05.webp",
+      "name": "海边座机"
+    },
+    {
+      "file": "06.webp",
+      "name": "玻璃金鱼"
+    },
+    {
+      "file": "07.webp",
+      "name": "晚班电车"
+    },
+    {
+      "file": "08.webp",
+      "name": "棕榈冰柜"
+    },
+    {
+      "file": "09.webp",
+      "name": "紫色阶梯"
+    },
+    {
+      "file": "10.webp",
+      "name": "路边点唱机"
+    }
+  ]
+}

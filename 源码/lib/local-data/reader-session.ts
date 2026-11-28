@@ -1,6 +1,11 @@
 'use client';
 import {localGet,localSet} from './database';
 import type {ResearchImageSelection} from '../research-ocr';
+import type {ReadingConversations} from '../reading-conversations';
+
+type ImageRef = Omit<ResearchImageSelection, 'dataUrl'> & {key: string};
+type ChatImage = {imageSelection?: ResearchImageSelection | null; imageSelectionRef?: ImageRef};
+type ResearchSessionImages = ChatImage & {imageMemory?: ResearchImageSelection[]; conversations?: ReadingConversations<ChatImage>};
 type SessionRecord={version:1;revision:string;value:unknown;imageSelection?:string;imageMemory?:string[]};
 const queues=new Map<string,Promise<void>>();
 const queueOwners=new Map<string,string>();
@@ -15,9 +20,32 @@ export function saveLocalReaderSession<T>(owner:string,mode:'research'|'chinese'
     const parent=await localGet(owner,mode==='research'?'research:paper:'+id:'chinese:state:'+id);if(!parent)return false;
     const record:SessionRecord={version:1,revision,value};
     if(mode==='research'){
-      const {imageSelection,imageMemory,...small}=value as T&{imageSelection?:ResearchImageSelection|null;imageMemory?:ResearchImageSelection[]};record.value=small;
-      const remember=async(image:ResearchImageSelection)=>{const key=await imageId(image);if(!await localGet(owner,key))await localSet(owner,key,image);return key;};
-      if(imageSelection)record.imageSelection=await remember(imageSelection);record.imageMemory=[];for(const image of imageMemory||[])record.imageMemory.push(await remember(image));
+      const {imageSelection, imageMemory, conversations, ...small}=value as T & ResearchSessionImages;
+      const checked=new Set<string>();
+      const remember=async(image:ResearchImageSelection)=>{
+        const key=await imageId(image);
+        if(!checked.has(key)){
+          if(!await localGet(owner,key))await localSet(owner,key,image);
+          checked.add(key);
+        }
+        return key;
+      };
+      record.value=small;
+      if(conversations){
+        const threads=[];
+        for(const thread of conversations.threads){
+          const {imageSelection: crop, ...data}=thread.data;
+          if(crop){
+            const {dataUrl, ...position}=crop;
+            data.imageSelectionRef={...position,key:await remember(crop)};
+          }
+          threads.push({...thread,data});
+        }
+        record.value={...small,conversations:{...conversations,threads}};
+      }
+      if(imageSelection)record.imageSelection=await remember(imageSelection);
+      record.imageMemory=[];
+      for(const image of imageMemory||[])record.imageMemory.push(await remember(image));
     }
     await localSet(owner,key,record);
     return true;
@@ -35,6 +63,29 @@ export async function flushLocalReaderSessions(owner?:string):Promise<void>{
   if(failed)throw new Error('阅读会话尚未保存，请重试保存后再继续。',{cause:failed.error});
 }
 export async function loadLocalReaderSession<T>(owner:string,mode:'research'|'chinese',id:string,revision:string):Promise<T|undefined>{const record=await localGet<SessionRecord>(owner,`${mode}:session:${id}`);if(!record||record.version!==1||record.revision!==revision)return;
-  if(mode==='research'){const images=(await Promise.all((record.imageMemory||[]).map(key=>localGet<ResearchImageSelection>(owner,key)))).filter((value):value is ResearchImageSelection=>!!value);return {...record.value as object,imageMemory:images,imageSelection:record.imageSelection?await localGet(owner,record.imageSelection)||null:null} as T;}
+  if(mode==='research'){
+    const saved=record.value as ResearchSessionImages;
+    const loads=new Map<string,Promise<ResearchImageSelection|undefined>>();
+    function loadImage(key:string){
+      if(!/^research:session-image:[a-f0-9]{64}$/.test(key))return Promise.resolve(undefined);
+      let found=loads.get(key);
+      if(!found){found=localGet<ResearchImageSelection>(owner,key);loads.set(key,found);}
+      return found;
+    }
+    const images=(await Promise.all((record.imageMemory||[]).map(loadImage))).filter((value):value is ResearchImageSelection=>!!value);
+    const result={...saved,imageMemory:images,imageSelection:record.imageSelection?await loadImage(record.imageSelection)||null:null};
+    if(Array.isArray(saved.conversations?.threads)){
+      const threads=await Promise.all(saved.conversations.threads.map(async thread=>{
+        const {imageSelectionRef,...data}=thread.data||{};
+        if(imageSelectionRef){
+          const {key,...position}=imageSelectionRef, image=await loadImage(key);
+          data.imageSelection=image?{...image,...position}:null;
+        }
+        return {...thread,data};
+      }));
+      result.conversations={...saved.conversations,threads};
+    }
+    return result as T;
+  }
   return record.value as T;
 }

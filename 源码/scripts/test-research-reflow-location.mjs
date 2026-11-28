@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
+const root=path.resolve(import.meta.dirname,'..'),output=path.join(root,'../.build-cache/research-note-alignment-20261127');
+fs.mkdirSync(output,{recursive:true});
+await build({entryPoints:[path.join(root,'lib/research-reflow-location.ts')],outfile:path.join(output,'location.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
+const {researchReflowLocation:locate}=await import(pathToFileURL(path.join(output,'location.mjs')));
+const block=(id,x,y,text='Sample')=>({id,page:1,text,kind:'paragraph',rects:[{x,y,width:.3,height:.02}]});
+const left=block('left',.1,.3),right=block('right',.6,.3);
+assert.equal(locate([left,right],{x:.61,y:.305,width:.1,height:.01}).blockId,'right');
+assert.equal(locate([left,right],{x:.61,y:.33,width:.1,height:.01}).blockId,'right');
+const a=block('a',.1,.1,'aa'),b=block('b',.1,.2,'bb'),group={...a,rects:[...a.rects,...b.rects],parts:[a,b]};
+const grouped=locate([group],{x:.1,y:.2,width:.1,height:.02});
+assert.equal(grouped.blockId,'b');assert.ok(Math.abs(grouped.fraction-.75)<.001);
+assert.equal(locate([left,right],undefined,.3).blockId,'left');
+assert.equal(locate([],undefined,.3),undefined);
+const shared={...left,id:'shared',rects:[...left.rects,{x:.1,y:.6,width:.3,height:.02}]};
+const firstItem={...left,id:'shared:list:0',parts:[shared],sourceSlices:[{blockId:'shared',start:0,end:3,rects:left.rects}]};
+const secondItem={...left,id:'shared:list:3',rects:[shared.rects[1]],parts:[shared],sourceSlices:[{blockId:'shared',start:3,end:6,rects:[shared.rects[1]]}]};
+assert.equal(locate([firstItem,secondItem],{x:.1,y:.6,width:.1,height:.01}).blockId,secondItem.id);
+const fixture=JSON.parse(fs.readFileSync(path.join(root,'../.build-cache/research-author-layout-20261127/attention-all-pages.json'),'utf8'));
+for(const page of fixture.pages){for(const original of page.derived){if(!original.rects.length)continue;const hit=locate(page.derived,original.rects[0]);assert.ok(hit&&hit.fraction>=0&&hit.fraction<=1);}}
+console.log('PASS source-rectangle navigation, parallel columns, grouped fragments, old bookmark fallback, and all real Attention mapped blocks');

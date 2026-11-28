@@ -20,3 +20,9 @@
 .rpv-page-translation-context nav{display:flex;flex-wrap:wrap;gap:6px}.rpv-page-translation-pending{margin-bottom:8px;font-size:12px;color:var(--app-muted,#607465)}
 .rpv-page-translation-dialog>footer{flex-wrap:wrap}
 @media(max-width:767px){.rpv-page-translation-dialog>header{padding:10px 12px}.rpv-page-translation-dialog-body{padding:13px 15px}.rpv-page-translation-dialog-body p{font-size:15px}.rpv-page-translation-dialog>footer{padding:9px 12px}}
+
+.rpv-page-translation-status{position:absolute;left:8px;right:8px;top:7px;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:5;font:10px/1.4 Arial,"Microsoft YaHei",sans-serif;color:#315c49}
+.rpv-page-translation-status>span,.rpv-page-translation-status>button{pointer-events:auto;background:#f1f6eff2;border:1px solid #ccd9c7;border-radius:4px;padding:4px 7px;max-width:100%;font:inherit;color:inherit;white-space:normal}
+.rpv-page-translation-status .rpv-page-translation-unmapped{position:static;max-width:100%}
+.rpv-page-translation-overflow-summary{cursor:pointer}
+.rpv-page-translation-overflow{font-size:9px;line-height:1.25;padding:1px 3px 1px 7px;white-space:nowrap}

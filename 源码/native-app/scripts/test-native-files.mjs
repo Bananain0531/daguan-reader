@@ -11,7 +11,7 @@ import {File as NodeFile} from 'node:buffer';
 import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = path.resolve(root, '../reader-source');
+const source = process.env.TRANSIGHT_READER_SOURCE_ROOT || path.resolve(root, '..');
 const out = path.join(root, 'test-results/native-files');
 fs.mkdirSync(out, {recursive: true});
 const scratch = fs.mkdtempSync(path.join(out, 'isolated-'));
@@ -36,7 +36,6 @@ compile(path.join(source, 'lib/local-data/file-hash-core.ts'), 'file-hash.mjs', 
 fs.appendFileSync(path.join(scratch, 'file-hash.mjs'), '\nexport {hashBlobStream as streamingFileHash};\n');
 compile(path.join(source, 'lib/local-data/archive-zip.ts'), 'archive-zip.mjs', [
   ["'@noble/hashes/sha2.js'", JSON.stringify(pathToFileURL(readerRequire.resolve('@noble/hashes/sha2.js')).href)],
-  ["'fflate'", JSON.stringify(pathToFileURL(readerRequire.resolve('fflate')).href)],
 ]);
 fs.writeFileSync(path.join(scratch, 'ipc.mjs'), 'export function invoke(command,args) { return globalThis.__nativeFileIPC(command,args); }\n');
 compile(path.join(root, 'src/native-files.ts'), 'native-files.mjs', [
@@ -74,7 +73,7 @@ globalThis.__nativeFileIPC = async (command, args = {}) => {
   if (command === 'native_files_save_begin') {
     assert.deepEqual(Object.keys(args), ['suggestedName']);
     if (state.cancelSave) return null;
-    const id = randomUUID(), stage = path.join(scratch, `${id}.partial`), target = path.join(scratch, `${id}.saved.zip`);
+    const id = randomUUID(), stage = path.join(scratch, `${id}.partial`), target = path.join(scratch, `${id}.saved${path.extname(args.suggestedName)}`);
     state.writers.set(id, {stage, target, fd: fs.openSync(stage, 'wx'), bytes: 0, name: args.suggestedName});
     return {id, name: args.suggestedName};
   }
@@ -156,6 +155,16 @@ try {
   await check('savePortableBlob streams through the host and returns verified actual file bytes', async () => {
     const bytes = Buffer.from('合成资料 Unicode\n'.repeat(30000));
     const result = await portable.savePortableBlob(new Blob([bytes]), 'blob.zip');assert.equal(result.sha256, digest(bytes));assert.deepEqual(fs.readFileSync(state.saved[0]), bytes);
+  });
+  await check('Markdown system export normalizes an arbitrary document title and preserves UTF-8 bytes', async () => {
+    const bytes = Buffer.from('# 合成笔记\n选文与位置');
+    const result = await portable.savePortableBlob(new Blob([bytes]), '../' + '长论文："对照"？'.repeat(40) + '.MD');
+    const selected = state.operations.find(op => op.command === 'native_files_save_begin').args.suggestedName;
+    assert.ok(/^[\p{L}\p{N}_. -]+\.md$/u.test(selected));
+    assert.ok(Buffer.byteLength(selected) <= 160);
+    assert.equal(result.name, selected);
+    assert.equal(result.sha256, digest(bytes));
+    assert.deepEqual(fs.readFileSync(state.saved[0]), bytes);
   });
   await check('cancelled system save selection yields AbortError without creating an export or aborting an unknown handle', async () => {
     state.cancelSave = true;

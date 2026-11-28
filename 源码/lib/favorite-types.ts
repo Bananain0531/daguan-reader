@@ -4,7 +4,7 @@ import {anchorSchema,dictionaryEntrySchema,wordLexemeSchema} from './analysis-ty
 export const favoriteWordAnalysisSchema=z.object({
   primary:z.string().trim().min(1).max(6000),mode:z.enum(['demo','deepseek']),model:z.string().max(120).optional(),
   lexeme:wordLexemeSchema.nullable().optional(),
-  modules:z.array(z.object({label:z.string().max(60),items:z.array(z.object({text:z.string().max(3500),entry:dictionaryEntrySchema.optional()})).max(24)})).max(5),
+  modules:z.array(z.object({label:z.string().max(60),items:z.array(z.object({text:z.string().max(3500),entry:dictionaryEntrySchema.optional()})).max(24)})).max(8),
 }).strict();
 export type FavoriteWordAnalysis=z.infer<typeof favoriteWordAnalysisSchema>;
 export const favoriteDictionarySchema=z.object({name:z.string().min(1).max(300),meaning:z.string().min(1).max(30000),phonetic:z.string().max(200).optional(),headword:z.string().min(1).max(80).optional()}).strict();

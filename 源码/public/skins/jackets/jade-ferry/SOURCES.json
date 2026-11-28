@@ -1,0 +1,50 @@
+{
+  "skin": "jade-ferry",
+  "tool": "OpenAI image_gen",
+  "prompt": "One horizontal 5:2 designer's printmaker proof sheet with exactly TEN separate square book jacket illustrations. Arrange as a rigorously aligned grid, FIVE EQUAL COLUMNS by TWO EQUAL ROWS. Crop edge-to-edge, no gutters, no gaps, no black gridlines, no frames around panels, no mockup, no extra artwork. Each cell covers exactly one fifth of total width and one half of height. The left upper half of EACH cell stays clear and predominantly light for black title overlay later; carefully compose its main silhouetted subject at the lower right/bottom center, occupying most of lower 60%, easy to recognize at thumbnail size. This is narrative print design, not ten floating icons, not a continuous panorama. Vary arrangement and silhouette across cells. No lettering, no Chinese characters, no seals, no digits, no logos, no literal book. Ten finished full-bleed illustrations. An elegant luminous contemporary Chinese light mineral-color landscape album, transparent malachite and pale celadon watercolor across warm rice paper, limited azurite and sap-green layering with the occasional honey-ochre autumn leaf. Quiet haze, liquid variegated pigment, very deliberately painted silhouettes. Unlike monochrome ink and unlike woodblock. NO flowers as dominant centerpieces. The ten distinct watercolor album compositions in precise row-major order: TOP ROW: 1 a dark awninged ferry below layered green hills; 2 a river bending in a jade S between high terraced cliffs; 3 sunlight on stepped tea terraces; 4 a sinuous lakeside willow over cool water ripples; 5 a narrow white mist waterfall within a jade-green slit gorge. BOTTOM ROW: 6 a tiny white heron reflected in a turquoise reed marsh; 7 a single ochre pavilion on the end of a green promontory; 8 small ocher sails against distant blue-green karst teeth; 9 a steep stone stair disappearing into moss-green bamboo hills; 10 a row of graceful footbridge arches softened in lake mist. Ten separate premium book covers, with enough saturated jade and strong silhouette in each foreground for recognizability.",
+  "layout": "five columns, two rows, row-major",
+  "ink": "dark",
+  "suggestedInk": "#153f35",
+  "assets": [
+    {
+      "file": "01.webp",
+      "name": "青山渡口"
+    },
+    {
+      "file": "02.webp",
+      "name": "曲江"
+    },
+    {
+      "file": "03.webp",
+      "name": "茶陇晨光"
+    },
+    {
+      "file": "04.webp",
+      "name": "柳岸"
+    },
+    {
+      "file": "05.webp",
+      "name": "碧峡飞泉"
+    },
+    {
+      "file": "06.webp",
+      "name": "鹭洲"
+    },
+    {
+      "file": "07.webp",
+      "name": "山亭"
+    },
+    {
+      "file": "08.webp",
+      "name": "晴帆"
+    },
+    {
+      "file": "09.webp",
+      "name": "竹径"
+    },
+    {
+      "file": "10.webp",
+      "name": "烟桥"
+    }
+  ]
+}

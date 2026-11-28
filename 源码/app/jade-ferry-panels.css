@@ -1,0 +1,163 @@
+/* Small areas of pigment on the reader chrome leave the type and page margins quiet. */
+html:root[data-app-skin="jade-ferry"] {
+  --jade-panel-wash: color-mix(in srgb, var(--app-surface) 84%, transparent);
+  --jade-toolbar-wash: color-mix(in srgb, var(--app-soft) 72%, transparent);
+  --jade-inset-edge: color-mix(in srgb, var(--app-accent) 22%, transparent);
+  --jade-title-face: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", Georgia, serif;
+}
+html:root[data-app-skin="jade-ferry"][data-app-theme="dark"] {
+  --jade-panel-wash: color-mix(in srgb, var(--app-surface) 94%, transparent);
+  --jade-toolbar-wash: color-mix(in srgb, var(--app-soft) 90%, transparent);
+}
+
+html:root[data-app-skin="jade-ferry"] {
+  & [data-reader-view="reader"] :is(.book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar, .mobile-book-toolbar, .rpv-phone-toolbar) {
+    background-color: var(--app-surface);
+    background-image: linear-gradient(95deg, var(--app-surface) 10%, var(--jade-toolbar-wash) 57%, var(--app-surface) 89%), url('/skins/jade-ferry/cover.webp');
+    background-position: center, center 62%;
+    background-size: cover;
+    border-color: var(--app-line);
+    color: var(--app-ink);
+  }
+  & body [data-reader-view="reader"] :is(.book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar) .desktop-reading-settings {
+    border-radius: 4px 9px 4px 4px;
+    box-shadow: inset 0 0 0 1px var(--jade-inset-edge);
+    background-color: var(--app-surface);
+    color: var(--app-accent);
+  }
+  & body [data-reader-view="reader"] :is(.book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar) .desktop-reading-settings:hover {
+    background-color: var(--app-selected);
+  }
+  & [data-reader-view="reader"] :is(.book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar, .mobile-book-toolbar) button:is([aria-pressed="true"], .is-active) {
+    border-radius: 4px 8px 4px 4px;
+    background-color: var(--app-selected);
+    color: var(--app-accent);
+    box-shadow: inset 0 -2px var(--jade-inset-edge);
+  }
+  & :is(.reader-horizontal-controls, .rpv-pane-controls, .paged-reader-footer, .mobile-book-bottom, .rpv-pane-pagination) {
+    border-color: var(--app-line);
+    background-color: var(--app-surface);
+    color: var(--app-ink);
+  }
+
+  /* Paint the whole panel on one sheet, including the gutter of the backup view. */
+  & body :is([data-slot="sheet-content"], [data-slot="dialog-content"], .reader-assistant, .en-notes-panel, .zh-drawer) {
+    color: var(--app-ink);
+    border-color: var(--app-line);
+    background-color: var(--app-surface);
+    background-image: linear-gradient(to top, var(--jade-panel-wash), var(--app-surface) min(30%, 200px)), url('/skins/jade-ferry/cover.webp');
+    background-position: left bottom;
+    background-size: 100% 100%, 100% auto;
+    background-repeat: no-repeat;
+  }
+  & .local-data-sheet[data-slot="sheet-content"] {
+    border: 0;
+  }
+  & .local-data-sheet :is(.local-data-body, .local-data-section, .local-data-export, .local-data-import) {
+    background: transparent;
+    border-color: var(--app-line);
+  }
+  & :is(.reading-settings-sheet, .local-data-sheet, .en-note-dialog, .zh-note-dialog, .mobile-record-detail) :is([data-slot="sheet-title"], [data-slot="dialog-title"]),
+  & :is(.en-notes-heading, .zh-panel-heading) h2,
+  & .reader-assistant :is(.assistant-head, .research-assistant-heading) > strong {
+    color: var(--app-ink);
+    font-family: var(--jade-title-face);
+    font-weight: 650;
+  }
+  & :is(.reading-settings-sheet, .local-data-sheet) [data-slot="sheet-title"]::after {
+    content: "";
+    display: inline-block;
+    inline-size: .32em;
+    block-size: .54em;
+    margin-inline-start: .34em;
+    border: 1px solid var(--jade-seal, #a3513e);
+    border-radius: 1px;
+    background: linear-gradient(to bottom, transparent 42%, var(--jade-seal, #a3513e) 42% 62%, transparent 62%);
+    vertical-align: .04em;
+  }
+  & .reader-assistant .reader-assistant-nav,
+  & .reading-settings-tabs > [data-slot="tabs-list"] {
+    border-radius: 4px 9px 4px 4px;
+    background: var(--app-soft);
+    box-shadow: inset 0 0 0 1px var(--jade-inset-edge);
+  }
+  & .reader-assistant-nav {
+    --assistant-tab-fill: var(--app-selected);
+    --assistant-tab-radius: 3px 7px 3px 3px;
+    --assistant-tab-edge: 2px solid var(--jade-inset-edge);
+  }
+  & .reading-settings-tabs > [data-slot="tabs-list"]::before {
+    border-radius: 3px 7px 3px 3px;
+    background: var(--app-selected);
+    box-shadow: inset 0 -2px var(--jade-inset-edge);
+  }
+  & :is(.local-import-choice, .library-restore-preview, .mobile-settings-group, .records-book-groups) {
+    border-color: var(--app-line);
+    border-radius: 5px 11px 5px 5px;
+    background-color: var(--app-surface);
+  }
+  & .local-import-choice :is(.local-import-symbol, .local-import-arrow) {
+    color: var(--app-accent);
+  }
+  & :is(.en-note-card, .zh-note-card, .research-note, .record-inline-detail) {
+    border-color: var(--app-line);
+    background-color: color-mix(in srgb, var(--app-soft) 46%, var(--app-surface));
+    border-radius: 3px 8px 3px 3px;
+  }
+  & :is(.en-notes-tabs button.active, .zh-panel-tabs button[aria-selected="true"], .records-book-toggle[aria-expanded="true"], .mobile-hub-segments button[aria-pressed="true"]) {
+    color: var(--app-accent);
+    background-color: var(--app-selected);
+    border-color: var(--app-accent);
+  }
+  & body :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="alert-dialog-content"]) {
+    border-color: var(--jade-inset-edge);
+    border-radius: 5px 11px 5px 5px;
+    color: var(--app-ink);
+    background-color: var(--app-surface);
+    box-shadow: var(--app-shadow);
+  }
+  & :is([data-slot="dropdown-menu-item"], [data-slot="select-item"])[data-highlighted] {
+    background: var(--app-selected);
+    color: var(--app-accent);
+  }
+  & :is(.reading-settings-sheet, .local-data-sheet, .reader-assistant, .en-note-dialog, .zh-note-dialog) :is(select, textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"])) {
+    background-color: var(--app-surface);
+    border-color: var(--app-line);
+    border-radius: 4px;
+    color: var(--app-ink);
+  }
+  & :is(.reading-settings-sheet, .local-data-sheet, .reader-assistant) :is(input, textarea, select) {
+    accent-color: var(--app-accent);
+    caret-color: var(--app-accent);
+  }
+}
+
+html:root[data-app-skin="jade-ferry"][data-mobile-layout] .research-phone-assistant .research-assistant {
+  background: transparent;
+}
+
+/* Paper can be selected independently of the skin. Its ink stays at the edges. */
+:is(:root[data-reading-paper="mist-paper"], [data-paper-option="mist-paper"]) {
+  --reading-paper-fill: #f8f5e9;
+  --reading-paper-edge: transparent;
+  --mist-paper-veil: #f8f5e9a6;
+}
+:root[data-app-theme="dark"][data-reading-paper="mist-paper"],
+:root[data-app-theme="dark"] [data-paper-option="mist-paper"] {
+  --reading-paper-fill: #232e28;
+  --mist-paper-veil: #232e28f3;
+}
+:root[data-reading-paper="mist-paper"] :is(.paged-reader-paper, .mobile-scroll-reader),
+.reader-paper-swatch[data-paper-option="mist-paper"] {
+  background-color: var(--reading-paper-fill);
+  background-image: linear-gradient(var(--mist-paper-veil), var(--mist-paper-veil)), url('/skins/jade-ferry/paper.webp');
+  background-position: center bottom;
+  background-size: 100% 100%, cover;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  html:root[data-app-skin="jade-ferry"] body :is([data-slot="sheet-content"], [data-slot="dialog-content"], .reader-assistant, .en-notes-panel, .zh-drawer),
+  html:root[data-app-skin="jade-ferry"] [data-reader-view="reader"] :is(.book-reader-toolbar, .zh-reader-toolbar, .research-reading-toolbar, .mobile-book-toolbar, .rpv-phone-toolbar),
+  :root[data-reading-paper="mist-paper"] :is(.paged-reader-paper, .mobile-scroll-reader),
+  .reader-paper-swatch[data-paper-option="mist-paper"] { background-image: none; }
+}

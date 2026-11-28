@@ -91,6 +91,19 @@ try{
     const idsOf=rows=>rows.map(row=>row.id).sort();
     const sameIds=(actual,expected)=>JSON.stringify([...actual].sort())===JSON.stringify([...expected].sort());
 
+    {
+      const pages=pagesFor(['Time (s)','DNA',body]);
+      const scenario=create('axis-cache',pages,(input,attempt)=>json({...identity,translations:input.blocks.map(block=>({id:block.id,translation:attempt===1?'Time (s)':'时间（s）'}))}));
+      const rows=await seed(scenario,pages,text=>text===body?translated.get(body):text,2);
+      await scenario.job.load();
+      const labels=new Set(rows.filter(row=>['Time (s)','DNA'].includes(row.text.trim())).map(row=>row.id));
+      scenario.job.checkFigureLabels(labels);
+      await within(scenario.job.start(1,labels),'Figure label verification did not settle');
+      check(scenario.calls.length===2&&scenario.calls.every(input=>input.blocks.length===1&&input.blocks[0].text.trim()==='Time (s)'),'Copied single-word axis label alone must retry; DNA and body must not');
+      check(scenario.job.getSnapshot().blocks.find(block=>block.text.trim()==='Time (s)').translation==='时间（s）','Translated axis label must reach the PDF overlay');
+      checks.push('verified short chart label replaces a copied English cache, retries a copied reply and preserves formulae and prose');scenario.job.dispose();
+    }
+
     // These are the exact two chart headings that previously counted as
     // complete even with the current continuity marker in the old cache.
     for(const continuityVersion of [undefined,2])for(const transport of ['direct','gateway']){

@@ -69,3 +69,11 @@ export function isResearchTranslationUntranslated(source:string,translation:stri
 
 
 
+
+/** Short English axis/legend words also have to be translated when the source
+ * has been located in a chart. Acronyms, units and scientific names may stand. */
+export function isUntranslatedFigureLabel(source:string,translation:string) {
+  if(isResearchTranslationUntranslated(source,translation))return true;
+  return !/\p{Script=Han}/u.test(translation)&&comparable(source)===comparable(translation)&&
+    /\b(?:accuracy|precision|recall|time|days?|months?|years?|weeks?|response|frequency|temperature|pressure|rate|mean|median|average|density|score|samples?|value|group|baseline|control|prediction|observed|training|testing|results?|weight|distance|length|height|loss|speed|dose|concentration|survival|probability)\b/i.test(source);
+}

@@ -1,0 +1,15 @@
+{
+  "file": "window-v18.webp",
+  "tool": "built-in image_gen",
+  "prompt": "Use case: stylized-concept. Asset type: transparent decorative illustration for a Quanzhou West Street literary reader app, displayed at 120px. Create one finished original square image on genuine transparent alpha background. Traditional sophisticated multicolor woodblock print, clean silhouette, hand-carved thick and thin hatch lines with restrained carved highlights. Limited inks: sea blue #23627f, cinnabar red #a13b2c, warm ivory #f7ebd2, very little muted sage. Not photorealistic, not 3D, not a vector icon. Compact centered composition occupying 80% of canvas, generous transparent margins, simple enough for 120px UI. No writing, text, watermark, logo, border, paper background, cast shadow, or extraneous object. Subject: a single small traditional southern Fujian arched window with a red brick rim and fine sea-blue geometric Chinese window lattice. A tiny red flowering sprig peeks just beyond one edge. Architecturally graceful, a freestanding cutout of the window only, no whole building, wall, landscape, or enclosing square. The lattice gaps are transparent.",
+  "generatedSource": "C:\\Users\\aige\\.codex\\generated_images\\01a1ea19-4a4a-7be3-aa71-af54ef9f6871\\exec-b9ee2306-6b84-4679-8e69-bcb761e2a5ac.png",
+  "originalCopy": "E:\\Transight-无服务器版\\.build-cache\\ui-reader-v18\\art-originals\\window-v18.png",
+  "conversion": "sharp resize inside 512x512; WebP quality 85, alphaQuality 100, effort 6; no content edits",
+  "originalWidth": 1254,
+  "originalHeight": 1254,
+  "width": 512,
+  "height": 512,
+  "hasAlpha": true,
+  "bytes": 77706,
+  "sha256": "c2545fdb351e8398e9ade43237b51a09caade770fde5df35677edb4680ea8282"
+}

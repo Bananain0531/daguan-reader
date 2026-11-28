@@ -2,7 +2,9 @@ export type BookImageAsset={id:string;data:string;width:number;height:number};
 export type BookIllustration={imageId:string;beforeParagraph:number;alt?:string;kind?:'image'|'pdf-page'};
 export type Chapter={id:string;title:string;paragraphs:string[];illustrations?:BookIllustration[];kind?:'information'|'heading'|'content'};
 export type ReaderBook={id:string;title:string;author:string;format:string;chapters:Chapter[];assets?:BookImageAsset[];metadata?:{identifier?:string;language?:string;publisher?:string;translator?:string}};
-export const sampleBook:ReaderBook={id:'leafread-original',title:'The Letter by the River',author:'Transight · 原创示例',format:'EPUB',chapters:[
+export const sampleBookId = 'leafread-original';
+export const previewExamplesEnabled = import.meta.env?.PROD !== true;
+export const sampleBook:ReaderBook={id:sampleBookId,title:'The Letter by the River',author:'Transight · 原创示例',format:'EPUB',chapters:[
 {id:'chapter-1',title:'The Unopened Letter',paragraphs:[
 'Mara stood on the bank of the river, holding a letter she had promised not to open. The morning light fell across the water, turning every small wave into a silver line.',
 'For ten years, her brother had sent her a postcard every summer. This year, there was only an envelope. It had no return address, and the handwriting on the front was not his.',

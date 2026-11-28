@@ -126,13 +126,13 @@ try {
     const restored=await page.locator('.research-note').innerText();
     for(const expected of ['QA_FIXTURE_TRANSLATION','QA 测试证据','用于验证结果显示和页码跳转的测试内容。','原文：第 2 页'])assert.ok(restored.includes(expected),'Reloaded note omitted '+expected);
   });
-  await test('overview evidence link navigates to source page',async()=>{
+  await test('overview shows section text without redundant citation buttons',async()=>{
     await go(1);await page.getByRole('tab',{name:'概览',exact:true}).click();
     await page.getByRole('button',{name:'生成论文概览',exact:true}).click();
     await page.getByText('QA_FIXTURE_OVERVIEW：测试研究方法与证据概览。',{exact:true}).waitFor();
     assert.equal(requests.at(-1).action,'overview');
-    await page.getByRole('button',{name:'依据 · 第 2 页',exact:true}).click();await settled(2);
-    assert.equal(await page.getByLabel('论文页码',{exact:true}).inputValue(),'2');
+    assert.equal(await page.locator('.research-result button').count(),0);
+    assert.equal(await page.getByLabel('论文页码',{exact:true}).inputValue(),'1');
     await page.screenshot({path:path.join(output,'workspace-overview.png'),fullPage:true});
   });
   await test('two-round questions retain prior user and assistant messages',async()=>{

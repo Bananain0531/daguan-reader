@@ -14,7 +14,7 @@ export const RESEARCH_OCR_MAX_PIXELS = 6_000_000;
 export const RESEARCH_FULL_PAGE_REGION: ResearchImageRegion = {x: 0, y: 0, width: 1, height: 1};
 
 export function normalizedResearchRegion(value: ResearchImageRegion): ResearchImageRegion {
-  if (![value.x, value.y, value.width, value.height].every(Number.isFinite)) throw new Error('框选区域无效，请重新框选。');
+  if (![value.x, value.y, value.width, value.height].every(Number.isFinite)) throw new Error('页面区域无效，请重新打开原文。');
   const x = Math.max(0, Math.min(1, value.x)), y = Math.max(0, Math.min(1, value.y));
   return {x, y, width: Math.max(0, Math.min(1 - x, value.width)), height: Math.max(0, Math.min(1 - y, value.height))};
 }
@@ -22,7 +22,7 @@ export function normalizedResearchRegion(value: ResearchImageRegion): ResearchIm
 export function cropResearchCanvas(canvas: HTMLCanvasElement, page: number, requested: ResearchImageRegion, kind: 'page' | 'region'): ResearchImageSelection {
   const region = normalizedResearchRegion(requested);
   const sourceWidth = Math.round(canvas.width * region.width), sourceHeight = Math.round(canvas.height * region.height);
-  if (!canvas.width || !canvas.height || sourceWidth < 12 || sourceHeight < 12) throw new Error('框选区域太小，请框住完整文字或图表。');
+  if (!canvas.width || !canvas.height || sourceWidth < 12 || sourceHeight < 12) throw new Error('页面图像太小，无法辨认内容。请核对原文清晰度。');
   const density = Math.min(1, Math.sqrt(RESEARCH_OCR_MAX_PIXELS / (sourceWidth * sourceHeight)), 3000 / Math.max(sourceWidth, sourceHeight));
   const output = document.createElement('canvas');
   output.width = Math.max(1, Math.round(sourceWidth * density)); output.height = Math.max(1, Math.round(sourceHeight * density));
@@ -92,7 +92,7 @@ export async function recognizeResearchImage(image: ResearchImageSelection, opti
     const result = await waitFor(worker.recognize(image.dataUrl, {}, {text: true, blocks: true}));
     cancelled();
     const output = researchOcrResultFromData(image, result.data);
-    if (!output.text || !output.words.length) throw new Error('没有识别到清晰的文字，请放大页面或框选更清晰的区域后重试。');
+    if (!output.text || !output.words.length) throw new Error('没有识别到清晰的文字，请核对原页或使用清晰度更高的 PDF。');
     options.onProgress?.(1, '识别完成');
     return output;
   } finally {

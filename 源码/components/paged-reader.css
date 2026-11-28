@@ -1,0 +1,113 @@
+.paged-reader{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;height:100%;position:relative;overflow:hidden;color:var(--app-ink,#273d34)}
+.paged-reader-viewport{flex:1;min-height:0;overflow:hidden;overscroll-behavior:none;overflow-anchor:none;position:relative;touch-action:none}
+.paged-reader-stack{height:100%;width:100%;padding:12px 16px;box-sizing:border-box;overflow:hidden}
+.paged-reader-paper{box-sizing:border-box;margin:0 auto;width:min(100%,var(--paged-paper-width,860px));height:var(--paged-paper-height,600px);padding:28px 36px;background:var(--reading-paper-fill,var(--app-surface,#fbfaf5));border:1px solid var(--app-line,#e1e5d9);border-radius:3px;box-shadow:0 2px 8px #142c1b08;position:relative;overflow:hidden}
+.paged-reader-paper:last-child{margin-bottom:0}
+.paged-reader-content{box-sizing:border-box;min-width:0;overflow:visible;color:inherit;text-align:start;white-space:normal}
+.paged-reader-content p[data-paged-paragraph]{display:block;margin:0 0 .95em;padding:0;border:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:inherit;font-size:inherit;orphans:2;widows:2}
+.paged-reader-content p[data-continuation=true]{text-indent:0!important}
+.paged-reader-content p[data-continuing=true]{margin-bottom:0!important}
+.paged-reader-extra{break-inside:avoid;page-break-inside:avoid;max-width:100%}
+.paged-reader-extra img{max-height:calc(var(--paged-content-height,540px) - 100px)!important;object-fit:contain;max-width:100%}
+.paged-reader-heading{break-after:avoid;break-inside:avoid}
+.paged-reader-footer{display:flex;align-items:center;justify-content:center;gap:18px;flex-shrink:0;height:44px;min-height:44px;box-sizing:border-box;padding:4px 12px;background:var(--app-surface,#fbfaf5);border-top:1px solid var(--app-line,#e1e5d9);font:12px/1.5 Arial,"Microsoft YaHei",sans-serif;color:var(--app-muted,#7d887b);user-select:none}
+.paged-reader-footer button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:var(--app-accent,#254f43);padding:7px 9px;border-radius:5px;cursor:pointer;font:inherit;min-height:32px}
+.paged-reader-footer button:hover{background:var(--app-soft,#ecf0e5)}
+.paged-reader-footer button:disabled{opacity:.4;cursor:default}
+.paged-reader-footer button[aria-pressed=true]{background:var(--app-soft,#ecf0e5);outline:1px solid var(--app-accent,#254f43)}
+.paged-reader-footer button:focus-visible{outline:2px solid var(--app-accent,#254f43);outline-offset:2px}
+.paged-reader-counter{min-width:108px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paged-reader-hint{font-size:10px;color:var(--app-muted,#7d887b);margin-left:auto;max-width:235px;line-height:1.5}
+.paged-reader-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;contain:layout style;overflow:hidden;width:1px;height:1px}
+.paged-reader-measure .paged-reader-content{column-fill:auto;column-gap:0;max-width:none!important;padding:0!important;margin:0!important}
+@media(max-width:700px){.paged-reader-stack{padding:8px 8px}.paged-reader-paper{padding:20px 18px;margin-bottom:0}.paged-reader-footer{gap:3px;height:44px;min-height:44px;padding:3px 5px}.paged-reader-footer button{padding:7px 6px;min-height:36px}.paged-reader-counter{min-width:85px;font-size:11px}.paged-reader-hint{display:none}}
+
+.paged-reader-before{break-inside:auto;page-break-inside:auto}
+
+.paged-reader-viewport:focus{outline:none}
+.paged-reader-viewport[data-page-edge-hover]{cursor:pointer}
+.paged-reader-slide-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.paged-reader-selection-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.paged-reader-selection-layer>span{position:absolute;background:rgba(89,157,131,.28);border-radius:2px;pointer-events:none}
+.paged-reader[data-selection-phase=extending] .paged-reader-paper{cursor:text}
+@media(max-width:700px){.paged-reader[data-selection-phase=extending] .paged-reader-counter{display:none}.paged-reader[data-selection-phase=extending] .paged-reader-hint{display:block;max-width:145px;font-size:9px;margin-left:3px}}
+
+.paged-reader-footer button{white-space:nowrap}
+.paged-reader[data-compact=true] .paged-reader-footer{gap:4px;padding-inline:5px}
+.paged-reader[data-compact=true] .paged-reader-counter{min-width:85px;font-size:11px}
+.paged-reader[data-compact=true] .paged-reader-hint{display:none}
+.paged-reader[data-compact=true]:is([data-selection-phase=extending],[data-selection-phase=awaiting-start]) .paged-reader-counter{display:none}
+.paged-reader[data-compact=true]:is([data-selection-phase=extending],[data-selection-phase=awaiting-start]) .paged-reader-hint{display:block;flex:1;min-width:0;max-width:160px;font-size:10px;margin-left:4px}
+
+.paged-reader-horizontal-controls{position:absolute;top:0;left:50%}
+
+.paged-reader[data-phone="true"] .paged-reader-footer {
+  display: grid;
+  grid-template-columns: 48px 48px minmax(48px,1fr) 48px minmax(64px,auto);
+  width: 100%;
+  max-width: 590px;
+  min-height: 52px;
+  height: 52px;
+  gap: 0;
+  margin-inline: auto;
+  padding: 0 4px;
+}
+
+.paged-reader[data-phone="true"] .paged-reader-footer button,
+.paged-reader-touch-hint button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 4px;
+  touch-action: manipulation;
+}
+
+.paged-reader-page-jump {
+  font-variant-numeric: tabular-nums;
+}
+
+.paged-reader[data-phone="true"][data-immersive="true"] .paged-reader-footer {
+  display: none;
+}
+
+.paged-reader-touch-hint {
+  position: absolute;
+  z-index: 3;
+  inset: 8px 8px auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-ink);
+  box-shadow: 0 4px 14px #112b2022;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.paged-reader-touch-hint button {
+  margin-inline-start: auto;
+  border: 0;
+  background: transparent;
+  color: var(--app-accent);
+  font-weight: 650;
+  pointer-events: auto;
+}
+
+.paged-reader[data-phone="true"] .paged-reader-horizontal-controls {
+  z-index: 4;
+  background: var(--app-surface);
+}
+
+.paged-reader[data-phone="true"] .paged-reader-horizontal-controls :is([role="slider"],button) {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+.paged-reader-jump-sheet input[type="range"] {
+  width: 100%;
+  min-height: 48px;
+  accent-color: var(--app-accent);
+}

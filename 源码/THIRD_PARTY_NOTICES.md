@@ -1,5 +1,9 @@
 # Third-party notices
 
+Local semantic indexing: intfloat/multilingual-e5-small (Microsoft, MIT), with Xenova ONNX q8 conversion pinned at 761b726dd34fb83930e26aab4e9ac3899aa1fa78. Source model: https://huggingface.co/intfloat/multilingual-e5-small; conversion: https://huggingface.co/Xenova/multilingual-e5-small. Complete upstream license: public/vendor/licenses/multilingual-e5.txt. Downloaded weights are excluded from source control and are reproduced with `npm run embeddings:prepare`; expected sizes and SHA-256 values are in lib/local-assist/embedding-model-manifest.ts.
+
+Transformers.js 3.8.1 (Hugging Face, Apache-2.0) and its ONNX Runtime Web backend (Microsoft, MIT) run the local embedder in an isolated Web Worker. Complete licenses: public/vendor/licenses/transformers-js.txt and public/vendor/licenses/onnxruntime.txt. No document text is sent to a model hosting service by this local embedding path.
+
 @noble/hashes 2.4.0: Copyright (c) 2022 Paul Miller, MIT. Used for incremental SHA-256 file integrity checks in a browser Worker, avoiding whole-file copies. Complete license: public/vendor/licenses/noble-hashes.txt. Upstream: https://github.com/paulmillr/noble-hashes.
 
 EPUB.js: Copyright (c) 2013 FuturePress, BSD-2-Clause. Complete license: public/vendor/licenses/epubjs.txt.

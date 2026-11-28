@@ -1,0 +1,149 @@
+/* Each skin supplies the picture and pigments for the same responsive banner. */
+html:root[data-app-skin][data-app-theme] {
+  --continue-art: var(--shelf-landscape-image, url('/skins/ink-study/continue.webp'));
+  --continue-tint: transparent;
+  --continue-paper: var(--app-surface);
+  --continue-icon: var(--app-selected);
+  --continue-icon-ink: var(--app-accent);
+  --continue-action: var(--app-accent);
+  --continue-action-ink: var(--app-action-ink, white);
+  --continue-position: center;
+  --continue-phone-position: var(--continue-position);
+
+  &[data-app-theme="dark"] {
+    --continue-tint: color-mix(in srgb, var(--app-bg) 32%, transparent);
+  }
+  &[data-app-skin="ink-study"] {
+    --continue-position: 67% 58%;
+    --continue-phone-position: 78% 58%;
+  }
+  &[data-app-skin="ink-study"]:not([data-app-theme="dark"]) {
+    --continue-art: url('/skins/ink-study/continue-day.webp');
+    --continue-position: 72% 55%;
+    --continue-phone-position: 84% 58%;
+  }
+  &[data-app-skin="ink-wash"] { --continue-position: 70% 78%; }
+  &[data-app-skin="mucha-garden"] { --continue-position: 81% 74%; }
+  &[data-app-skin="xijie-print"] {
+    --continue-position: 40% 100%;
+    --continue-phone-position: 23% 100%;
+    --continue-action: var(--xijie-plaque);
+    --continue-action-ink: var(--xijie-plaque-ink);
+  }
+  &[data-app-skin="neon-dusk"] { --continue-position: 50% 61%; }
+  &[data-app-skin="jade-ferry"] {
+    --continue-position: 68% 67%;
+    --continue-action: var(--ferry-tab);
+    --continue-action-ink: var(--ferry-tab-ink);
+  }
+  &[data-app-skin="summer-coast"] {
+    --continue-position: 59% 47%;
+    --continue-phone-position: 65% 50%;
+    --continue-paper: var(--coast-shell);
+    --continue-tint: var(--coast-banner-tint);
+    --continue-action: var(--coast-plaque);
+    --continue-action-ink: var(--coast-plaque-ink);
+  }
+
+  .reading-shelf .reading-shelf-continue {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--app-line);
+    border-radius: 8px 12px 8px 8px;
+    background: var(--continue-paper);
+    color: var(--app-ink);
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 0 34%;
+      pointer-events: none;
+      background: linear-gradient(var(--continue-tint) 0 0), var(--continue-art) var(--continue-position) / cover no-repeat;
+      mask-image: linear-gradient(90deg, transparent, #000 29%);
+    }
+  }
+  .reading-shelf .reading-shelf-continue {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 35%) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: start;
+    gap: 12px 16px;
+    width: 100%;
+    height: auto;
+    min-height: clamp(170px, 18vw, 225px);
+    padding: 22px clamp(18px, 2.4vw, 36px);
+    text-align: start;
+
+    & > span:nth-child(2) {
+      grid-area: 1 / 2;
+      min-width: 0;
+    }
+    & strong {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      color: var(--app-ink);
+      font-size: clamp(21px, 2.1vw, 32px);
+      line-height: 1.23;
+    }
+    & > span:nth-child(2) > span { color: var(--app-muted); }
+    & > span:last-child {
+      grid-area: 2 / 2;
+      justify-self: start;
+      width: fit-content;
+      margin: 0;
+      padding: 11px 14px;
+      font-size: 13px;
+      background: var(--continue-action);
+      color: var(--continue-action-ink);
+      border-radius: 5px;
+    }
+  }
+  .reading-shelf .reading-shelf-continue-icon {
+    grid-area: 1 / 1;
+    width: 38px;
+    height: 48px;
+    background: var(--continue-icon);
+    color: var(--continue-icon-ink);
+    border-radius: 4px 9px 9px 4px;
+    box-shadow: inset 3px 0 color-mix(in srgb, var(--continue-icon-ink) 26%, transparent);
+  }
+
+  &[data-mobile-layout] {
+    .reading-shelf .reading-shelf-continue {
+      grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
+      min-height: 144px;
+      gap: 10px 0;
+      padding: 16px 12px;
+
+      & strong { font-size: 18px; }
+      & > span:nth-child(2), & > span:last-child { grid-column: 1; }
+      & > span:nth-child(2) > span {
+        display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.4;
+      }
+      & > span:last-child {
+        padding: 0;
+        color: var(--app-accent);
+        background: transparent;
+      }
+    }
+    .reading-shelf .reading-shelf-continue-icon { display: none; }
+    .reading-shelf .reading-shelf-continue::before {
+      inset-inline-start: 37%;
+      /* Keep the end of the text column readable, including pale artwork at night. */
+      mask-image: linear-gradient(90deg, transparent 8%, rgb(0 0 0 / 16%) 24%, #000 47%);
+      background-position: center, var(--continue-phone-position);
+    }
+  }
+}

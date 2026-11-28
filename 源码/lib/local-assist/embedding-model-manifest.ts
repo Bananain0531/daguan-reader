@@ -1,0 +1,18 @@
+/** Pinned, public model assets. Only these files may be loaded by the local embedder. */
+export const EMBEDDING_MODEL_ID = 'Xenova/multilingual-e5-small';
+export const EMBEDDING_MODEL_REVISION = '761b726dd34fb83930e26aab4e9ac3899aa1fa78';
+export const EMBEDDING_DIMENSIONS = 384;
+export const LOCAL_EMBEDDING_REVISION = `e5-small:${EMBEDDING_MODEL_REVISION}:q8:mean-mask:l2:v1`;
+export const EMBEDDING_ASSET_ROOT = '/vendor/embeddings/';
+export const EMBEDDING_FILES = [
+  {name:'config.json',size:658,sha256:'cb99455288675345e1a4f411438d5d0adbba5fbd3a67ea4fb03c015433b996c1'},
+  {name:'tokenizer_config.json',size:443,sha256:'a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b'},
+  {name:'special_tokens_map.json',size:167,sha256:'d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7'},
+  {name:'tokenizer.json',size:17082730,sha256:'0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39'},
+  {name:'onnx/model_quantized.onnx',size:118308185,sha256:'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193'},
+] as const;
+export const EMBEDDING_DOWNLOAD_BYTES = EMBEDDING_FILES.reduce((sum,file)=>sum+file.size,0);
+export type EmbeddingModelState = {
+  status:'idle'|'loading'|'ready'|'error'; progress:number; downloadedBytes:number;
+  totalBytes:number; message:string; error?:string;
+};

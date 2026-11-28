@@ -1,0 +1,72 @@
+.reader-directory.zh-directory {
+  position: absolute; inset: 0 auto 0 0; z-index: 26;
+  display: flex; flex-direction: column; width: 280px; max-width: 90%; min-height: 0;
+  border: 0; border-right: 1px solid var(--app-line);
+  background: var(--app-surface); color: var(--app-ink);
+  box-shadow: 10px 0 35px #102a201c;
+  --zh-paper: var(--app-surface); --zh-line: var(--app-line); --zh-ink: var(--app-ink);
+  --zh-muted: var(--app-muted); --zh-soft: var(--app-soft); --zh-green: var(--app-accent);
+}
+.reader-directory .zh-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 21px 21px 17px; }
+.reader-directory .zh-panel-heading h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.reader-directory .zh-panel-heading button { display: grid; place-items: center; padding: 5px; color: var(--app-muted); }
+.reader-directory .zh-panel-tabs { display: flex; flex: none; margin: 0 20px 15px; border-bottom: 1px solid var(--app-line); }
+.reader-directory .zh-panel-tabs button { flex: 1; padding: 10px 3px 12px; border-bottom: 2px solid transparent; color: var(--app-muted); font-size: 12px; }
+.reader-directory .zh-panel-tabs button[aria-selected=true] { border-color: var(--app-accent); color: var(--app-accent); font-weight: 600; }
+.reader-directory .zh-search { display: flex; flex: none; align-items: center; gap: 9px; margin: 0 15px 14px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 6px; color: var(--app-muted); background: var(--app-surface); }
+.reader-directory .zh-search input { background: transparent; width: 100%; min-width: 0; color: var(--app-ink); font-size: 12px; }
+.reader-directory .zh-search:focus-within { border-color: var(--app-accent); }
+.reader-directory .zh-search input:focus { outline: none; }
+.reader-directory .zh-search-results { flex: 1; overflow: auto; padding: 0 17px; }
+.reader-directory .zh-search-results > button { display: block; width: 100%; padding: 13px 0; border-bottom: 1px solid var(--app-line); text-align: left; }
+.reader-directory .zh-search-results small, .reader-directory .book-nav-number { font-size: 10px; color: var(--app-muted); }
+.reader-directory .zh-search-results p, .reader-directory .directory-hint { font-size: 12px; line-height: 1.8; margin: 8px 0; overflow-wrap: anywhere; }
+.reader-directory .book-nav { flex: 1; overflow: auto; padding: 0 12px; }
+.reader-directory .book-nav-tree { max-height: none; }
+.reader-directory .book-nav-heading { display: none; }
+.reader-directory .book-nav-information { margin: 0 0 8px; }
+.reader-directory .book-nav-chapters, .reader-directory .directory-sections { list-style: none; padding: 0; margin: 0; gap: 0; }
+.reader-directory .directory-sections { flex: 1; overflow: auto; padding-inline: 12px; }
+.reader-directory .book-nav-row button, .reader-directory .directory-sections li button {
+  width: 100%; display: flex; align-items: baseline; gap: 11px; padding: 13px 10px; border: 0; border-radius: 5px; text-align: left; font-size: 12px; line-height: 1.8;
+}
+.reader-directory .directory-sections li small { min-width: 16px; font-size: 10px; color: var(--app-muted); }
+.reader-directory li button[aria-current] { background: var(--app-soft); color: var(--app-accent); font-weight: 600; }
+.reader-directory .book-nav-current-dot, .reader-directory .book-nav-chapter-current:before { display: none; }
+.reader-directory .directory-footer { flex: none; margin: 10px 15px 16px; font-size: 12px; }
+.reader-directory .directory-hint, .reader-directory .directory-page-jump { margin: 0 15px 14px; }
+.reader-directory .directory-page-jump { display: flex; align-items: center; gap: 8px; color: var(--app-muted); font-size: 12px; }
+.directory-page-jump input { width: 5em; padding: 7px; border: 1px solid var(--app-line); border-radius: 6px; }
+.directory-page-jump button { padding: 8px; color: var(--app-accent); }
+.reader-directory-trigger[aria-expanded=true] { background: var(--app-selected); color: var(--app-accent); }
+html[data-mobile-layout] [data-reader-view=reader] .reader-directory.zh-directory {
+  position: absolute; inset: auto 0 0; z-index: 34; width: 100%; max-width: none;
+  height: var(--mobile-reader-panel-height, min(78%, 640px)); border: 1px solid var(--app-line); border-bottom: 0; border-radius: 20px 20px 0 0;
+  background: var(--mobile-panel-glass,var(--app-surface)); box-shadow: 0 -10px 32px #171a1b26;
+}
+html[data-mobile-layout] .reader-directory .zh-panel-heading { padding: 13px 17px 11px; }
+html[data-mobile-layout] .reader-directory .zh-panel-heading .mobile-book-panel-expand { margin-inline-start: auto; }
+html[data-mobile-layout] .reader-directory .zh-panel-heading button, html[data-mobile-layout] .reader-directory .zh-panel-tabs button,
+html[data-mobile-layout] .reader-directory .zh-search-results > button, html[data-mobile-layout] .reader-directory .directory-sections li button { min-height: 48px; }
+
+@media (min-width: 768px) {
+  html:not([data-mobile-layout]) :is(.book-reader-toolbar, .zh-reader-toolbar),
+  html:not([data-mobile-layout]) .research-app .research-workspace .rpv-toolbar.research-reading-toolbar {
+    height: 56px; min-height: 56px; padding-inline: 26px;
+  }
+  html:not([data-mobile-layout]) .research-app .research-workspace { --research-toolbar-height: 56px; }
+  html:not([data-mobile-layout]) .reader-nav-start { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  html:not([data-mobile-layout]) [data-reader-view=reader] .reader-nav-start > button:first-child {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; min-height: 36px; height: 36px; padding: 8px; font-size: 12px;
+  }
+  html:not([data-mobile-layout]) .reader-nav-start > button:first-child > svg { width: 18px; height: 18px; }
+  html:not([data-mobile-layout]) [data-reader-view=reader] .reader-nav-start > .reader-directory-trigger {
+    display: inline-grid; place-items: center; flex: none; min-width: 35px; width: 35px; min-height: 36px; height: 36px; padding: 0;
+  }
+  html:not([data-mobile-layout]) .reader-nav-start > :is(.research-toolbar-title, span[title]) { margin-left: 0; padding-inline: 8px; font-size: 12px; }
+}
+html:not([data-mobile-layout]) .research-workspace .rpv-viewer > .reader-directory {
+  inset-block-start: var(--research-toolbar-height,52px);
+}
+html[data-mobile-layout] .research-app .rpv-phone-toolbar { min-height: 52px; padding-inline: 6px; }
+html[data-mobile-layout] .research-app .rpv-phone-navigation > button { min-width: 48px; }

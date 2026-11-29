@@ -34,9 +34,11 @@ type Store=ReadingConversations<Conversation>;
 type Props={ownerId?:string;active:boolean;book:ReaderBook;chapter?:number;revision:string;readOnlyPreview:boolean;sentence:string;anchor:TextAnchor|null;quoteRequest?:number;selectionIntent?:'question'|'depth';boundary?:Point;settings:AnalysisSettings;mode:'demo'|'deepseek';model:string;providerRevision?:string;ready:boolean;settingsBusy:boolean;onClearSelection:()=>void;onToggleSpoilers:(enabled:boolean)=>void;onLocate:(point:ReadingCutoff)=>void};
 const stopped='本次回答已停止，已收到的内容保留，可重试。';
 const singlePlotId=String.raw`c\d+-?p\d+(?:-?(?:s|o)\d+(?:-?e\d+)?)?`;
-const plotIdList=String.raw`(?:原文\s*[：:]?\s*)?${singlePlotId}(?:\s*(?:[,，、;；/／~～\-—–]|以及|和|与|及|至)\s*${singlePlotId})*`;
+const plotIdPrefix=String.raw`(?:(?:原文|片段|证据|依据|引文|引用|出处|来源|参见|见)\s*[：:#]?\s*)?`;
+const plotIdList=String.raw`${plotIdPrefix}${singlePlotId}(?:\s*(?:[,，、;；/／~～\-—–]|以及|和|与|及|至)\s*${plotIdPrefix}${singlePlotId})*`;
 const plotInlineIdRegex=new RegExp(String.raw`\s*(?:\[\s*${plotIdList}\s*\]|（\s*${plotIdList}\s*）|\(\s*${plotIdList}\s*\)|\b${singlePlotId}(?:\s*[,，、;；]\s*${singlePlotId})*\b)[ \t]*`,'gi');
-const cleanInlineIds=(text:string)=>text.replace(plotInlineIdRegex,'').replace(/([。！？；，]) +/g,'$1');
+const plotEmptyBracketsRegex=/\s*(?:\[\s*[,，、;；:：\-—–/／.~～]*\s*\]|【\s*[,，、;；:：\-—–/／.~～]*\s*】|（\s*[,，、;；:：\-—–/／.~～]*\s*）|\(\s*[,，、;；:：\-—–/／.~～]*\s*\))[ \t]*/g;
+const cleanInlineIds=(text:string)=>text.replace(plotInlineIdRegex,'').replace(plotEmptyBracketsRegex,'').replace(/([。！？；，]) +/g,'$1');
 const validChatQuote=(v:unknown):ChatQuote|null=>v&&typeof v==='object'&&(v as ChatQuote).role&&((v as ChatQuote).role==='user'||(v as ChatQuote).role==='assistant')&&typeof (v as ChatQuote).text==='string'&&(v as ChatQuote).text.trim()?{role:(v as ChatQuote).role,text:(v as ChatQuote).text.trim().slice(0,1000)}:null;
 const empty=():Conversation=>({turns:[],draft:'',source:null,chatQuote:null});
 function restoreData(data:Partial<Conversation>|null|undefined):Conversation{

@@ -3,7 +3,7 @@ import type {ChinesePosition, ChineseRange} from './chinese-types';
 import type {AnalysisResult} from './analysis-types';
 import type {ProviderActivity} from './local-assist/provider-activity';
 
-export const chineseAnalysisVersion = 'chinese-reading-3';
+export const chineseAnalysisVersion = 'chinese-reading-4';
 export const maxChineseEvidenceSources=500;
 export const maxChineseEvidenceCharacters=70000;
 export const chineseStreamType = 'application/vnd.transight.chinese+ndjson';

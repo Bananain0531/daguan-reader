@@ -1,0 +1,14 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/provider-credentials/android/.tauri/
+src-tauri/provider-credentials/android/.gradle/
+src-tauri/provider-credentials/android/build/
+test-results/
+*.log
+*.key
+*.keystore
+.env*
+.dev.vars*
+/src-tauri/WebView2Loader.dll

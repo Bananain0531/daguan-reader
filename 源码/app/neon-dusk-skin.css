@@ -1,0 +1,304 @@
+/* 霓虹暮色: centered city-pop artwork with defined silhouettes and localized glow. */
+html:root[data-app-skin="neon-dusk"][data-app-theme] {
+  --app-bg: #f2e8f4;
+  --app-surface: #fbf4fc;
+  --app-soft: #ead9ee;
+  --app-ink: #39243e;
+  --app-muted: #725579;
+  --app-line: #d0b4d5;
+  --app-accent: #96396e;
+  --app-selected: #efcee3;
+  --app-reading-paper: #f8f0fa;
+  --app-action: #96396e;
+  --app-action-ink: #fff5fb;
+  --app-brand-surface: #693c76;
+  --app-brand-ink: #fff2fb;
+  --app-cover-blue: #735092;
+  --app-cover-clay: #9b426f;
+  --app-progress: #a24585;
+  --app-danger: #a52c52;
+  --app-danger-soft: #f6dbe6;
+  --app-shadow: 0 12px 32px #552b6b1c;
+  --primary: var(--app-action);
+  --primary-foreground: var(--app-action-ink);
+  --ring: var(--app-accent);
+  --neon-rail: #e8d8ed;
+  --neon-halo: #b04e87;
+  --neon-violet: #7763ac;
+  --neon-tint: #eeddf3;
+  --library-rail: var(--neon-rail);
+  --library-rail-active: var(--app-selected);
+  --library-continue: var(--app-surface);
+  --skin-scene-wash: linear-gradient(#f2e8f4fa 0%, #f2e8f4db 22%, #f2e8f480 48%, #f2e8f41a 100%);
+  --mobile-skin-page-wash: linear-gradient(#f2e8f4fa, #f2e8f4f0 62%, #f2e8f4bd);
+  --skin-shelf-position: center bottom;
+  --skin-mobile-position: center bottom;
+  --shelf-jacket-art: url('/skins/neon-dusk/scene.webp');
+  --neon-rail-wash: linear-gradient(var(--neon-rail) 66%, #e8d8ede6);
+  --neon-page-wash: linear-gradient(var(--app-bg) 50%, #f2e8f4ed);
+}
+
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] {
+  --app-bg: #21172f;
+  --app-surface: #30203d;
+  --app-soft: #422b50;
+  --app-ink: #f6e8f6;
+  --app-muted: #cfb4d4;
+  --app-line: #6d477a;
+  --app-accent: #f4a1cf;
+  --app-selected: #5a3257;
+  --app-reading-paper: #2b2037;
+  --app-action: #f4a1cf;
+  --app-action-ink: #3c1b39;
+  --app-brand-surface: #654276;
+  --app-brand-ink: #fff2fb;
+  --app-cover-blue: #60457f;
+  --app-cover-clay: #8b3c69;
+  --app-progress: #e38abb;
+  --app-danger: #ffb1c3;
+  --app-danger-soft: #56263e;
+  --app-shadow: 0 12px 32px #130a214d;
+  --neon-rail: #4c3966;
+  --neon-halo: #e79dcd;
+  --neon-violet: #b4a3e6;
+  --neon-tint: #48344f;
+  --skin-scene-wash: linear-gradient(#21172ffa 0%, #21172fdb 22%, #21172f85 52%, #21172f66 100%);
+  --mobile-skin-page-wash: linear-gradient(#21172ffc, #21172ff0 62%, #21172fc9);
+  --neon-rail-wash: linear-gradient(165deg, #4c3966 0%, #59406b 48%, #714963 100%);
+  --neon-page-wash: linear-gradient(var(--app-bg) 50%, #21172fed);
+}
+
+/* The skyline fills the library; its softness never applies to text or controls. */
+html:root[data-app-skin="neon-dusk"] .reading-shelf::before {content: none; animation: none;}
+html:root[data-app-skin="neon-dusk"] .reader-app-header {background: var(--neon-rail); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"]:not([data-mobile-layout]) .reader-app-header.is-library {
+  background: var(--neon-rail-wash), url('/skins/neon-dusk/scene.webp') 28% bottom / auto 310px no-repeat var(--neon-rail);
+  border-right: 1px solid var(--app-line);
+}
+html:root[data-app-skin="neon-dusk"] .library-brand > svg {color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] .reader-app-header .reading-mode-nav > [aria-current=page] {background: var(--app-selected); color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] .reader-app-header .reading-mode-nav > [aria-current=page] > svg {color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] .mobile-library-nav {background: var(--neon-rail); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] .mobile-library-nav button[aria-current=page] {color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] .mobile-library-nav button[aria-current=page]::before {background: var(--app-accent);}
+/* Dusk colors belong to navigation only; the shelf and reading surfaces keep their palette. */
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] :is(.reader-app-header,.mobile-library-nav) {
+  --library-rail-ink: #fff1fb;
+  --library-rail-muted: #ecdae9;
+  --library-rail-active: #e7accc;
+  --app-ink: #fff1fb;
+  --app-muted: #ecdae9;
+  --app-accent: #ffd0e9;
+  --app-soft: #664975;
+  --app-selected: #e7accc;
+  --app-line: #946e9a;
+  background: var(--neon-rail-wash);
+  color: var(--library-rail-ink);
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] body .reader-app-header .reading-mode-nav > [aria-current=page] {background: var(--library-rail-active); color: #442039;}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] body .reader-app-header .reading-mode-nav > [aria-current=page] > svg {color: inherit;}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] .reader-app-header :is(.reading-mode-nav-label,.reading-mode-nav-label > span) {color: inherit;}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] .reader-app-header .reading-mode-nav > :is(a,[aria-current=page]) > span {color: inherit;}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] .reader-app-header:not(.is-library) :is(.reading-mode-nav > a:hover,.app-header-actions > button:hover) {background: var(--app-soft); color: var(--app-ink);}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"] .reader-app-header.is-library .app-header-actions > .app-import-trigger {background: #664975 !important; color: #fff1fb !important;}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"][data-mobile-layout] body .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {background: transparent; color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"][data-app-theme="dark"][data-mobile-layout] .mobile-library-nav button[aria-current=page] svg {background: var(--app-selected); color: #442039;}
+html:root[data-app-skin="neon-dusk"] .reading-shelf .reading-shelf-tools > :is(label:first-child,select,div:has(button)) {background: var(--app-surface); border-color: var(--app-line); border-radius: 10px;}
+html:root[data-app-skin="neon-dusk"] .reading-shelf .reading-shelf-tools > label:first-child > svg {color: var(--app-muted);}
+
+/* City-pop record sleeves. The photo sleeve, vinyl and sunset print have
+   separate compositions; the book title always occupies the quiet area. */
+html:root[data-app-skin="neon-dusk"] .reading-shelf .reading-shelf-card {background: var(--app-surface); border-radius: 12px;}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card {
+  --sleeve-base: #523452;
+  --sleeve-ink: #fff5fe;
+  --sleeve-art:
+    linear-gradient(160deg, #452d50 5%, #442d50ee 38%, #4b2b5270 69%, #40284080),
+    var(--shelf-jacket-art) 56% 66% / cover;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) {
+  --sleeve-base: #443352;
+  --sleeve-art:
+    linear-gradient(110deg, #48334ee6, #44334d77 68%, transparent),
+    radial-gradient(circle at 106% 98%, #efb4be 0 6%, #6b466f 6.5% 13%, transparent 13.5%),
+    repeating-radial-gradient(circle at 106% 98%, #6f5883 0 2px, #4b3a60 3px 5px) right bottom / 100% 100%;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) {
+  --sleeve-base: #e9afc6;
+  --sleeve-ink: #472840;
+  --sleeve-art:
+    linear-gradient(155deg, #f2ccda 18%, #edbed3e8 56%, transparent 95%),
+    repeating-linear-gradient(-17deg, #b990ba 0 4px, #e7b2c8 5px 12px);
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-slot:nth-child(4n) > :where(.reading-shelf-card) {
+  --sleeve-art:
+    linear-gradient(125deg, #503751 8%, #4a3352e8 37%, #52345765 78%),
+    var(--shelf-jacket-art) 88% 24% / 190% auto;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover {
+  border-radius: 10px 10px 0 0;
+  background: var(--sleeve-base);
+  color: var(--sleeve-ink);
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover::before {
+  background: var(--sleeve-art);
+  opacity: 1;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover > :is(h2,.reading-shelf-author,.reading-shelf-format) {
+  color: var(--sleeve-ink);
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-cover > h2 {
+  font-family: var(--app-ui-font, "Segoe UI", sans-serif);
+  font-weight: 650;
+  letter-spacing: -.018em;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-cover .reading-shelf-format {
+  background: color-mix(in srgb, var(--sleeve-base) 88%, transparent);
+  border-color: color-mix(in srgb, var(--sleeve-ink) 55%, transparent);
+  border-radius: 3px;
+  opacity: 1;
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-author {
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sleeve-base) 88%, transparent);
+}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover::after {content: none;}
+html:root[data-app-skin="neon-dusk"] .reading-shelf :is(.reading-shelf-detail,.reading-shelf-position,.reading-shelf-card-actions) {padding-inline: 14px;}
+html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-progress {margin-inline: 14px; background: var(--app-soft);}
+html:root[data-app-skin="neon-dusk"] .reading-shelf .shelf-import {background: var(--app-surface); color: var(--app-accent); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] .reading-shelf .shelf-import:hover:not(:disabled) {background: var(--app-selected); border-color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] .reading-shelf :is(.research-shelf-local,.zh-shelf-footnote,.reading-shelf-empty) {width: fit-content; max-width: 100%; padding: 8px 12px; background: var(--app-surface); border-radius: 8px; color: var(--app-muted);}
+
+/* Sheets and their inner layers share a surface, including the backup gutter. */
+html:root[data-app-skin="neon-dusk"] :is([data-slot=sheet-content],[data-slot=dialog-content],.reader-assistant) {color: var(--app-ink); background-color: var(--app-surface); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] .local-data-sheet[data-slot=sheet-content] {background: var(--app-surface); color: var(--app-ink); border: 0;}
+html:root[data-app-skin="neon-dusk"] .local-data-sheet > .local-data-body {background: transparent;}
+html:root[data-app-skin="neon-dusk"] .local-data-sheet .local-data-section {background: transparent; border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] .local-data-sheet :is(.local-data-export,.local-data-import) {background: transparent; border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] .local-data-sheet .local-import-choice {background: var(--app-soft); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] :is(.local-data-sheet,.reading-settings-sheet)::after {content: none;}
+html:root[data-app-skin="neon-dusk"] .reader-assistant .reader-assistant-nav {background: var(--app-soft); border-color: var(--app-line);}
+html:root[data-app-skin="neon-dusk"] :is(.desktop-records-page,.mobile-hub-page) {background: var(--neon-page-wash), url('/skins/neon-dusk/scene.webp') center bottom / cover no-repeat var(--app-bg);}
+
+/* The rail uses backlit switches; the small paired reflections repeat on
+   the mobile dock, the toolbar settings key and the selected panel tab. */
+html:root[data-app-skin="neon-dusk"][data-app-theme] {
+  .reader-app-header.is-library .library-brand > svg {
+    padding: 4px;
+    box-sizing: content-box;
+    border-radius: 9px;
+    color: var(--app-accent);
+    background: color-mix(in srgb, var(--app-soft) 78%, transparent);
+    box-shadow: inset 0 0 0 1px var(--app-line), inset 0 -3px 0 var(--neon-halo);
+  }
+  &:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > [aria-current="page"] {
+    border-radius: 6px 16px 6px 6px;
+    background-image: linear-gradient(122deg, transparent 73%, #ffffff25 73% 78%, transparent 78% 81%, #ffffff36 81% 84%, transparent 84%);
+    box-shadow: inset 3px 0 0 var(--neon-halo), inset 0 1px 0 #ffffff40;
+  }
+  .mobile-library-nav button[aria-current="page"] > svg,
+  &[data-mobile-layout] .reader-app-header.is-library .reading-mode-nav > [aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--neon-halo);
+    border-radius: 5px 9px 5px 5px;
+  }
+  .reading-shelf .reading-shelf-count {
+    border-radius: 20px;
+    color: var(--app-accent);
+    background: var(--app-surface);
+    box-shadow: inset 0 0 0 1px var(--app-line);
+    padding: 4px 10px;
+  }
+  .reading-shelf .shelf-import {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--neon-violet) 36%, transparent);
+  }
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.rpv-phone-toolbar,.mobile-book-toolbar) {
+    background-color: var(--app-surface);
+    background-image: linear-gradient(114deg, var(--neon-tint), var(--app-surface) 43%, var(--app-surface) 72%, var(--neon-tint));
+    border-color: var(--app-line);
+  }
+  body [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar) .desktop-reading-settings {
+    background-color: var(--app-surface);
+    color: var(--app-accent);
+    border-radius: 6px 11px 6px 6px;
+    box-shadow: inset 0 0 0 1px var(--app-line), inset 0 -2px 0 var(--neon-halo);
+  }
+  [data-reader-view="reader"] :is(.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.mobile-book-toolbar)
+    button:is([aria-pressed="true"],.is-active) {
+    background-color: var(--app-selected);
+    color: var(--app-accent);
+    box-shadow: inset 0 -2px 0 var(--neon-halo);
+  }
+  :is(.reader-horizontal-controls,.mobile-book-bottom,.paged-reader-footer,.rpv-pane-pagination) {
+    background-color: var(--app-surface);
+    border-color: var(--app-line);
+  }
+  body :is(.reading-settings-sheet,.local-data-sheet,.reader-assistant,.en-notes-panel,.zh-drawer,.mobile-record-detail) {
+    color: var(--app-ink);
+    background-color: var(--app-surface);
+    background-image: radial-gradient(ellipse 120% 140px at 84% 0%, var(--neon-tint), transparent);
+    border-color: var(--app-line);
+  }
+  :is(.reading-settings-sheet,.local-data-sheet,.mobile-record-detail) [data-slot="sheet-title"],
+  :is(.en-notes-heading,.zh-panel-heading) h2,
+  .reader-assistant :is(.assistant-head,.research-assistant-heading) > strong {
+    color: var(--app-ink);
+    font-weight: 650;
+    letter-spacing: .025em;
+  }
+  :is(.reader-assistant-nav,.reading-settings-tabs > [data-slot="tabs-list"],.en-notes-tabs) {
+    background: var(--app-soft);
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon-violet) 30%, transparent);
+  }
+  .reader-assistant-nav {
+    --assistant-tab-fill: var(--app-selected);
+    --assistant-tab-edge: 2px solid var(--neon-halo);
+    --assistant-tab-radius: 5px;
+  }
+  .reading-settings-tabs > [data-slot="tabs-list"]::before {
+    background: var(--app-selected);
+    box-shadow: inset 0 -2px 0 var(--neon-halo);
+  }
+  :is(.en-notes-tabs button.active,.zh-panel-tabs button[aria-selected="true"],.mobile-hub-segments button[aria-pressed="true"]) {
+    color: var(--app-accent);
+    background-color: var(--app-selected);
+    box-shadow: inset 0 -2px 0 var(--neon-halo);
+  }
+  :is(.en-note-card,.zh-note-card,.research-note,.record-inline-detail,.local-import-choice) {
+    border-radius: 5px 12px 5px 5px;
+    border-color: var(--app-line);
+    background-color: var(--app-soft);
+  }
+  body :is([data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]) {
+    color: var(--app-ink);
+    background-color: var(--app-surface);
+    border-color: var(--app-line);
+    border-radius: 6px 13px 6px 6px;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--neon-violet) 23%, transparent);
+  }
+  :is([data-slot="dropdown-menu-item"],[data-slot="select-item"])[data-highlighted] {
+    color: var(--app-accent);
+    background-color: var(--app-selected);
+  }
+}
+
+/* Independent paper: subtle twilight tint only, never an overlay on source PDF pixels. */
+:is(:root[data-reading-paper="dusk-letter"],[data-paper-option="dusk-letter"]) {--reading-paper-fill: #f5eff8; --reading-paper-edge: transparent; --neon-paper-wash: #f5eff833;}
+:root[data-app-theme="dark"][data-reading-paper="dusk-letter"],:root[data-app-theme="dark"] [data-paper-option="dusk-letter"] {--reading-paper-fill: #2b2037; --neon-paper-wash: #2b2037f7;}
+:root[data-reading-paper="dusk-letter"] :is(.paged-reader-paper,.mobile-scroll-reader),.reader-paper-swatch[data-paper-option="dusk-letter"] {background-color: var(--reading-paper-fill); background-image: linear-gradient(var(--neon-paper-wash),var(--neon-paper-wash)),url('/skins/neon-dusk/paper.webp'); background-size: 100% 100%; background-repeat: no-repeat;}
+.reader-paper-swatch[data-paper-option="dusk-letter"] {background-position: center bottom;}
+.reader-appearance-dialog [data-skin-option="neon-dusk"] img,.reading-settings-sheet [data-skin-option="neon-dusk"] img {object-position: center;}
+html:root[data-app-skin="neon-dusk"] :is(button,a,select,input,summary):focus-visible {outline: 2px solid var(--app-accent); outline-offset: 3px;}
+html:root[data-app-skin="neon-dusk"] :is(input,textarea) {caret-color: var(--app-accent);}
+html:root[data-app-skin="neon-dusk"] :is(.reading-shelf,.desktop-records-page,.mobile-hub-page,[data-slot=sheet-content],.reader-assistant) {scrollbar-color: var(--app-muted) transparent;}
+html:root[data-app-skin="neon-dusk"] ::selection {background: var(--app-selected); color: var(--app-ink);}
+html:root[data-app-skin="neon-dusk"] .chapter-eyebrow {color: var(--app-muted);}
+@media (forced-colors: active) {
+  html:root[data-app-skin="neon-dusk"] :is(.reading-shelf,.reader-app-header.is-library,.desktop-records-page,.mobile-hub-page) {background-image: none;}
+  html:root[data-app-skin="neon-dusk"][data-app-theme] .reading-shelf .reading-shelf-card .reading-shelf-cover::before {display: none;}
+  html:root[data-app-skin="neon-dusk"] :is(.reading-settings-sheet,.local-data-sheet,.reader-assistant,.en-notes-panel,.zh-drawer,.mobile-record-detail) {background-image: none;}
+  :root[data-reading-paper="dusk-letter"] :is(.paged-reader-paper,.mobile-scroll-reader) {background-image: none;}
+}

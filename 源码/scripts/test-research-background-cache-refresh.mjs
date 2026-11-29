@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const {chromium}=await import(process.env.TRANSIGHT_PLAYWRIGHT_MODULE||'file:///C:/Users/aige/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const output=path.resolve('.sites-runtime/research-background-cache-refresh');fs.mkdirSync(output,{recursive:true});
+fs.writeFileSync(path.join(output,'entry.mjs'),`export * from '../../lib/research-translation-client';export * from '../../lib/research-translation-cache';`);
+await build({entryPoints:[path.join(output,'entry.mjs')],outfile:path.join(output,'client.js'),bundle:true,format:'esm',platform:'browser',logLevel:'silent',tsconfig:path.resolve('tsconfig.json')});
+const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/client.js'?'text/javascript':'text/html');res.end(req.url==='/client.js'?fs.readFileSync(path.join(output,'client.js')):'<!doctype html><title>Isolated cache refresh</title>');});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({channel:'msedge',headless:true});
+try{
+  const context=await browser.newContext(),page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.goto(origin);
+  const report=await page.evaluate(async()=>{
+    const m=await import('/client.js');let requests=0,emits=0;
+    const owner='synthetic-background-cache',paperId='pdf-'+'3'.repeat(64),selected={model:'synthetic',providerRevision:'fixture',cacheKey:'research-translation-v1:'+'4'.repeat(64)};
+    const job=m.createResearchTranslationJob({owner,paperId,title:'Fixture',pages:[{page:1,text:'A complete source paragraph.\n\nAnother complete source paragraph.'}],pageCount:1,onChange:()=>emits++,fetcher:async()=>{requests++;return Response.json(selected);}});
+    await job.load();const before=job.getSnapshot(),fetches=requests;
+    if(before.total!==2)throw Error('Fixture must contain two paragraphs');
+    const [one,two]=before.blocks;
+    const cached=(block,translation)=>({id:block.id,page:block.page,index:block.index,sourceHash:block.sourceHash,translation,continuityVersion:2});
+    await m.saveResearchTranslationCache(owner,paperId,selected.cacheKey,[cached(one,'第一段的完整中文译文。')]);
+    const first=job.refreshCachedTranslations(),duplicate=job.refreshCachedTranslations();
+    if(first!==duplicate)throw Error('Concurrent refresh was not coalesced');await first;
+    const refreshed=job.getSnapshot();
+    if(requests!==fetches||refreshed.phase!==before.phase||refreshed.blocks[0].translation!=='第一段的完整中文译文。'||refreshed.completed!==1)throw Error('Refresh fetched or reset the visible reader');
+    const firstEmits=emits;await job.refreshCachedTranslations();if(emits!==firstEmits)throw Error('Unchanged refresh causes a render');
+    const variant='research-translation-v1:'+'5'.repeat(64);
+    await m.saveResearchTranslationCache(owner,paperId,variant,[cached(two,'另一模型已完成的第二段中文。')]);
+    await job.refreshCachedTranslations();const fallback=job.getSnapshot();
+    if(fallback.completed!==2||fallback.blocks[1].translationCacheKey!==variant||fallback.phase!==before.phase)throw Error('Shared background cache provenance was lost');
+    const saved=await m.loadResearchTranslationCache(owner,paperId,selected.cacheKey);if(saved.length!==1)throw Error('Read-only refresh rewrote a model cache');
+    await m.saveResearchTranslationCache('another-owner',paperId,selected.cacheKey,[cached(one,'其他资料库不可泄漏')]);
+    await job.refreshCachedTranslations();if(job.getSnapshot().blocks[0].translation.includes('泄漏'))throw Error('Workspace cache leaked');
+    await job.updatePages([{page:1,text:'Completely replaced source.'}],{incremental:true});
+    await job.refreshCachedTranslations();if(job.getSnapshot().blocks.some(block=>block.translation))throw Error('Old source translation attached to a new paragraph');
+    job.dispose();await job.refreshCachedTranslations();
+    return {passed:6,checks:['cache-only merge preserves phase and avoids provider calls','concurrent refresh deduplicates; unchanged refresh does not emit','another model cache retains its true provenance','read-only refresh never copies caches into the active model','owner caches are isolated','changed sources never inherit stale translations'],requests,realModelCalls:0};
+  });
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({...report,errors},null,2));console.log(JSON.stringify(report,null,2));
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

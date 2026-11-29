@@ -1,0 +1,5 @@
+{
+  "exitCode": 0,
+  "status": "PASS",
+  "scope": "Deterministic save-barrier protocol, separate from actual Windows OS-close E2E"
+}

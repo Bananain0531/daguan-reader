@@ -1,0 +1,50 @@
+{
+  "skin": "ink-wash",
+  "tool": "OpenAI image_gen",
+  "prompt": "One horizontal 5:2 designer's printmaker proof sheet with exactly TEN separate square book jacket illustrations. Arrange as a rigorously aligned grid, FIVE EQUAL COLUMNS by TWO EQUAL ROWS. Crop edge-to-edge, no gutters, no gaps, no black gridlines, no frames around panels, no mockup, no extra artwork. Each cell covers exactly one fifth of total width and one half of height. The left upper half of EACH cell stays clear and predominantly light for black title overlay later; carefully compose its main silhouetted subject at the lower right/bottom center, occupying most of lower 60%, easy to recognize at thumbnail size. This is narrative print design, not ten floating icons, not a continuous panorama. Vary arrangement and silhouette across cells. No lettering, no Chinese characters, no seals, no digits, no logos, no literal book. Ten finished full-bleed illustrations. Chinese monochrome classical ink landscape and natural-history paintings on very pale warm ivory xuan paper. Graphite, blue-black, warm smoky gray; lovely dry-brush texture against mist and broad negative space. No flat isolated pictograms. Each of ten plates carries a different subject and unique silhouette, a painterly upscale book art series. TOP ROW: 1 a sharply forked black pine clinging to a steep cliff; 2 a tall waterfall breaking into pale mist between two crags; 3 an old humpback stone bridge reflected in a still river; 4 distant peaks layered above a broad sea of clouds with near jagged rock; 5 intimate bamboo with dark pointed leaves blowing to one side beside stone. BOTTOM ROW: 6 a single empty thatch pavilion overlooking a valley; 7 cliffside blossoming plum branch in graphite and warm gray; 8 a moored fishing skiff under rain-bent willow; 9 geese in flight above reeds on a misty sandy riverbank; 10 crumpled tall mountain promontory with twisting stair path and a low moon. Bold ink pooled in lower sections, vapor above.",
+  "layout": "five columns, two rows, row-major",
+  "ink": "dark",
+  "suggestedInk": "#272c2b",
+  "assets": [
+    {
+      "file": "01.webp",
+      "name": "崖松"
+    },
+    {
+      "file": "02.webp",
+      "name": "飞瀑"
+    },
+    {
+      "file": "03.webp",
+      "name": "溪桥"
+    },
+    {
+      "file": "04.webp",
+      "name": "云峰"
+    },
+    {
+      "file": "05.webp",
+      "name": "竹石"
+    },
+    {
+      "file": "06.webp",
+      "name": "茅亭"
+    },
+    {
+      "file": "07.webp",
+      "name": "老梅"
+    },
+    {
+      "file": "08.webp",
+      "name": "一舟听雨"
+    },
+    {
+      "file": "09.webp",
+      "name": "芦汀归雁"
+    },
+    {
+      "file": "10.webp",
+      "name": "山径月高"
+    }
+  ]
+}

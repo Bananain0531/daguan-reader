@@ -1,0 +1,99 @@
+{
+  "status": "PASS",
+  "scope": "Source preview UI, two fresh test-owned persistent Edge profiles, actual IndexedDB/OPFS, UI download fallback and HTML file chooser ZIP import. Synthetic module injection seeds/asserts only. No installed-App, Windows native dialogs, real accounts, AI, payment, SDK or database.",
+  "checks": [
+    {
+      "name": "source UI shows a genuinely persisted synthetic library after reload",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "original More menu exports complete ZIP through browser download UI",
+      "status": "PASS",
+      "evidence": {
+        "file": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\test-results\\source-local-data-portability\\profile-a.zip",
+        "bytes": 15783,
+        "sha256": "f015a13dd0fc5e5a27529694f42541dcf7361165a53c6313ff2c3a5d4e5a68c8"
+      }
+    },
+    {
+      "name": "profile A restart retains visible book, notes, original bytes, progress and preprocessing",
+      "status": "PASS",
+      "evidence": {
+        "originalSha": "d177f9634b6881edc4b78eef164d31d654d115ffbe61786c4d34c4f466c10e0b",
+        "pdfSha": "ff5c395a93e889e65a395735325a599060732a985db237764f46ef0b1ad7c071",
+        "note": "Synthetic original note",
+        "annotationCount": 1,
+        "page": 1,
+        "realOpfs": true,
+        "preprocessingReusable": true
+      }
+    },
+    {
+      "name": "original ZIP import UI creates and switches to a new workspace",
+      "status": "PASS",
+      "evidence": {
+        "originalSha": "d177f9634b6881edc4b78eef164d31d654d115ffbe61786c4d34c4f466c10e0b",
+        "pdfSha": "ff5c395a93e889e65a395735325a599060732a985db237764f46ef0b1ad7c071",
+        "note": "Synthetic original note",
+        "annotationCount": 1,
+        "page": 1,
+        "realOpfs": true,
+        "preprocessingReusable": true
+      }
+    },
+    {
+      "name": "restoration preserves current library, excludes credentials and pauses paid work",
+      "status": "PASS",
+      "evidence": {
+        "sentinel": "Keep profile B current library",
+        "privateAbsent": true,
+        "pending": {
+          "status": "paused",
+          "reserved": 0,
+          "connection": ""
+        }
+      }
+    },
+    {
+      "name": "malformed ZIP is rejected visibly without switching or changing active library",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "profile B process restart preserves selected restored library and changed note",
+      "status": "PASS",
+      "evidence": {
+        "originalSha": "d177f9634b6881edc4b78eef164d31d654d115ffbe61786c4d34c4f466c10e0b",
+        "pdfSha": "ff5c395a93e889e65a395735325a599060732a985db237764f46ef0b1ad7c071",
+        "note": "Synthetic changed in B",
+        "annotationCount": 1,
+        "page": 1,
+        "realOpfs": true,
+        "preprocessingReusable": true
+      }
+    },
+    {
+      "name": "return ZIP through original UI retains A original while importing B changes",
+      "status": "PASS",
+      "evidence": {}
+    }
+  ],
+  "apiRequests": 0,
+  "pageErrors": [],
+  "archives": [
+    {
+      "file": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\test-results\\source-local-data-portability\\profile-a.zip",
+      "bytes": 15783,
+      "sha256": "f015a13dd0fc5e5a27529694f42541dcf7361165a53c6313ff2c3a5d4e5a68c8"
+    },
+    {
+      "file": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\test-results\\source-local-data-portability\\profile-b.zip",
+      "bytes": 15782,
+      "sha256": "56836523327bcb02aae47b3883f7088854719a6705161501e5e18d829080edd4"
+    }
+  ],
+  "browserDownloadFallbackForced": true,
+  "windowsNativeDialogsVerified": false,
+  "realUserDataTouched": false
+}

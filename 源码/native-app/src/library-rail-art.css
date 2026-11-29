@@ -1,0 +1,115 @@
+/* Artwork composed for the space between the library tools and settings. */
+html[data-app-skin="ink-wash"] {
+  --rail-landscape: url('/skins/rails/ink-wash.webp');
+  --rail-crop: 59% 63%;
+  --rail-ground: color-mix(in srgb, var(--app-surface) 86%, #c6b99d);
+  --rail-pigment: #687466;
+}
+
+html[data-app-skin="mucha-garden"] {
+  --rail-landscape: url('/skins/rails/mucha-garden.webp');
+  --rail-crop: 48% 36%;
+  --rail-ground: color-mix(in srgb, var(--app-surface) 84%, #e3cb9f);
+  --rail-pigment: #ac834c;
+}
+
+html[data-app-skin="neon-dusk"] {
+  --rail-landscape: url('/skins/rails/neon-dusk.webp');
+  --rail-crop: 53% 63%;
+  --rail-ground: var(--neon-rail);
+}
+
+html[data-app-skin="xijie-print"] {
+  --rail-landscape: url('/skins/rails/xijie-print.webp');
+  --rail-crop: 52% 52%;
+  --rail-ground: var(--xijie-rail);
+}
+
+html:root.transight-native:not([data-mobile-layout]):is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"], [data-app-skin="neon-dusk"], [data-app-skin="xijie-print"]) {
+  .reader-app-header.is-library {
+    isolation: isolate;
+    background: var(--rail-ground);
+  }
+
+  .reader-app-header.is-library .app-header-actions::after {
+    content: '';
+    flex: 1 1 0;
+    max-height: 440px;
+    min-height: 0;
+    pointer-events: none;
+    margin-block: auto;
+    margin-inline: calc((100% - var(--library-rail-width)) / 2);
+    background: var(--rail-landscape) var(--rail-crop) / cover no-repeat;
+    mask-image: linear-gradient(180deg, transparent, black 21%, black 75%, transparent);
+    opacity: .89;
+    mix-blend-mode: multiply;
+  }
+
+  .reader-app-header.is-library .app-header-actions > :is(.app-settings-trigger, .app-ai-config-trigger, .app-more-trigger) {
+    order: 1;
+  }
+
+  &[data-app-skin="neon-dusk"] .reader-app-header.is-library .app-header-actions::after {
+    mix-blend-mode: normal;
+    opacity: .85;
+  }
+
+  &[data-app-theme="dark"] .reader-app-header.is-library .app-header-actions::after {
+    mix-blend-mode: normal;
+    opacity: .82;
+    filter: brightness(.64) saturate(.86);
+  }
+
+  &[data-app-theme="dark"][data-app-skin="neon-dusk"] .reader-app-header.is-library .app-header-actions::after {
+    mix-blend-mode: normal;
+    opacity: .9;
+    filter: brightness(.86);
+  }
+}
+
+/* The ink seal and botanical cartouche echo each skin's binding. */
+html:root.transight-native:not([data-mobile-layout]):is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"]) {
+  .is-library .library-brand > svg {color: var(--app-accent);}
+  .is-library .reading-mode-nav > [aria-current="page"] {
+    background: color-mix(in srgb, var(--app-selected) 87%, var(--rail-ground));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rail-pigment) 43%, transparent);
+  }
+
+  &[data-app-skin="ink-wash"] .is-library .reading-mode-nav > [aria-current="page"] {
+    border-radius: 4px;
+  }
+
+  &[data-app-skin="mucha-garden"] .is-library .reading-mode-nav > [aria-current="page"] {
+    border-radius: 19px 5px;
+  }
+}
+
+/* Leave a usable band of illustration on a short desktop without reducing
+   the click targets. At the smallest window heights, give that space back. */
+@media (max-height: 760px) {
+  html:root.transight-native:not([data-mobile-layout]):is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"], [data-app-skin="neon-dusk"], [data-app-skin="xijie-print"]) {
+    .reader-app-header.is-library {
+      padding-block: 16px 12px;
+    }
+    .reader-app-header.is-library .library-brand {
+      margin-block-end: 16px;
+    }
+    .reader-app-header.is-library .reading-mode-nav,
+    .reader-app-header.is-library .app-header-actions {
+      gap: 3px;
+    }
+    .reader-app-header.is-library .reading-mode-nav > :is(a, span) {
+      min-height: 44px;
+      padding-block: 7px;
+    }
+    .reader-app-header.is-library .app-header-actions {
+      margin-block-start: 10px;
+    }
+  }
+}
+
+@media (max-height: 570px), (forced-colors: active) {
+  html:root.transight-native:not([data-mobile-layout]):is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"], [data-app-skin="neon-dusk"], [data-app-skin="xijie-print"]) .reader-app-header.is-library .app-header-actions::after {
+    content: none;
+  }
+}

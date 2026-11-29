@@ -1,0 +1,367 @@
+{
+  "status": "PASS",
+  "scope": "Original AI route, provider parser, billing core and SQL with real HTTP streaming; synthetic credentials/provider/memory DB only",
+  "checks": [
+    {
+      "name": "original provider identity route uses original account and platform config",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient original wallet rejects with 402 before any provider call",
+      "status": "PASS"
+    },
+    {
+      "name": "original NDJSON arrives progressively and real usage settles the original ledger once",
+      "status": "PASS"
+    },
+    {
+      "name": "original missingUsage keeps reservation frozen without fabricated charge/release",
+      "status": "PASS"
+    },
+    {
+      "name": "original providerInterrupted keeps reservation frozen without fabricated charge/release",
+      "status": "PASS"
+    },
+    {
+      "name": "real HTTP consumer cancellation reaches original provider abort and unknown-usage hold",
+      "status": "PASS"
+    },
+    {
+      "name": "concurrent original SQL reservations admit one call and reject overspend",
+      "status": "PASS"
+    }
+  ],
+  "snapshot": {
+    "scope": "Original assist/v2, deepSeekJSON, billedProviderFetch and billing SQL; synthetic provider and in-memory SQLite only",
+    "adminUserId": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+    "users": [
+      {
+        "id": "03931258-b19d-4e40-8ba1-2389022168b9",
+        "username": "paid_fixture_e22d618ec3",
+        "name": "paid_fixture_e22d618ec3"
+      },
+      {
+        "id": "43b6e3a2-848d-4549-9f77-10edc48c93ce",
+        "username": "paid_fixture_1c37647a30",
+        "name": "paid_fixture_1c37647a30"
+      },
+      {
+        "id": "a2bb69b4-3858-4d37-9ba9-d161a9ec782f",
+        "username": "paid_fixture_48c1d6d091",
+        "name": "paid_fixture_48c1d6d091"
+      },
+      {
+        "id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+        "username": "3116776691",
+        "name": "3116776691"
+      },
+      {
+        "id": "c419bad1-593a-4ebc-9fd3-e5e2eb432b07",
+        "username": "paid_fixture_3d0c01bf0b",
+        "name": "paid_fixture_3d0c01bf0b"
+      },
+      {
+        "id": "e8bbe818-88e4-4413-8eeb-f435ecc6e4eb",
+        "username": "paid_fixture_0153f2c046",
+        "name": "paid_fixture_0153f2c046"
+      }
+    ],
+    "adminRoles": [
+      {
+        "user_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+        "granted_by": "offline-bootstrap"
+      }
+    ],
+    "wallets": [
+      {
+        "owner_id": "03931258-b19d-4e40-8ba1-2389022168b9",
+        "balance": 10680,
+        "reserved": 0
+      },
+      {
+        "owner_id": "43b6e3a2-848d-4549-9f77-10edc48c93ce",
+        "balance": 0,
+        "reserved": 0
+      },
+      {
+        "owner_id": "a2bb69b4-3858-4d37-9ba9-d161a9ec782f",
+        "balance": 10700,
+        "reserved": 10700
+      },
+      {
+        "owner_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+        "balance": 1199980,
+        "reserved": 0
+      },
+      {
+        "owner_id": "c419bad1-593a-4ebc-9fd3-e5e2eb432b07",
+        "balance": 10700,
+        "reserved": 10700
+      },
+      {
+        "owner_id": "e8bbe818-88e4-4413-8eeb-f435ecc6e4eb",
+        "balance": 10700,
+        "reserved": 10700
+      }
+    ],
+    "ledgerRows": 7,
+    "auditRows": 6,
+    "sessionCount": 6,
+    "trace": [
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-in/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/analysis/provider",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 402
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/a2bb69b4-3858-4d37-9ba9-d161a9ec782f/credit",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/e8bbe818-88e4-4413-8eeb-f435ecc6e4eb/credit",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/c419bad1-593a-4ebc-9fd3-e5e2eb432b07/credit",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/03931258-b19d-4e40-8ba1-2389022168b9/credit",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/assist/v2",
+        "status": 402
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      }
+    ],
+    "extension": {
+      "scenario": "concurrentGate",
+      "providerCalls": 5,
+      "providerCancelled": 1,
+      "providerInterrupted": 1,
+      "providerCompleted": 3,
+      "activeProviderStreams": 0,
+      "reservationMicros": 10700,
+      "actualChargeMicros": 20,
+      "reservations": [
+        {
+          "id": "59d814e0-a034-4b91-8d90-46aa0d93eac0",
+          "owner_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        },
+        {
+          "id": "e99c04f0-d376-48f5-88a5-21e93b1dcde1",
+          "owner_id": "a2bb69b4-3858-4d37-9ba9-d161a9ec782f",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: missing_stream_usage"
+        },
+        {
+          "id": "7a7f2f09-1885-486b-939a-4a65760935ce",
+          "owner_id": "e8bbe818-88e4-4413-8eeb-f435ecc6e4eb",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "d15ca58b-dd81-4298-a8bf-a7c7da2497cc",
+          "owner_id": "c419bad1-593a-4ebc-9fd3-e5e2eb432b07",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "6d99405c-ca31-455a-ac74-86fe7d43de70",
+          "owner_id": "03931258-b19d-4e40-8ba1-2389022168b9",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        }
+      ],
+      "usageRows": [
+        {
+          "owner_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "59d814e0-a034-4b91-8d90-46aa0d93eac0"
+        },
+        {
+          "owner_id": "03931258-b19d-4e40-8ba1-2389022168b9",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "6d99405c-ca31-455a-ac74-86fe7d43de70"
+        }
+      ]
+    },
+    "ai": {
+      "scenario": "concurrentGate",
+      "providerCalls": 5,
+      "providerCancelled": 1,
+      "providerInterrupted": 1,
+      "providerCompleted": 3,
+      "activeProviderStreams": 0,
+      "reservationMicros": 10700,
+      "actualChargeMicros": 20,
+      "reservations": [
+        {
+          "id": "59d814e0-a034-4b91-8d90-46aa0d93eac0",
+          "owner_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        },
+        {
+          "id": "e99c04f0-d376-48f5-88a5-21e93b1dcde1",
+          "owner_id": "a2bb69b4-3858-4d37-9ba9-d161a9ec782f",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: missing_stream_usage"
+        },
+        {
+          "id": "7a7f2f09-1885-486b-939a-4a65760935ce",
+          "owner_id": "e8bbe818-88e4-4413-8eeb-f435ecc6e4eb",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "d15ca58b-dd81-4298-a8bf-a7c7da2497cc",
+          "owner_id": "c419bad1-593a-4ebc-9fd3-e5e2eb432b07",
+          "status": "pending",
+          "reserved_amount": 10700,
+          "charged_amount": null,
+          "actual_cost": null,
+          "reason": "usage_unknown: stream_interrupted"
+        },
+        {
+          "id": "6d99405c-ca31-455a-ac74-86fe7d43de70",
+          "owner_id": "03931258-b19d-4e40-8ba1-2389022168b9",
+          "status": "settled",
+          "reserved_amount": 10700,
+          "charged_amount": 20,
+          "actual_cost": 20,
+          "reason": null
+        }
+      ],
+      "usageRows": [
+        {
+          "owner_id": "a39c2f1c-b5c3-4e20-83a5-a20a54a18cb8",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "59d814e0-a034-4b91-8d90-46aa0d93eac0"
+        },
+        {
+          "owner_id": "03931258-b19d-4e40-8ba1-2389022168b9",
+          "kind": "usage",
+          "amount": -20,
+          "reference_id": "6d99405c-ca31-455a-ac74-86fe7d43de70"
+        }
+      ]
+    }
+  },
+  "realPayment": false,
+  "realUserDatabase": false
+}

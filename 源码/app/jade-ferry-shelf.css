@@ -1,0 +1,220 @@
+/* A celadon rail, paper jackets and the river panorama share the same pigments. */
+html:root[data-app-skin="jade-ferry"][data-app-theme] {
+  --ferry-rail: #e4ebdc;
+  --ferry-tab: #35604f;
+  --ferry-tab-ink: #fff9eb;
+  --ferry-spine: #547264;
+  --ferry-thread: #eadfc1;
+  --ferry-jacket: #efeddc;
+  --ferry-jacket-alt: #dbe6d9;
+  --ferry-jacket-ink: #26473a;
+  --ferry-buff: #f0e7d1;
+  --ferry-veil: 12%;
+  --skin-scene-wash: linear-gradient(130deg, #fffbed63 3%, transparent 67%);
+  --skin-shelf-position: center bottom;
+  --skin-mobile-position: 73% bottom;
+  --mobile-skin-page-wash: linear-gradient(130deg, #fffbed88, #fffbed18);
+
+  &[data-app-theme="dark"] {
+    --ferry-rail: #293e37;
+    --ferry-tab: #a9c8ae;
+    --ferry-tab-ink: #20382e;
+    --ferry-jacket: #354b3f;
+    --ferry-jacket-alt: #3f5050;
+    --ferry-jacket-ink: #f7f1d8;
+    --ferry-buff: #4a4336;
+    --ferry-spine: #243c33;
+    --ferry-thread: #bdc0a9;
+    --ferry-veil: 74%;
+    --skin-scene-wash: linear-gradient(135deg, #1d302bed, #20352ecf 48%, #172d24b3);
+    --mobile-skin-page-wash: linear-gradient(140deg, #1e302ce8, #22352fbb);
+  }
+
+  --skin-mist: radial-gradient(ellipse at 73% 72%, color-mix(in srgb, var(--jade-paper) 46%, transparent), transparent 62%);
+  --skin-mist-duration: 64s;
+  --skin-mist-travel: 16px;
+  &[data-shelf-landscape]:not([data-mobile-layout]) .reading-shelf {
+    /* Leave space above the landscape and keep both the ferry and the summits
+       in the composition as the desktop window gets taller. */
+    background:
+      linear-gradient(to bottom, var(--app-bg) 34%, transparent 52%),
+      var(--skin-scene-wash),
+      var(--shelf-landscape-image) 38% bottom / max(100%, 170dvh) auto no-repeat var(--app-bg);
+  }
+
+  /* Keep the actual app mark beside the reader's name. */
+  .is-library .library-brand > svg {
+    width: 34px;
+    height: 34px;
+    background: url('/transight-icon.png') center / contain no-repeat;
+    stroke: transparent;
+  }
+  .library-brand strong,
+  .reading-shelf .reading-shelf-heading h1,
+  .reading-shelf .reading-shelf-continue strong,
+  .mobile-hub-heading h1 {
+    font-family: Georgia, "Songti SC", SimSun, serif;
+    letter-spacing: .025em;
+  }
+  .reader-app-header.is-library {
+    background-color: var(--ferry-rail);
+    border-color: var(--jade-line, var(--app-line));
+  }
+  &:not([data-mobile-layout]) .reader-app-header.is-library {
+    background:
+      linear-gradient(to bottom, var(--ferry-rail) 47%, color-mix(in srgb, var(--ferry-rail) 83%, transparent) 70%, color-mix(in srgb, var(--ferry-rail) 80%, transparent)),
+      url('/skins/jade-ferry/cover.webp') 74% bottom / auto 55% no-repeat var(--ferry-rail);
+  }
+  .reader-app-header.is-library .reading-mode-nav > :is(a,span),
+  .reader-app-header.is-library .app-header-actions > button {
+    border-radius: 3px 8px 3px 7px;
+  }
+  .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+    background: var(--ferry-tab);
+    color: var(--ferry-tab-ink);
+  }
+  .reader-app-header.is-library .reading-mode-nav > [aria-current=page] > :is(svg,span) {
+    color: inherit;
+  }
+  .reader-app-header.is-library :is(.reading-mode-nav > a, .app-header-actions > button):hover:not(:disabled),
+  .reader-app-header.is-library .app-records-trigger[aria-pressed=true] {
+    background-color: var(--app-selected);
+    color: var(--app-ink);
+  }
+  .reader-app-header.is-library .app-header-actions > .app-import-trigger {
+    background: var(--app-surface) !important;
+    color: var(--app-accent) !important;
+    box-shadow: inset 0 0 0 1px var(--app-line);
+  }
+  .reader-app-header.is-library .app-header-actions > .app-import-trigger:hover:not(:disabled) {
+    background: var(--app-selected) !important;
+  }
+
+  .reading-shelf .reading-shelf-count,
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-format {
+    color: var(--app-muted);
+    border: 1px solid var(--app-line);
+    background: color-mix(in srgb, var(--app-surface) 86%, var(--app-selected));
+  }
+  .reading-shelf .reading-shelf-count {
+    border-radius: 2px 4px 2px 3px;
+    padding: 4px 9px;
+  }
+  .reading-shelf .reading-shelf-tools > :is(label:first-child,select,div:has(button)),
+  .reading-shelf .shelf-import {
+    background: var(--app-surface);
+    border-color: var(--app-line);
+    border-radius: 4px 8px 4px 7px;
+  }
+  .reading-shelf .shelf-import {color: var(--app-accent);}
+  .reading-shelf .shelf-import:hover:not(:disabled) {background: var(--app-selected);}
+
+  /* Four stitched bindings frame the wash on each cover. Only the artwork
+     moves with the book; the progress and controls stay on their own paper. */
+  .reading-shelf .reading-shelf-card {
+    --binding-paper: var(--ferry-jacket);
+    --binding-ink: var(--ferry-jacket-ink);
+    --binding-view: 32% 78% / 117% auto;
+    background: var(--app-surface);
+    border-radius: 3px 8px 5px 4px;
+    box-shadow: 0 4px 12px #122c1d12;
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(even) > :where(.reading-shelf-card) {
+    --binding-paper: var(--ferry-jacket-alt);
+    --binding-view: 95% 46% / 150% auto;
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) {
+    --binding-paper: #345b4c;
+    --binding-ink: #fff7df;
+    --ferry-spine: #213d32;
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) {--binding-paper: var(--ferry-buff);}
+  .reading-shelf .reading-shelf-slot:nth-child(4n) > :where(.reading-shelf-card) {--binding-view: 72% 58% / 126% auto;}
+  .reading-shelf .reading-shelf-card .reading-shelf-cover {
+    background: var(--binding-paper);
+    color: var(--binding-ink);
+    border-radius: 3px 8px 2px 2px;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover::before {
+    background:
+      linear-gradient(to bottom, var(--binding-paper) 0%, color-mix(in srgb, var(--binding-paper) 90%, transparent) 35%, color-mix(in srgb, var(--binding-paper) var(--ferry-veil), transparent) 80%),
+      url('/skins/jade-ferry/cover.webp') var(--binding-view) no-repeat;
+    opacity: 1;
+  }
+  /* Alternate painted jackets with cloth and a paper volume with a woven bookmark. */
+  .reading-shelf .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      repeating-linear-gradient(0deg, transparent 0 2px, #dce9c609 2px 3px),
+      repeating-linear-gradient(90deg, transparent 0 2px, #142f2617 2px 3px),
+      linear-gradient(150deg, #496e5c, #335848 74%);
+  }
+  .reading-shelf .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) .reading-shelf-cover::before {
+    background:
+      linear-gradient(var(--ferry-spine), var(--ferry-spine)) right 9% top / 8px 16% no-repeat,
+      linear-gradient(to bottom, var(--binding-paper) 15%, color-mix(in srgb, var(--binding-paper) 97%, transparent) 52%, color-mix(in srgb, var(--binding-paper) 70%, transparent)),
+      url('/skins/jade-ferry/cover.webp') left bottom / 146% auto no-repeat;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 9px;
+    height: auto;
+    opacity: 1;
+    background:
+      linear-gradient(var(--ferry-thread), var(--ferry-thread)) 0 13% / 7px 1px no-repeat,
+      linear-gradient(var(--ferry-thread), var(--ferry-thread)) 0 35% / 7px 1px no-repeat,
+      linear-gradient(var(--ferry-thread), var(--ferry-thread)) 0 65% / 7px 1px no-repeat,
+      linear-gradient(var(--ferry-thread), var(--ferry-thread)) 0 87% / 7px 1px no-repeat,
+      var(--ferry-spine);
+    pointer-events: none;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > h2 {
+    font-family: Georgia, "Songti SC", SimSun, serif;
+    color: var(--binding-ink);
+    text-wrap: pretty;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-format {
+    border-radius: 2px;
+    opacity: 1;
+  }
+  .reading-shelf .reading-shelf-card .reading-shelf-cover > .reading-shelf-author {
+    color: var(--binding-ink);
+    background: var(--binding-paper);
+    padding-inline: 4px;
+    border-radius: 2px;
+    opacity: 1;
+  }
+  .reading-shelf :is(.zh-shelf-footnote,.research-shelf-local) {
+    width: fit-content;
+    max-width: 100%;
+    background: var(--app-surface);
+    color: var(--app-muted);
+    border-radius: 3px;
+    padding: 5px 9px;
+  }
+
+  :is(.desktop-records-page,.mobile-hub-page) {
+    background: linear-gradient(125deg, var(--app-bg) 5%, color-mix(in srgb, var(--app-bg) 88%, transparent) 58%, color-mix(in srgb, var(--app-bg) 74%, transparent)), url('/skins/jade-ferry/scene.webp') right bottom / cover no-repeat var(--app-bg);
+  }
+  .mobile-library-nav {background: var(--ferry-rail); border-color: var(--app-line);}
+  .mobile-library-nav button[aria-current=page] {color: var(--app-accent);}
+  .mobile-library-nav button[aria-current=page] svg {
+    background: var(--ferry-tab);
+    color: var(--ferry-tab-ink);
+    border-radius: 3px 7px 3px 6px;
+  }
+  &[data-mobile-layout] {
+    .is-library .library-brand > svg {width: 28px; height: 28px;}
+    .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+      color: var(--app-accent);
+      background: var(--app-selected);
+      box-shadow: inset 0 -2px var(--app-accent);
+    }
+    .reader-app-header.is-library .reading-mode-nav > [aria-current=page]::after {content: none;}
+    .reading-shelf .reading-shelf-card .reading-shelf-cover::after {
+      inset: 0 auto 0 0;
+      width: 5px;
+    }
+  }
+}

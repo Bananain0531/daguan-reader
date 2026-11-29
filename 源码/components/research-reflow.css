@@ -1,0 +1,47 @@
+.research-reflow{position:relative;display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;background:var(--app-surface,#fff);color:var(--app-ink,#263d34)}
+.research-reflow-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:auto;scrollbar-width:thin;scrollbar-color:var(--app-line) transparent;caret-color:var(--app-accent)}
+.research-reflow-scroll:focus-visible{outline:2px solid var(--app-accent);outline-offset:-2px}
+.research-reflow-paper{box-sizing:border-box;width:100%;max-width:calc(74ch + var(--reflow-margin)*2);margin:0 auto;padding:24px var(--reflow-margin) 48px;font-size:var(--reflow-size);line-height:var(--reflow-line);font-weight:var(--reflow-weight);overflow-wrap:anywhere}
+.research-reflow.is-comparison .research-reflow-paper{max-width:none}
+.research-reflow-paper ::selection{background:var(--app-selected);color:var(--app-ink)}
+.research-reflow-sheet{position:relative}.research-reflow-sheet+.research-reflow-sheet{padding-top:12px}
+.research-reflow-block{position:relative;padding:10px 0;scroll-margin-block:32px}
+.research-reflow-block p{margin:0;white-space:normal}.research-reflow-block h2{margin:5px 0;font-size:1.18em;line-height:1.45;font-weight:700;text-wrap:balance}
+.research-reflow-row.is-heading+.research-reflow-row.is-heading .research-reflow-block{padding-top:0}
+.research-reflow-pair{display:block}.research-reflow-pair p{min-width:0}
+.research-reflow-pair.has-translation .research-reflow-source{color:color-mix(in srgb,var(--app-ink) 78%,var(--app-surface))}
+.research-reflow-pair.has-translation .research-reflow-translation{margin-top:.5em}
+.research-reflow-heading.has-translation .research-reflow-source{color:color-mix(in srgb,var(--app-ink) 78%,var(--app-surface))}
+.research-reflow-actions{position:absolute;right:0;top:0;display:flex;gap:2px;opacity:0;z-index:1;background:var(--app-surface);border:1px solid var(--app-line);border-radius:6px}
+.research-reflow-actions button{width:30px;height:30px;display:grid;place-items:center;color:var(--app-muted);background:transparent;border:0;border-radius:5px}
+.research-reflow-block:hover .research-reflow-actions,.research-reflow-block:focus-within .research-reflow-actions{opacity:1}
+.research-reflow-actions button:hover,.research-reflow-actions button[aria-pressed=true]{background:var(--app-soft);color:var(--app-ink)}
+.research-reflow-block .is-sentence-hovered{background:color-mix(in srgb,var(--app-accent) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.research-reflow-block.is-focused{background:color-mix(in srgb,var(--app-ink) 10%,var(--app-surface));outline:1px solid color-mix(in srgb,var(--app-ink) 28%,transparent);outline-offset:5px;border-radius:3px}
+.research-reflow-block.is-focused.has-active-sentence{background:transparent;outline-color:transparent}
+.research-reflow-block.is-location-target{background:color-mix(in srgb,var(--app-ink,#263d34) 10%,transparent);box-shadow:0 2px 8px rgb(0 0 0 / .12);border-radius:3px}
+@media(hover:hover){.research-reflow-block:hover,.research-reflow-block:has(.is-sentence-hovered){outline:1px solid color-mix(in srgb,var(--app-ink) 28%,transparent);outline-offset:5px;border-radius:3px}.research-reflow-figure-target:not(:disabled):hover{outline:1px solid color-mix(in srgb,var(--app-ink) 28%,transparent);outline-offset:5px}}
+.research-reflow-block .is-sentence-active{background:color-mix(in srgb,var(--app-ink) 17%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:2px}
+.research-reflow-formula{display:block;max-width:100%;height:auto;margin:8px auto;background:#fff}.research-reflow-formula-loading{min-height:2em}
+.research-reflow-figure{margin:22px 0;scroll-margin-block:24px}.research-reflow-figure-target{display:block;max-width:100%;margin:auto;padding:0;border:0;background:transparent;cursor:zoom-in;border-radius:3px}.research-reflow-figure-target:disabled{cursor:default;opacity:1}.research-reflow-figure-target>img{max-width:100%;height:auto;display:block;margin:auto;background:#fff}
+.research-reflow-figure.is-focused .research-reflow-figure-target{outline:2px solid color-mix(in srgb,var(--app-ink) 40%,transparent);outline-offset:5px;box-shadow:0 3px 10px #0002}
+.research-app .research-workspace .research-reflow-figure-target:disabled{opacity:1}
+.research-reflow-clear-focus{position:absolute;z-index:3;inset:10px 12px auto auto;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--app-line);border-radius:6px;background:var(--app-surface);color:var(--app-ink);cursor:pointer}
+.research-reflow-figure figcaption{display:flex;align-items:baseline;gap:10px;font-size:.78em;line-height:1.5;margin-top:10px}
+.research-reflow-figure figcaption button{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:12px;color:var(--app-accent)}
+.research-reflow-status{font-size:13px;font-weight:400;color:var(--app-muted);line-height:1.6;margin:0 0 12px}
+.research-reflow-empty{padding-block:32px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}.research-reflow-empty p{margin:0}
+.research-reflow-empty button{padding:8px 14px;border:1px solid var(--app-line);border-radius:7px;background:var(--app-surface)}
+.research-reflow button:focus-visible{outline:2px solid var(--app-accent);outline-offset:2px}
+@media(max-width:767px){.research-reflow-paper{padding:18px min(var(--reflow-margin),22px) 32px}.research-reflow-actions button{width:44px;height:44px}}
+.research-reflow-row.is-title .research-reflow-block{padding:3px 0}
+.research-reflow-row.is-title h2{font-size:1.4em;line-height:1.35;margin:0;text-wrap:wrap}
+.research-reflow-row.continues-title .research-reflow-block{padding-top:0}
+.research-reflow-row.is-metadata .research-reflow-block{padding:6px 0}
+.research-reflow-row.is-metadata h2,.research-reflow-row.is-metadata p{font-size:.9em;font-weight:inherit;line-height:1.5;margin:0;overflow-wrap:break-word}
+.research-reflow-attached-marker{white-space:nowrap}
+.research-reflow-external-link{color:var(--app-accent,#285345);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.research-reflow-external-link:hover{opacity:.85}
+.research-reflow-row.is-list-item .research-reflow-block p{padding-inline-start:1.05em;text-indent:-1.05em}
+.research-reflow-row.is-title+.research-reflow-row.is-metadata{margin-top:15px}
+.research-reflow-row.is-metadata+.research-reflow-row.is-body{margin-top:18px}

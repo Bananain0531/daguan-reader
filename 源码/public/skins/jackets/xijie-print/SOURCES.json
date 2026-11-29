@@ -1,0 +1,50 @@
+{
+  "skin": "xijie-print",
+  "tool": "OpenAI image_gen",
+  "prompt": "One horizontal 5:2 designer's printmaker proof sheet with exactly TEN separate square book jacket illustrations. Arrange as a rigorously aligned grid, FIVE EQUAL COLUMNS by TWO EQUAL ROWS. Crop edge-to-edge, no gutters, no gaps, no black gridlines, no frames around panels, no mockup, no extra artwork. Each cell covers exactly one fifth of total width and one half of height. The left upper half of EACH cell stays clear and predominantly light for black title overlay later; carefully compose its main silhouetted subject at the lower right/bottom center, occupying most of lower 60%, easy to recognize at thumbnail size. This is narrative print design, not ten floating icons, not a continuous panorama. Vary arrangement and silhouette across cells. No lettering, no Chinese characters, no seals, no digits, no logos, no literal book. Ten finished full-bleed illustrations. Fine contemporary Chinese multi-block woodcut on warm buff handmade paper, about the material culture and street architecture of Quanzhou West Street, Fujian. Burnt vermilion brick, ocher, indigo-gray, dusty sage, tea brown; expressive large cut shapes with crisp, delightfully imperfect carved edges. Ten distinct scenes in row-major order: TOP row, 1 sweeping forked swallowtail ridge and rusty roof tiles, 2 old dark-green timber shutter framed by coral brick and jasmine, 3 a stone Kaiyuan pagoda above dark treetops, 4 a row of two sunny arched arcades on a red-brick alley, 5 a red paper lantern swinging beneath timber eaves. BOTTOM row, 6 a pale flowering coral tree reaching from a courtyard corner, 7 carved stone guardian lion beside a tiled threshold, 8 glazed ocher teapot and cups against a lattice window, 9 dockside wooden Fujian junk with rusty battened sail, 10 stone balustrade and graceful worn stone bridge over water. Rich integrated scenic art reminiscent of South Fujian travel prints, locally specific silhouettes with generous atmosphere.",
+  "layout": "five columns, two rows, row-major",
+  "ink": "dark",
+  "suggestedInk": "#472c24",
+  "assets": [
+    {
+      "file": "01.webp",
+      "name": "燕尾映瓦"
+    },
+    {
+      "file": "02.webp",
+      "name": "茉莉窗扇"
+    },
+    {
+      "file": "03.webp",
+      "name": "开元塔影"
+    },
+    {
+      "file": "04.webp",
+      "name": "街巷骑楼"
+    },
+    {
+      "file": "05.webp",
+      "name": "檐下灯笼"
+    },
+    {
+      "file": "06.webp",
+      "name": "刺桐庭影"
+    },
+    {
+      "file": "07.webp",
+      "name": "门前石狮"
+    },
+    {
+      "file": "08.webp",
+      "name": "茶案疏窗"
+    },
+    {
+      "file": "09.webp",
+      "name": "帆出泉港"
+    },
+    {
+      "file": "10.webp",
+      "name": "石桥清波"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "海街盛夏",
+  "skin": "summer-coast",
+  "tool": "built-in image_gen",
+  "reference": "用户提供的海边薄荷绿小店、海街坡道夏日插画。",
+  "assets": [
+    {
+      "file": "scene.webp",
+      "prompt": "Illustration-story. A very wide landscape animation background painting (aspect 2.3:1), a bright, breezy, nostalgic summer afternoon in a small coastal town. Make a completely original scene using the two supplied pictures as art direction: first gives the seafoam-green wooden café, blush-pink window casings, canvas awning, amber tiled roof and luminous creamy cumulus, second gives the view downhill to the glittering turquoise sea. Composition is for an immersive reader's library backdrop: sea and a sunlit descending lane in the middle, a charming small two-story mint coffeehouse visibly facing us in the right third (x=72%, main facade near center-right, eaves at about half height), cobalt-cyan sky with towering cumulus left of centre, a little canopy framing upper left and a few intimate potted plants on the street. Defined silhouettes and beautiful little hand-painted 2D gouache/cel background details, clear atmospheric perspective, sparing fine film grain, a palette of azure, mint, creamy paper, coral and sun-warmed tile, clear expressive light and shade. A single edge-to-edge picture. No readable signs, lettering, borders, collage, people, UI or phone status bars."
+    },
+    {
+      "file": "cover.webp",
+      "prompt": "Illustration-story. An original portrait 4:5 book-jacket art plate for the same summer-coast collection. Hand-painted cel-animation seaside holiday watercolor and gouache art, inspired by this reference's view down a narrow lane toward turquoise water, dazzling silver sun on waves, deep leaf shadows with fresh lemon-green edges at upper left, sea-blue sky and curving white cumulus clouds over the quiet horizon, peach, cream and teal wooden houses on the two sides of a little descending street. Distinctively layered, artful, beautifully observed, intimate and nostalgic. Ocean vista framed by buildings, centre quiet and open, crisp linework on buildings in bottom half, a simple broad sky in upper third. Edge-to-edge print art, no frame, no letters, numbers, poster title, humans or phone interface."
+    },
+    {
+      "file": "paper.webp",
+      "prompt": "Illustration-story. An unprinted Japanese summer letter-writing paper texture scanned perfectly flat edge to edge, 3:2 landscape format. A delicately warm, pale ivory uncoated sheet. The entire upper 88% and central 88% are CLEAN near-uniform warm white, discernible paper tooth only at very close inspection. Along the very bottom right a small cropped translucent hand-painted tide laps onto the sheet; three broken horizontal pale seafoam-blue gouache marks with an interrupted thin white foam crest and two glimpses of golden sand. The minute coastal painting fades naturally into blank stock to the left, occupies no more than the bottom 9% and right quarter, tastefully visible when viewed small. Pen-friendly clean stationery, flat colors, no horizon or sky, no printed border, no botanical elements, no words, no lines for writing, no shadows, no staged objects, no curled corners. Bright and quiet."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+import {StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import App from './App';
+import {installNativeFiles} from './native-files';
+import {installNativeFolderStorage} from './native-folder';
+import {installNativeCloseGuard} from './close-guard';
+import '@reader/app/globals.css';
+import './native.css';
+import './reader-skin.css';
+import './mobile-layout.css';
+import './mobile-skins.css';
+import './library-refinement.css';
+import './mobile-library.css';
+import {installMobileLayout} from './mobile-layout';
+import {applyReadingAppearance,nativeReadingAppearance} from '@reader/lib/reading-appearance';
+
+installMobileLayout();
+installNativeFiles();
+installNativeFolderStorage();
+installNativeCloseGuard();
+document.documentElement.classList.add('transight-native');
+applyReadingAppearance(nativeReadingAppearance() ?? 'paper', window.matchMedia('(prefers-color-scheme: dark)').matches);
+const root=document.getElementById('root');
+if(!root)throw new Error('App root is unavailable');
+createRoot(root).render(<StrictMode><App/></StrictMode>);

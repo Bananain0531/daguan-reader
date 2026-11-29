@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "directory": "E:\\B项目\\english-reader-demo",
+  "command": "npm run typecheck -- --incremental false"
+}

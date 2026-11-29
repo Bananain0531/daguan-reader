@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="mist" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop stop-color="#e8e0ce" stop-opacity=".69"/><stop offset="1" stop-color="#aaa492" stop-opacity=".12"/>
+  </linearGradient>
+</defs>
+<path fill="url(#mist)" d="M30 219q35-13 66-43 23-2 33-29l18 2 19-34 18 6 19-40 11-3 13-23 19 15 13-21 41 38v173H15z"/>
+<path fill="#8a887b" fill-opacity=".55" d="M54 233q29-13 42-30 47-3 65-37l19 6q15-4 24-33l25 8 24-36 24 14 23-18v153H54z"/>
+<path fill="#bcb3a4" fill-opacity=".42" d="M106 229q34-12 61-37l24 4 22-29 17 5 20-25 20 8 30-30v135H106z"/>
+<g fill="none" stroke="#e6dbca" stroke-opacity=".42">
+  <path d="M20 240q77-17 150-15m-81 18q73-16 119-8m-22 9q38-9 93-9m-32-150 11-21 28 18m-95 61 15-39 11-3 13-22m13 84 20-26 18 5"/>
+</g>
+<path fill="none" stroke="#332e2b" stroke-width="2.5" stroke-linecap="round" d="M252 229q7-16 4-28l-5-31m5 30 17-17m-18 8-17-10m14 1 6-21m0 32 14 1"/>
+<path fill="#2f2e28" fill-opacity=".91" d="M235 180q9-8 16-1l-4 4zm12-10q5-8 16-9l-3 6zm18 12q10-11 22-10l-3 5zm-4 12q6-8 19-5l-4 4z"/>
+<g fill="#bc5b48"><rect x="263" y="214" width="20" height="20" rx="2"/><rect x="266" y="217" width="14" height="14" rx="1" fill="none" stroke="#f8ccaf"/><circle cx="273" cy="224" r="2.6" fill="#f8ccaf"/></g>
+</svg>

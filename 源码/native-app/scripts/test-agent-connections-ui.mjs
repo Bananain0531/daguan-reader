@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {mkdir} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {createServer} from 'vite';
+
+const root=path.resolve(import.meta.dirname,'..');
+const captures=path.resolve(root,'../../.build-cache/reader-next-20261127/ai-ui');
+await mkdir(captures,{recursive:true});
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE||'C:/Users/aige/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'));
+const server=await createServer({root,configFile:path.join(root,'vite.config.ts'),server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'agent-fixture',configureServer(s){s.middlewares.use('/agent-fixture',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/ai-connections.tsx"></script></body></html>');});}}]});
+let browser,page;
+try{
+  await server.listen();const origin='http://127.0.0.1:'+server.httpServer.address().port;
+  browser=await chromium.launch({channel:'msedge',headless:true});
+  const context=await browser.newContext({hasTouch:true,viewport:{width:1360,height:860}});const errors=[];
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(/^https?:$/.test(url.protocol)&&url.origin!==origin){errors.push('Unexpected network '+url.origin);return route.abort();}
+    if(url.pathname.endsWith('/src/provider-ipc.ts'))return route.fulfill({contentType:'application/javascript',body:`
+      export const supportsProviderKeyStorage=()=>true;
+      export const supportsAgentConnections=()=>true;
+      export const providerKeyStatus=async()=>true;
+      export const providerKeySave=async()=>{};export const providerKeyRemove=async()=>{};
+      export const providerBalance=async()=>({isAvailable:true,balanceInfos:[]});
+      export const providerAgentStatus=async(kind)=>({installed:kind!=='kimi'||!!window.__kimiInstalled,authenticated:!!window.__auth?.[kind],models:window.__auth?.[kind]?[{id:kind+'-fixture',name:kind+' fixture',vision:true,efforts:['low','high']}]:[]});
+      export const providerAgentLogin=async(kind,id,emit)=>{window.__login={kind,id,emit};emit({type:'link',url:kind==='codex'?'https://auth.openai.com/synthetic':'https://auth.kimi.com/synthetic',code:kind==='kimi'?'TEST-1234':null});};
+      export const providerAgentLogout=async(kind)=>{window.__auth[kind]=false;};
+      export const providerAgentOpenUrl=async(kind,url)=>{window.__opened={kind,url};};
+      export const cancelProviderRequest=async()=>{window.__login?.emit({type:'finished',error:'cancelled'});};
+      export const startProviderRequest=async()=>{window.__unexpectedInference=true;throw Error('No inference allowed in UI test');};
+    `});return route.continue();
+  });
+  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin+'/agent-fixture');
+  const dialog=page.getByRole('dialog',{name:'AI 连接',exact:true});await dialog.waitFor();
+  await dialog.getByLabel('连接',{exact:true}).selectOption('codex');
+  await dialog.getByRole('button',{name:'登录 ChatGPT',exact:true}).click();
+  await dialog.getByRole('button',{name:'打开登录页面'}).waitFor();
+  await dialog.getByRole('button',{name:'取消登录'}).click();
+  await dialog.getByText('已取消登录。',{exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'登录 ChatGPT',exact:true}).click();
+  await page.evaluate(()=>{window.__auth={codex:true};window.__login.emit({type:'finished',error:null});});
+  await dialog.getByLabel('模型',{exact:true}).waitFor();
+  await dialog.getByLabel('思考',{exact:true}).selectOption('high');
+  await dialog.getByRole('button',{name:'使用此连接',exact:true}).click();
+  await dialog.getByText('已选用 ChatGPT。',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('daguan:device-ai-connections:v2'));const active=c.connections.find(v=>v.id===c.active);return [active.kind,active.model,active.reasoningEffort,active.vision];}),['codex','codex-fixture','high',true]);
+  await page.screenshot({path:path.join(captures,'desktop-chatgpt.png')});
+  await dialog.getByRole('button',{name:'退出登录',exact:true}).click();
+  await dialog.getByRole('button',{name:'登录 ChatGPT',exact:true}).waitFor();
+  await dialog.getByLabel('连接',{exact:true}).selectOption('kimi');
+  await dialog.getByRole('button',{name:'安装官方客户端',exact:true}).click();
+  assert.match(await page.evaluate(()=>window.__opened.url),/^https:\/\/www\.kimi\.com\/code\/docs\//);
+  await page.evaluate(()=>{window.__kimiInstalled=true;});
+  await dialog.getByRole('button',{name:'刷新',exact:true}).click();
+  await dialog.getByRole('button',{name:'登录 Kimi Code',exact:true}).click();
+  await dialog.getByText('TEST-1234',{exact:true}).waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:path.join(captures,'phone-kimi-login.png')});
+  const overflow=await dialog.evaluate(el=>el.scrollWidth>el.clientWidth+1);assert.equal(overflow,false);
+  await dialog.getByRole('button',{name:'取消登录'}).click();
+  await dialog.getByLabel('连接',{exact:true}).selectOption('doubao');
+  await dialog.getByLabel('模型 ID',{exact:true}).fill('doubao-fixture');
+  await dialog.getByRole('button',{name:'使用此连接',exact:true}).click();
+  await dialog.getByText('已选用 豆包 · 火山方舟。',{exact:true}).waitFor();
+  await page.evaluate(()=>{document.documentElement.dataset.appTheme='dark';document.documentElement.dataset.readerTheme='night';document.documentElement.style.colorScheme='dark';});
+  await page.screenshot({path:path.join(captures,'phone-dark-doubao.png')});
+  assert.equal(await page.evaluate(()=>!!window.__unexpectedInference),false);assert.deepEqual(errors,[]);
+  console.log('PASS: isolated ChatGPT/Kimi login, cancel/logout, official install link, models/effort, Doubao Key mode, responsive UI. No inference or external requests.');
+}catch(error){if(page)console.error(await page.locator('body').innerText());throw error;}finally{await browser?.close();await server.close();}

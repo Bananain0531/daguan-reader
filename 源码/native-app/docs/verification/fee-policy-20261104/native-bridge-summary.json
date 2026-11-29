@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "scope": "Source-only recharge quote exact native bridge; Rust localhost mock plus browser synthetic IPC; no real payment/database/installer/build/deploy",
+  "files": [
+    "src-tauri/account-service/src/lib.rs",
+    "src-tauri/account-service/src/tests.rs",
+    "src/native-api.ts",
+    "scripts/test-native-ui.mjs"
+  ],
+  "contract": "GET /api/wallet/recharge-preview?amountMicros=<canonical positive ASCII decimal, multiple 10000, <=1000000000000>; no body/other query/encoding/fragment/path traversal",
+  "rust": {
+    "passed": 29,
+    "failed": 0,
+    "command": "cargo test --offline --manifest-path native-app/src-tauri/Cargo.toml -p transight-account-service",
+    "log": "cargo-test.log"
+  },
+  "typescript": {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "log": "typecheck.log"
+  },
+  "nativeUI": {
+    "passed": 28,
+    "failed": 0,
+    "apiNetworkAttempts": 0,
+    "report": "native-ui-report.json"
+  },
+  "testSourcePreviewStopped": true,
+  "unchanged": [
+    "update modules",
+    "node_modules dependencies",
+    "E delivery destination"
+  ]
+}

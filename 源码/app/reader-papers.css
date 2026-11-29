@@ -1,0 +1,155 @@
+:is(:root[data-reading-paper="xuan"], [data-paper-option="xuan"]) {
+  --reading-paper-fill: #f6f1e3;
+}
+:is(:root[data-reading-paper="parchment"], [data-paper-option="parchment"]) {
+  --reading-paper-fill: #efe0c5;
+}
+:is(:root[data-reading-paper="pale-jade"], [data-paper-option="pale-jade"]) {
+  --reading-paper-fill: #e8f0e4;
+}
+:is(:root[data-reading-paper="mist"], [data-paper-option="mist"]) {
+  --reading-paper-fill: #ecedf2;
+}
+:is(:root[data-reading-paper="lemon-cream"], [data-paper-option="lemon-cream"]) {
+  --reading-paper-fill: #fff3c9;
+  --reading-paper-edge: linear-gradient(#e7ac11 0 60%, #d93281 60% 80%, #4847d3 80%);
+}
+:root[data-app-theme="dark"][data-reading-paper="lemon-cream"],
+:root[data-app-theme="dark"] [data-paper-option="lemon-cream"] {
+  --reading-paper-fill: #30291c;
+  --reading-paper-edge: linear-gradient(#b58b33 0 60%, #a74f7b 60% 80%, #716cc3 80%);
+}
+:root[data-app-theme="dark"][data-reading-paper="xuan"],
+:root[data-app-theme="dark"] [data-paper-option="xuan"] {
+  --reading-paper-fill: #282725;
+}
+:root[data-app-theme="dark"][data-reading-paper="parchment"],
+:root[data-app-theme="dark"] [data-paper-option="parchment"] {
+  --reading-paper-fill: #30271f;
+}
+:root[data-app-theme="dark"][data-reading-paper="pale-jade"],
+:root[data-app-theme="dark"] [data-paper-option="pale-jade"] {
+  --reading-paper-fill: #202b27;
+}
+:root[data-app-theme="dark"][data-reading-paper="mist"],
+:root[data-app-theme="dark"] [data-paper-option="mist"] {
+  --reading-paper-fill: #252833;
+}
+
+:is(:root[data-reading-paper="pine-xuan"], [data-paper-option="pine-xuan"]) {
+  --reading-paper-fill: #f1f3ea;
+  --reading-paper-edge: linear-gradient(#778763 0 88%, #a33e2f 88% 94%, #778763 94%);
+}
+:is(:root[data-reading-paper="journal-ivory"], [data-paper-option="journal-ivory"]) {
+  --reading-paper-fill: #f7eee0;
+  --reading-paper-edge: repeating-linear-gradient(#b59062 0 10px, #ccb089 10px 14px);
+}
+:is(:root[data-reading-paper="cloud-berry"], [data-paper-option="cloud-berry"]) {
+  --reading-paper-fill: #f8edf2;
+  --reading-paper-edge: linear-gradient(#c486a3, #dda792 48%, #b698c6);
+}
+:is(:root[data-reading-paper="ice-silver"], [data-paper-option="ice-silver"]) {
+  --reading-paper-fill: #edf3fb;
+  --reading-paper-edge: linear-gradient(#8094b2, #a2c7d2 38%, #e1e2ed 52%, #9c99bb 76%, #8094b2);
+}
+:root[data-app-theme="dark"][data-reading-paper="pine-xuan"],
+:root[data-app-theme="dark"] [data-paper-option="pine-xuan"] {
+  --reading-paper-fill: #283129;
+  --reading-paper-edge: linear-gradient(#748467 0 88%, #c4705e 88% 94%, #748467 94%);
+}
+:root[data-app-theme="dark"][data-reading-paper="journal-ivory"],
+:root[data-app-theme="dark"] [data-paper-option="journal-ivory"] {
+  --reading-paper-fill: #332b22;
+  --reading-paper-edge: repeating-linear-gradient(#987550 0 10px, #ad8e67 10px 14px);
+}
+:root[data-app-theme="dark"][data-reading-paper="cloud-berry"],
+:root[data-app-theme="dark"] [data-paper-option="cloud-berry"] {
+  --reading-paper-fill: #352a36;
+  --reading-paper-edge: linear-gradient(#a56787, #b48071 48%, #9b80ac);
+}
+:root[data-app-theme="dark"][data-reading-paper="ice-silver"],
+:root[data-app-theme="dark"] [data-paper-option="ice-silver"] {
+  --reading-paper-fill: #253143;
+  --reading-paper-edge: linear-gradient(#7184a6, #79a3b5 38%, #b2bacc 52%, #8b82a5 76%, #7184a6);
+}
+:root[data-reading-paper] :is(.paged-reader-paper, .mobile-scroll-reader)::after,
+.reader-paper-swatch::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--reading-paper-edge, transparent);
+  pointer-events: none;
+}
+
+.reader-appearance-label {
+  color: var(--app-ink, var(--foreground));
+  font-size: 14px;
+  font-weight: 650;
+}
+.reader-paper-picker {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.reader-paper-picker p {
+  margin: 3px 0 10px;
+  color: var(--app-muted, var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reader-paper-picker p[role="alert"] {
+  margin-top: 8px;
+}
+.reader-paper-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.reader-paper-choices button {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 4px 3px;
+  color: var(--app-ink, var(--foreground));
+  background: transparent;
+  border: 1px solid var(--app-line, var(--border));
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.reader-paper-choices button[aria-pressed="true"] {
+  border-color: var(--app-accent, var(--primary));
+  box-shadow: inset 0 0 0 1px var(--app-accent, var(--primary));
+}
+.reader-paper-choices button:focus-visible {
+  outline: 2px solid var(--app-accent, var(--primary));
+  outline-offset: 2px;
+}
+.reader-paper-picker:disabled .reader-paper-choices button {
+  opacity: .55;
+  cursor: wait;
+}
+.reader-paper-swatch {
+  --reading-paper-edge: transparent;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 22px;
+  background: var(--reading-paper-fill, var(--app-surface, #fbfaf5));
+  border: 1px solid var(--app-line, var(--border));
+  border-radius: 4px;
+  font: 14px/1 serif;
+}
+.reader-paper-swatch[data-paper-option="default"] {
+  --reading-paper-fill: var(--app-surface, #fbfaf5);
+}
+@container (min-width: 290px) {
+  .reader-paper-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

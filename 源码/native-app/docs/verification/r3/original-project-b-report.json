@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "command": "original npm run test:project-b",
+  "scope": "Empty loopback module fixture, temporary browser profiles, synthetic data only; no account service or real database"
+}

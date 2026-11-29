@@ -1,0 +1,23 @@
+{
+  "createdUtc": "2026-11-03T18:33:58.9562772Z",
+  "reason": "TS2017 compatibility: BigInt(10000) replaces identical literal divisor; no policy change",
+  "checks": [
+    {
+      "output": [
+        "",
+        "> transight-english-reader@0.1.0 typecheck",
+        "> tsc --noEmit",
+        ""
+      ],
+      "exitCode": 0,
+      "name": "typecheck"
+    },
+    {
+      "output": [
+        "PASS recharge quote cents/limits; historical snapshots; gross verification/net ledger; no-fee credit; atomic denial/replay/final/reject; independent-connection concurrent approval; immutable snapshots; corrupted snapshot fail closed"
+      ],
+      "exitCode": 0,
+      "name": "recharge-fee"
+    }
+  ]
+}

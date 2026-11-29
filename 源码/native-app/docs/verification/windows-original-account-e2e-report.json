@@ -1,0 +1,176 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows Tauri/WebView2 IPC to original Better Auth and billing code; synthetic loopback service and in-memory SQLite only",
+  "checks": [
+    {
+      "name": "native fixture binary builds with original-service bridge",
+      "status": "PASS"
+    },
+    {
+      "name": "real bundled WebView2 can invoke authorized Tauri service status",
+      "status": "PASS"
+    },
+    {
+      "name": "original administrator logs in through real native Cookie jar and original server role",
+      "status": "PASS"
+    },
+    {
+      "name": "original normalized account ownership is preserved without exposing session token",
+      "status": "PASS"
+    },
+    {
+      "name": "original pending recharge never credits balance or enables billing",
+      "status": "PASS"
+    },
+    {
+      "name": "native wallet and original admin credit share one authoritative ledger and balance",
+      "status": "PASS"
+    },
+    {
+      "name": "original sign-out clears native session and server rejects wallet afterwards",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary original account cannot gain admin authority through renderer headers",
+      "status": "PASS"
+    }
+  ],
+  "snapshot": {
+    "scope": "Original account/billing code; synthetic in-memory SQLite only; no AI or payment calls",
+    "adminUserId": "7d4fcc13-9006-4b3f-a56a-f60270837ba9",
+    "users": [
+      {
+        "id": "7d4fcc13-9006-4b3f-a56a-f60270837ba9",
+        "username": "3116776691",
+        "name": "3116776691"
+      },
+      {
+        "id": "bbfd09df-e9bc-45f6-a321-e435510753e4",
+        "username": "native_e2e_b12d718c58",
+        "name": "native_e2e_b12d718c58"
+      }
+    ],
+    "adminRoles": [
+      {
+        "user_id": "7d4fcc13-9006-4b3f-a56a-f60270837ba9",
+        "granted_by": "offline-bootstrap"
+      }
+    ],
+    "wallets": [
+      {
+        "owner_id": "7d4fcc13-9006-4b3f-a56a-f60270837ba9",
+        "balance": 1300000,
+        "reserved": 0
+      }
+    ],
+    "ledgerRows": 2,
+    "auditRows": 3,
+    "sessionCount": 1,
+    "trace": [
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-in/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/account",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/get-session",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/wallet/recharges",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts/7d4fcc13-9006-4b3f-a56a-f60270837ba9/credit",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/payment-qr-f00dbabe.png",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-out",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/wallet",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/sign-up/username",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "status": 403
+      }
+    ]
+  },
+  "nativePageOrigin": "http://tauri.localhost",
+  "realPayment": false,
+  "realUserDatabase": false,
+  "deliveryBinary": false
+}

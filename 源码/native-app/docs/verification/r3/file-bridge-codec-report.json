@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "scope": "Renderer native-files protocol and original ZIP codec with IPC mock and real isolated filesystem bytes; excludes native system dialogs, Rust command integration and Android device/provider validation",
+  "checks": [
+    {
+      "name": "chunked writer does not publish before finish; exact bytes and SHA256 after real temporary-file commit",
+      "status": "PASS"
+    },
+    {
+      "name": "savePortableBlob streams through the host and returns verified actual file bytes",
+      "status": "PASS"
+    },
+    {
+      "name": "cancelled system save selection yields AbortError without creating an export or aborting an unknown handle",
+      "status": "PASS"
+    },
+    {
+      "name": "short write acknowledgement and storage failure abort staging without a saved-file success",
+      "status": "PASS"
+    },
+    {
+      "name": "incomplete finish and malformed success receipt are rejected rather than claiming export success",
+      "status": "PASS"
+    },
+    {
+      "name": "original ZIP STORE codec writes through bounded IPC and reads the saved imported File without format changes",
+      "status": "PASS"
+    },
+    {
+      "name": "multi-file imports preserve names and exact bytes and release every native opaque handle",
+      "status": "PASS"
+    },
+    {
+      "name": "cancelled import is AbortError and oversized no-OPFS import is refused before allocation, with every handle released",
+      "status": "PASS"
+    },
+    {
+      "name": "short import reads and wrong SHA256 fail and release the selected files",
+      "status": "PASS"
+    },
+    {
+      "name": "OPFS branch writes bounded chunks, creates compatible File snapshots and removes staging on release",
+      "status": "PASS"
+    },
+    {
+      "name": "OPFS integrity failure removes temporary storage and releases the native handle",
+      "status": "PASS"
+    }
+  ],
+  "scratch": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\native-app\\test-results\\native-files\\isolated-vv968d"
+}

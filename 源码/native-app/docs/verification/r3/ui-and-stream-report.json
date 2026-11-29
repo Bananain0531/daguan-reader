@@ -1,0 +1,120 @@
+{
+  "status": "PASS",
+  "scope": "Browser UI with original account/wallet components and synthetic account-service IPC; not native/remote/payment integration",
+  "checks": [
+    {
+      "name": "startup opens guest reading choices without creating another administrator",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured account screen reuses original UI but disables real credentials",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured or unsupported APIs never leave the renderer",
+      "status": "PASS"
+    },
+    {
+      "name": "three original reading modes remain SPA routes while offline",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfigured native bridge makes no account request or device identity call",
+      "status": "PASS"
+    },
+    {
+      "name": "native offline preparation never registers the old website service worker",
+      "status": "PASS"
+    },
+    {
+      "name": "original sign-in rejects errors, clears the password and prevents duplicate posts",
+      "status": "PASS"
+    },
+    {
+      "name": "existing service account identity is reused without username-based admin access",
+      "status": "PASS"
+    },
+    {
+      "name": "original admin screen displays backend 403 without a local permission grant",
+      "status": "PASS"
+    },
+    {
+      "name": "original wallet uses service balance and does not substitute the local QR asset",
+      "status": "PASS"
+    },
+    {
+      "name": "server-authorized admin and wallet share the same synthetic balance",
+      "status": "PASS"
+    },
+    {
+      "name": "AbortSignal cancels the pending native request and suppresses its response",
+      "status": "PASS"
+    },
+    {
+      "name": "original account menu logout uses the same service session",
+      "status": "PASS"
+    },
+    {
+      "name": "logout cancels an inflight sign-in and blocks new authentication until it finishes",
+      "status": "PASS"
+    },
+    {
+      "name": "logout pre-cancels a sign-in queued on body decoding before any native request",
+      "status": "PASS"
+    },
+    {
+      "name": "AI connection metadata is forwarded from the existing service unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "AI profile settings preserve exact approved methods and deletion scope",
+      "status": "PASS"
+    },
+    {
+      "name": "App update entry identifies the actual runtime and fails closed without release configuration",
+      "status": "PASS"
+    },
+    {
+      "name": "stream headers and progressive bytes preserve split UTF-8 with consumer backpressure",
+      "status": "PASS"
+    },
+    {
+      "name": "401 and insufficient-balance 402 bodies keep their status with no paid retry",
+      "status": "PASS"
+    },
+    {
+      "name": "original NDJSON error payload passes through without a successful-result substitute",
+      "status": "PASS"
+    },
+    {
+      "name": "stream AbortSignal and dropping an unread body both cancel the native body",
+      "status": "PASS"
+    },
+    {
+      "name": "native read errors fail the stream and cancel it without retrying the paid open",
+      "status": "PASS"
+    },
+    {
+      "name": "logout retains and cancels an active response across the whole stream lifetime",
+      "status": "PASS"
+    },
+    {
+      "name": "logout cancels a native stream read that is already pending",
+      "status": "PASS"
+    },
+    {
+      "name": "logout cancels a pending stream open before any chunk can be read",
+      "status": "PASS"
+    },
+    {
+      "name": "logout pre-cancels a stream request still waiting for its original JSON body",
+      "status": "PASS"
+    },
+    {
+      "name": "guest home and reused login fit a 360px mobile viewport",
+      "status": "PASS"
+    }
+  ],
+  "apiNetworkAttempts": 0,
+  "errors": []
+}

@@ -1,0 +1,71 @@
+/* Calm task hierarchy shared by original and comparison reading. */
+.research-app { --research-toolbar-height: 52px; }
+.research-app .research-workspace .rpv-toolbar.research-reading-toolbar {
+  height: 52px; min-height: 52px; max-height: none;
+  padding: 6px 16px; gap: 16px;
+  background: var(--app-surface); border-color: var(--app-line);
+}
+.research-reading-toolbar .rpv-navigation-tools { gap: 8px; }
+.research-app .research-workspace .research-reading-toolbar .rpv-navigation-tools {flex:0 1 auto;margin-inline-end:0;min-width:0;}
+.research-app .research-workspace .rpv-toolbar.research-reading-toolbar .research-toolbar-display {display:flex;align-items:center;gap:6px;flex:none;}
+.research-reading-toolbar > .desktop-reading-settings:only-child { margin-inline-start: auto; }
+.research-reading-toolbar .research-toolbar-title { max-width: 240px; font-size: 13px; color: var(--app-ink); }
+.research-reading-toolbar .research-save-status { display: none; }
+.research-toolbar-actions, .research-toolbar-zoom { display: flex; align-items: center; gap: 4px; flex: none; }
+.research-toolbar-actions .research-toolbar-display { margin-inline-end: 10px; }
+.research-toolbar-zoom { padding-inline-end: 12px; border-inline-end: 1px solid var(--app-line); }
+.research-app .research-workspace .rpv-viewer > .rpv-toolbar.research-reading-toolbar button:not(:where(.reading-jump-actions > button, .reader-nav-start > button)),
+.research-tools-popover button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; min-width: 34px; padding: 7px 9px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--app-ink); font: inherit; font-size: 13px; line-height: 1.4; cursor: pointer;
+}
+.research-app .research-workspace .rpv-viewer > .rpv-toolbar.research-reading-toolbar button:not(:where(.reading-jump-actions > button)):disabled,
+.research-tools-popover button:disabled { opacity: .45; cursor: default; }
+.research-app .research-workspace .rpv-viewer > .rpv-toolbar.research-reading-toolbar button:not(:where(.reading-jump-actions > button)):hover:not(:disabled),
+.research-tools-popover button:hover:not(:disabled) { background: var(--app-soft); color: var(--app-accent); }
+.research-app .research-workspace .rpv-viewer > .rpv-toolbar.research-reading-toolbar button:not(:where(.reading-jump-actions > button))[aria-pressed=true],
+.research-tools-popover button[aria-pressed=true] { background: var(--app-selected); color: var(--app-accent); }
+.research-reading-toolbar button:focus-visible,
+.research-tools-popover button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.research-reading-toolbar .rpv-assistant-tools, .research-reading-toolbar .rpv-translation-tools { display: flex; gap: 4px; }
+.research-tools-popover {
+  z-index: 60; width: 296px; max-width: calc(100vw - 24px);
+  max-height: min(640px, var(--radix-popover-content-available-height));
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 16px; background: var(--app-surface); color: var(--app-ink);
+  border: 1px solid var(--app-line); border-radius: 12px; box-shadow: none;
+}
+.research-tools-popover h3 { margin: 0 0 8px; font-size: 13px; line-height: 1.5; font-weight: 600; }
+.research-tools-popover button > svg { flex: none; color: var(--app-accent); }
+.research-tools-popover button small { display: block; margin-top: 2px; font-size: 12px; color: var(--app-muted); }
+.research-tools-popover p { margin: 0 0 12px; font-size: 13px; color: var(--app-muted); line-height: 1.6; }
+.research-annotation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.research-annotation-actions .rpv-highlight-tools { display: flex; }
+.research-annotation-actions button { min-height: 44px; }
+/* Keep zoom beside the page navigation, collapsing it as the document narrows. */
+.research-workspace .research-toolbar-zoom .rpv-zoom-controls { display: flex; }
+.research-app .research-toolbar-zoom > .rpv-mobile-zoom-trigger { display: none !important; }
+.research-translate-menu { width: 204px; padding: 5px; }
+.research-translate-menu button { width: 100%; min-height: 44px; justify-content: flex-start; }
+.research-translate-menu button small { margin: 0 0 0 auto; }
+.rpv-mobile-zoom-popover { width: auto; max-width: calc(100vw - 16px); padding: 5px; }
+.rpv-mobile-zoom-popover .rpv-zoom-controls { display: flex; align-items: center; }
+.rpv-mobile-zoom-popover button { min-width: 34px; min-height: 36px; color: var(--app-ink); }
+@container research-pdf (max-width: 1100px) {
+  .research-app .research-workspace .rpv-toolbar.research-reading-toolbar { gap: 6px; padding-inline: 8px; }
+  .research-toolbar-zoom { padding-inline-end: 4px; }
+  .research-workspace .research-toolbar-zoom .rpv-zoom-controls { display: none; }
+  .research-app .research-toolbar-zoom > .rpv-mobile-zoom-trigger { display: inline-flex !important; }
+}
+@container research-pdf (max-width: 760px) {
+  .research-toolbar-actions { gap: 0; }
+  .research-toolbar-actions .research-toolbar-display { margin-inline-end: 4px; }
+  .research-toolbar-actions button > span,
+  .research-toolbar-actions > button > svg:last-child:not(:first-child) { display: none; }
+}
+@media(min-width:768px){
+.research-app .research-workspace .research-reading-toolbar .research-toolbar-title{max-width:min(210px,18vw);font-size:12px}
+}
+.research-display-modes{display:flex;align-items:center;gap:2px;padding:2px;background:var(--app-soft);border-radius:8px}.research-display-modes button{min-width:42px;white-space:nowrap}.research-toolbar-actions{margin-inline-start:auto}.rpv-neoread-modes .rpv-phone-toolbar .research-display-modes button{padding:5px 8px;color:var(--app-ink);border-radius:6px;background:transparent}.rpv-neoread-modes .rpv-phone-toolbar .research-display-modes button[aria-pressed=true]{background:var(--app-selected);color:var(--app-accent)}

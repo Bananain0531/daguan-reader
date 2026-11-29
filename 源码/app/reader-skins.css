@@ -1,0 +1,283 @@
+/* Color only. Shelf geometry belongs to the shared reading-shelf layout. */
+html:root[data-app-skin="summer-coast"][data-app-theme] {
+  --coast-sea: #166563;
+  --coast-mint: #d2ece1;
+  --coast-lemon: #f1ce79;
+  --coast-shell: #fff9eb;
+  --app-bg: #e8f2ef;
+  --app-surface: #fffdf4;
+  --app-soft: #eaf4ef;
+  --app-ink: #173c44;
+  --app-muted: #4b676a;
+  --app-line: #bed4cb;
+  --app-accent: var(--coast-sea);
+  --app-selected: var(--coast-mint);
+  --app-action-ink: #fffdf3;
+  --app-reading-paper: #fffaf0;
+  --app-brand-surface: #245e63;
+  --app-brand-ink: #fff9e9;
+  --app-cover-blue: #28677f;
+  --app-cover-clay: #985b47;
+  --app-progress: #28776d;
+  --app-danger: #993f37;
+  --app-shadow: 0 7px 22px #224d4e1a;
+  --skin-mist: radial-gradient(ellipse at 36% 56%, #fdf7cc36, transparent 62%);
+  --skin-mist-travel: 15px;
+  --skin-mist-duration: 64s;
+}
+html:root[data-app-skin="summer-coast"][data-app-theme="dark"] {
+  --coast-sea: #a2dfd3;
+  --coast-mint: #30534f;
+  --coast-lemon: #e5c57d;
+  --coast-shell: #263d42;
+  --app-bg: #162d32;
+  --app-surface: #233a3d;
+  --app-soft: #2a4548;
+  --app-ink: #f2f4e7;
+  --app-muted: #bed0c9;
+  --app-line: #4b6564;
+  --app-action-ink: #143834;
+  --app-reading-paper: #213538;
+  --app-brand-surface: #356263;
+  --app-brand-ink: #fffae9;
+  --app-cover-blue: #335d71;
+  --app-cover-clay: #765345;
+  --app-progress: #94d7c9;
+  --app-danger: #ffb3a3;
+  --app-shadow: 0 8px 24px #08191e45;
+  --skin-mist: radial-gradient(ellipse at 36% 56%, #d2f0df22, transparent 62%);
+}
+
+html:root[data-app-skin="jade-ferry"][data-app-theme] {
+  --jade-paper: #faf7ed;
+  --jade-celadon: #e4ecda;
+  --jade-pine: #315b48;
+  --jade-line: #c6cfbd;
+  --jade-seal: #954e3d;
+  --app-bg: #f4f1e5;
+  --app-surface: var(--jade-paper);
+  --app-soft: #edf1e5;
+  --app-ink: #243e34;
+  --app-muted: #516252;
+  --app-line: var(--jade-line);
+  --app-accent: var(--jade-pine);
+  --app-selected: var(--jade-celadon);
+  --app-reading-paper: #fcf9ef;
+  --app-action-ink: #fffbed;
+  --app-brand-surface: #345d4a;
+  --app-brand-ink: #f7f3e5;
+  --app-cover-blue: #476d62;
+  --app-cover-clay: #886447;
+  --app-progress: #51805c;
+  --app-danger: #9a4439;
+  --app-shadow: 0 7px 22px #2c422417;
+}
+html:root[data-app-skin="jade-ferry"][data-app-theme="dark"] {
+  --jade-paper: #26382f;
+  --jade-celadon: #3a5345;
+  --jade-pine: #b8d9b5;
+  --jade-line: #506452;
+  --jade-seal: #edaf93;
+  --app-bg: #1f2e27;
+  --app-soft: #304537;
+  --app-ink: #f0f0db;
+  --app-muted: #c2cbb5;
+  --app-reading-paper: #25332a;
+  --app-action-ink: #223a29;
+  --app-brand-surface: #42634d;
+  --app-cover-blue: #4b655a;
+  --app-cover-clay: #665647;
+  --app-progress: #a4c498;
+  --app-danger: #f3b1a0;
+  --app-shadow: 0 7px 22px #071a1240;
+}
+
+:root[data-app-skin="ink-wash"][data-app-theme] {
+  --app-bg: #f1eee6;
+  --app-surface: #fffdf7;
+  --app-soft: #eae6dd;
+  --app-ink: #292824;
+  --app-muted: #56524a;
+  --app-line: #d3cbbd;
+  --app-accent: #793a32;
+  --app-selected: #efe2db;
+  --app-cover-blue: #454c4d;
+  --app-cover-clay: #6a5042;
+  --app-progress: #7c6851;
+  --app-brand-surface: #343732;
+  --app-brand-ink: #f9f2e5;
+  --app-shadow: 0 12px 32px #30292314;
+  --skin-scene-wash: linear-gradient(180deg, #f1eee6f5 0%, #f1eee6df 37%, #f1eee61f 92%);
+  --skin-mist: radial-gradient(ellipse at 62% 63%, #f8f5ec96, #e9e6de36 40%, transparent 72%);
+  --skin-mist-duration: 64s;
+  --skin-mist-travel: 22px;
+  --skin-shelf-position: center bottom;
+  --skin-mobile-position: 74% bottom;
+}
+
+:root[data-app-skin="mucha-garden"][data-app-theme] {
+  --app-bg: #f1e8dd;
+  --app-surface: #fffaf1;
+  --app-soft: #eee1d5;
+  --app-ink: #382c32;
+  --app-muted: #605058;
+  --app-line: #dcc9b8;
+  --app-accent: #76384f;
+  --app-selected: #eedde0;
+  --app-cover-blue: #496257;
+  --app-cover-clay: #775045;
+  --app-progress: #83596a;
+  --app-brand-surface: #703c51;
+  --app-brand-ink: #fff1e5;
+  --app-shadow: 0 12px 32px #593d4817;
+  --skin-scene-wash: linear-gradient(180deg, #f1e8ddf7 0%, #f1e8dde8 40%, #f1e8dd26 94%);
+  --skin-mist: radial-gradient(ellipse at 72% 72%, #f7dba775, #f7dba72b 40%, transparent 72%);
+  --skin-mist-duration: 70s;
+  --skin-mist-travel: 16px;
+  --skin-shelf-position: 67% bottom;
+  --skin-mobile-position: 76% bottom;
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"]) {
+  --app-action: var(--app-accent);
+  --app-action-ink: #fffdf8;
+  --primary: var(--app-action);
+  --primary-foreground: var(--app-action-ink);
+  --ring: var(--app-accent);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="light"] {
+  --app-surface: #fff;
+}
+
+:root[data-app-skin="ink-wash"][data-app-theme="dark"] {
+  --app-bg: #22221e;
+  --app-surface: #2e2d28;
+  --app-soft: #38362f;
+  --app-ink: #f2ede3;
+  --app-muted: #cec7b8;
+  --app-line: #514b42;
+  --app-accent: #f1b9a9;
+  --app-selected: #503832;
+  --app-action: var(--app-accent);
+  --app-action-ink: #382623;
+  --app-cover-blue: #3d4b4d;
+  --app-cover-clay: #654b3e;
+  --app-progress: #c7aa87;
+  --app-brand-surface: #4b4940;
+  --app-brand-ink: #f8eee0;
+  --app-shadow: 0 12px 32px #0004;
+  --skin-scene-wash: linear-gradient(180deg, #22221ef9, #22221ee8 43%, #22221eb8);
+  --skin-mist: radial-gradient(ellipse at 62% 63%, #7e807270, #7e807220 40%, transparent 72%);
+}
+
+:root[data-app-skin="mucha-garden"][data-app-theme="dark"] {
+  --app-bg: #2b222a;
+  --app-surface: #382c35;
+  --app-soft: #453640;
+  --app-ink: #f6ebec;
+  --app-muted: #dfc9cd;
+  --app-line: #5d4a52;
+  --app-accent: #f5bdcd;
+  --app-selected: #573849;
+  --app-action: var(--app-accent);
+  --app-action-ink: #422535;
+  --app-cover-blue: #40544c;
+  --app-cover-clay: #725148;
+  --app-progress: #d3a1b2;
+  --app-brand-surface: #68455a;
+  --app-brand-ink: #ffeced;
+  --app-shadow: 0 12px 32px #0004;
+  --skin-scene-wash: linear-gradient(180deg, #2b222af9, #2b222aeb 42%, #2b222ab8);
+  --skin-mist: radial-gradient(ellipse at 72% 72%, #ba936b62, #ba936b19 40%, transparent 72%);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])
+  :is(.reader-appearance-dialog, .reading-settings-sheet, .favorites-sheet) {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+/* The legacy dark shelf has fixed green colors. Follow each skin's palette instead. */
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover {
+  color: var(--app-brand-ink);
+  background: var(--app-brand-surface);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover.tone-1 {
+  background: var(--app-cover-blue);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .reading-shelf-cover.tone-2 {
+  background: var(--app-cover-clay);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import {
+  color: var(--app-accent);
+  background: var(--app-surface);
+  border-color: var(--app-progress);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import:is(:hover, :active):not(:disabled) {
+  background: var(--app-selected);
+}
+
+:root:is([data-app-skin="ink-wash"], [data-app-skin="mucha-garden"])[data-app-theme="dark"] .reading-shelf .shelf-import :is(span, small) {
+  color: var(--app-muted);
+}
+
+/* A scenery layer only exists while an actual bookshelf is mounted. */
+:root[data-shelf-landscape] .reading-shelf {
+  position: relative;
+  isolation: isolate;
+  background: var(--skin-scene-wash), var(--shelf-landscape-image) var(--skin-shelf-position, center bottom) / cover no-repeat var(--app-bg);
+}
+
+:root[data-shelf-landscape] .reading-shelf-content {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-shelf-landscape][data-shelf-motion="on"] .reading-shelf::before {
+  content: '';
+}
+
+:root[data-shelf-landscape] .reading-shelf::before {
+  position: absolute;
+  inset: 20% 5% 3%;
+  pointer-events: none;
+  background: var(--skin-mist);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  animation: shelf-mist var(--skin-mist-duration) ease-in-out infinite;
+}
+
+:root[data-shelf-paused] .reading-shelf::before {
+  animation-play-state: paused;
+}
+
+@keyframes shelf-mist {
+  0%, 100% { transform: translateX(0); opacity: .22; }
+  50% { transform: translateX(var(--skin-mist-travel)); opacity: .55; }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  :root[data-shelf-landscape][data-shelf-motion="auto"] .reading-shelf::before { content: ''; }
+}
+
+@media (max-width: 767px) {
+  :root[data-shelf-landscape] .reading-shelf { background-position: center, var(--skin-mobile-position); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shelf-landscape][data-shelf-motion] .reading-shelf::before { content: none; animation: none; }
+}
+
+/* Keep document pixels and text stable; reader controls own their motion. */
+:is(.paged-reader-viewport,[data-mobile-book-surface],.reading-text,.rpv-paper-wrap),
+:is(.paged-reader-viewport,[data-mobile-book-surface],.reading-text,.rpv-paper-wrap) *{
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
+}

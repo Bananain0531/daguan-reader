@@ -1,0 +1,351 @@
+@import './library-rail-art.css';
+/* Shared library geometry; all chrome follows the active skin. */
+html.transight-native {
+  --library-rail-width: 216px;
+  --library-rail: var(--app-surface);
+  --library-rail-ink: var(--app-ink);
+  --library-rail-muted: var(--app-muted);
+  --library-rail-active: var(--app-selected);
+  --library-continue: color-mix(in srgb, var(--app-selected) 52%, var(--app-surface));
+  --library-jacket-1: color-mix(in srgb, var(--app-brand-surface) 13%, var(--app-surface));
+  --library-jacket-2: color-mix(in srgb, var(--app-cover-blue) 13%, var(--app-surface));
+  --library-jacket-3: color-mix(in srgb, var(--app-cover-clay) 13%, var(--app-surface));
+  --library-jacket-4: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
+  --library-jacket-ink: var(--app-ink);
+}
+html:root.transight-native[data-app-skin="ink-study"]:not([data-app-theme="dark"]) {
+  --app-bg: #f7faf8;
+  --app-surface: #ffffff;
+  --app-soft: #f0f5f1;
+  --app-ink: #2c4038;
+  --app-muted: #617068;
+  --app-line: #dce6df;
+  --app-accent: #436e59;
+  --app-selected: #e5efe8;
+  --app-action: #436e59;
+  --app-action-ink: #ffffff;
+  --app-brand-surface: #4f7a66;
+  --app-brand-ink: #ffffff;
+  --app-cover-blue: #648391;
+  --app-cover-clay: #9b8468;
+  --app-progress: #678b72;
+  --app-shadow: 0 8px 24px #254d3810;
+}
+html:root.transight-native[data-app-theme="dark"] {
+  --library-jacket-1: color-mix(in srgb, var(--app-brand-surface) 35%, var(--app-surface));
+  --library-jacket-2: color-mix(in srgb, var(--app-cover-blue) 35%, var(--app-surface));
+  --library-jacket-3: color-mix(in srgb, var(--app-cover-clay) 35%, var(--app-surface));
+  --library-jacket-4: var(--app-soft);
+}
+.library-brand,.library-device-note {display: none;}
+html.transight-native .library-brand {display: flex; align-items: center; gap: 13px; color: var(--library-rail-ink);}
+html.transight-native .library-brand > svg {flex-shrink: 0;}
+html.transight-native .library-brand > span {display: flex; align-items: baseline; gap: 9px;}
+html.transight-native .library-brand strong {font-size: 25px; line-height: 1.2; font-weight: 600; letter-spacing: .04em;}
+html.transight-native .library-brand small {color: var(--library-rail-muted); font-size: 12px;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: var(--library-rail-width);
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+  padding: 36px 20px 20px;
+  background: var(--library-rail);
+  color: var(--library-rail-ink);
+  border: 0;
+}
+html.transight-native:not([data-mobile-layout]) .is-library .library-brand {margin: 0 8px 48px;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > :is(a,span) {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: 13px 15px;
+  gap: 13px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--library-rail-muted);
+  box-shadow: none;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > :is(a,span) > svg {width: 20px; height: 20px;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {
+  background: var(--library-rail-active);
+  color: var(--library-rail-ink);
+  font-weight: 650;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > a:hover {background: var(--app-soft); color: var(--library-rail-ink);}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+  margin: 24px 0 0;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button {
+  justify-content: flex-start;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 15px;
+  gap: 13px;
+  color: var(--library-rail-muted);
+  font-size: 13px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 9px;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button > span {display: inline;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button > svg {display: block; width: 18px; height: 18px;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-settings-trigger {margin-top: auto;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > .app-import-trigger {
+  order: -1;
+  flex-shrink: 0;
+  height: 46px;
+  color: var(--library-rail-ink) !important;
+  background: var(--library-rail-active) !important;
+}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-import-trigger .app-native-import-label {display: none;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-import-trigger .app-web-import-label {display: inline !important;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button:hover:not(:disabled) {background: var(--app-soft) !important; color: var(--library-rail-ink) !important;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .library-device-note {display: block; margin: 21px 0 0; padding: 17px 8px 0; border-top: 1px solid var(--app-line); color: var(--library-rail-muted); font-size: 11px; line-height: 1.6;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header:not(.is-library) {grid-template-columns: minmax(0,1fr) max-content;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header:not(.is-library) .app-header-actions {display: flex; gap: 6px;}
+html.transight-native:not([data-mobile-layout]) .reader-app-header:not(.is-library) .app-header-actions > button {width: auto; padding-inline: 12px;}
+
+/* Short desktop windows keep every sidebar action reachable. */
+@media (max-height: 680px) {
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library {padding-block: 16px;}
+  html.transight-native:not([data-mobile-layout]) .is-library .library-brand {margin-bottom: 20px;}
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions {
+    margin-top: 12px;
+    flex: 1 0 auto;
+  }
+}
+
+/* The collection keeps real titles, progress, search and saved scroll anchors. */
+html.transight-native .reading-shelf {--app-muted: color-mix(in srgb, var(--app-ink) 78%, var(--app-surface));}
+html.transight-native:not([data-mobile-layout]) .reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf) {margin-left: var(--library-rail-width); padding: 40px 48px 36px; scrollbar-gutter: auto;}
+html.transight-native .reading-shelf-content {max-width: 1120px;}
+html.transight-native .reading-shelf .reading-shelf-heading {min-height: 80px; margin: 0 0 24px; align-items: center;}
+html.transight-native .reading-shelf .reading-shelf-heading h1 {font: 600 30px/1.25 var(--app-ui-font); letter-spacing: -.025em;}
+html.transight-native .reading-shelf .reading-shelf-heading p:last-child {font-size: 14px; line-height: 1.65; margin-top: 10px;}
+html.transight-native .reading-shelf .reading-shelf-count {font-size: 13px; padding: 8px 12px; border: 1px solid var(--app-line); border-radius: 8px; background: var(--app-surface); font-variant-numeric: tabular-nums;}
+html.transight-native .reading-shelf .reading-shelf-continue {height: 116px; min-height: 116px; gap: 20px; padding: 20px 24px; margin-bottom: 28px; background: var(--library-continue); color: var(--library-rail-ink); border: 1px solid var(--app-line); border-radius: 14px; box-shadow: none;}
+html.transight-native .reading-shelf .reading-shelf-continue-icon {visibility: visible; width: 48px; height: 64px; flex-basis: 48px; border-radius: 4px 9px 9px 4px; background: var(--app-surface); color: var(--app-accent);}
+html.transight-native .reading-shelf .reading-shelf-continue-icon svg {width: 24px; height: 24px;}
+html.transight-native .reading-shelf .reading-shelf-continue > span:nth-child(2) {gap: 5px;}
+html.transight-native .reading-shelf .reading-shelf-continue strong {font-size: 22px; line-height: 1.35; font-weight: 500; color: var(--library-rail-ink);}
+html.transight-native .reading-shelf .reading-shelf-continue small,
+html.transight-native .reading-shelf .reading-shelf-continue > span:nth-child(2) > span {font-size: 12px; color: var(--library-rail-muted);}
+html.transight-native .reading-shelf .reading-shelf-continue > span:last-child {padding: 11px 14px; background: var(--library-rail-active); color: var(--library-rail-ink); border-radius: 8px; font-size: 13px;}
+html.transight-native .reading-shelf .reading-shelf-continue.is-empty > span:last-child {display: none;}
+html.transight-native .reading-shelf .reading-shelf-continue.is-empty strong {font-family: var(--app-ui-font); font-size: 19px; font-weight: 550;}
+html.transight-native .reading-shelf .reading-shelf-tools {grid-template-columns: minmax(0,1fr) 130px 188px; gap: 12px; margin-bottom: 24px; min-height: 46px;}
+html.transight-native .reading-shelf .reading-shelf-tools > label:first-child {width: 100%; height: 46px; border-radius: 10px; padding-inline: 15px; background: var(--app-surface);}
+html.transight-native .reading-shelf .reading-shelf-tools input:not([type=checkbox]) {font-size: 14px; caret-color: var(--app-accent);}
+html.transight-native .reading-shelf .reading-shelf-tools input::placeholder {color: var(--app-muted); opacity: 1;}
+html.transight-native .reading-shelf .reading-shelf-tools > select {height: 46px; padding-inline: 12px; font-size: 13px; border-radius: 10px;}
+html.transight-native .reading-shelf .reading-shelf-tools > div {gap: 4px;}
+html.transight-native .reading-shelf .reading-shelf-tools > div button {height: 44px; font-size: 12px; padding-inline: 10px;}
+html.transight-native .reading-shelf .reading-shelf-grid {grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; align-items: start;}
+html.transight-native .reading-shelf .reading-shelf-card {background: transparent; border: 0; border-radius: 12px; overflow: visible; box-shadow: none;}
+html.transight-native .reading-shelf .reading-shelf-card:hover {box-shadow: none;}
+html.transight-native .reading-shelf .reading-shelf-open {border-radius: 12px 12px 0 0;}
+html.transight-native .reading-shelf .reading-shelf-cover {height: 216px; min-height: 216px; padding: 22px; border-radius: 12px;}
+html.transight-native .reading-shelf .reading-shelf-cover h2 {font-size: 22px; line-height: 1.32; font-weight: 500; margin: 26px 0 16px; -webkit-line-clamp: 3;}
+html.transight-native .reading-shelf .reading-shelf-author {font-family: var(--app-ui-font); font-size: 11px; line-height: 1.5; opacity: 1;}
+html.transight-native .reading-shelf .reading-shelf-detail {padding: 15px 0 7px; min-height: 40px; font-size: 12px;}
+html.transight-native .reading-shelf .reading-shelf-detail strong {font-size: 12px;}
+html.transight-native .reading-shelf .reading-shelf-position {padding: 0 0 10px; font-size: 11px;}
+html.transight-native .reading-shelf .reading-shelf-progress {height: 3px; margin: 0 0 8px;}
+html.transight-native .reading-shelf .reading-shelf-card-actions {padding: 3px 0; min-height: 40px; gap: 10px; justify-content: space-between;}
+html.transight-native .reading-shelf .reading-shelf-card-actions button {height: 36px; min-height: 36px; font-size: 11px; padding: 5px 0; border-radius: 5px;}
+html.transight-native .reading-shelf .reading-shelf-card-actions button:last-child {margin-left: auto;}
+html.transight-native .reading-shelf .reading-shelf-card-actions button:hover {background: transparent; color: var(--app-accent); text-decoration: underline; text-underline-offset: 4px;}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-card {--jacket: var(--library-jacket-1); --jacket-ink: var(--library-jacket-ink);}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-slot:nth-child(4n+2) > :where(.reading-shelf-card) {--jacket: var(--library-jacket-2); --jacket-ink: var(--library-jacket-ink);}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-slot:nth-child(4n+3) > :where(.reading-shelf-card) {--jacket: var(--library-jacket-3); --jacket-ink: var(--library-jacket-ink);}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-slot:nth-child(4n) > :where(.reading-shelf-card) {--jacket: var(--library-jacket-4); --jacket-ink: var(--library-jacket-ink);}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-cover {background: var(--jacket); color: var(--jacket-ink);}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-cover::before {display: block; background: var(--shelf-jacket-art) center / 100% 100% no-repeat; opacity: .09;}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-cover::after {content: ''; position: absolute; bottom: 52px; left: 22px; right: 22px; height: 1px; background: currentColor; opacity: .25;}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-cover > :is(.reading-shelf-format,h2,.reading-shelf-author) {color: var(--jacket-ink); background: transparent; text-shadow: none;}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-format {font-family: var(--app-ui-font); font-size: 10px; font-weight: 600; letter-spacing: .03em; border: 1px solid currentColor; border-radius: 4px; padding: 2px 6px; opacity: .85;}
+html:root.transight-native[data-app-skin] .reading-shelf .reading-shelf-author {padding: 0;}
+html.transight-native .reading-shelf .shelf-import {grid-column: 1/-1; display: grid; grid-template-columns: 28px minmax(0,1fr) max-content; align-content: center; justify-content: start; justify-items: start; gap: 3px 16px; width: 100%; height: 84px; min-height: 84px; padding: 16px 22px; border: 1px dashed var(--app-line); border-radius: 12px; background: var(--app-surface); text-align: left;}
+html.transight-native .reading-shelf .shelf-import > svg {grid-row: 1/3; align-self: center; width: 24px; height: 24px;}
+html.transight-native .reading-shelf .shelf-import > strong {grid-column: 2; font: 600 15px/1.5 var(--app-ui-font);}
+html.transight-native .reading-shelf .shelf-import > span {grid-column: 2; text-align: left; font-size: 12px; color: var(--app-muted);}
+html.transight-native .reading-shelf .shelf-import > small {grid-column: 3; grid-row: 1/3; align-self: center; color: var(--app-muted); font-size: 12px;}
+html.transight-native .reading-shelf .shelf-import br {display: none;}
+html.transight-native .reading-shelf .shelf-import:hover:not(:disabled) {background: var(--app-selected); border-color: var(--app-accent);}
+html.transight-native .reading-shelf[data-empty] .reading-shelf-grid {grid-template-columns: 1fr;}
+html.transight-native .reading-shelf[data-empty] .reading-shelf-empty {min-height: 128px;}
+html.transight-native .reading-shelf :is(button,select):focus-visible {outline: 2px solid var(--app-accent); outline-offset: 4px;}
+html.transight-native .reading-shelf .reading-shelf-open:focus-visible {outline-offset: 3px;}
+html.transight-native .reader-app-header :is(a,button):focus-visible {outline: 2px solid var(--app-accent); outline-offset: 2px;}
+html.transight-native .reader-app-header.is-library :is(a,button):focus-visible {outline-color: var(--app-accent);}
+html.transight-native .reading-shelf {scrollbar-color: var(--app-muted) transparent;}
+html.transight-native .reading-shelf ::selection {background: var(--app-selected); color: var(--app-ink);}
+
+/* Touch layout keeps the same library language and its existing navigation. */
+html.transight-native[data-mobile-layout] .reader-app-header.is-library {
+  --header-height: 114px;
+  grid-template-columns: minmax(0,1fr) 66px 44px;
+  grid-template-rows: 54px 46px;
+  gap: 0 6px;
+  height: var(--header-height);
+  min-height: var(--header-height);
+  padding: 5px 16px 9px;
+  border: 0;
+  background: var(--library-rail);
+  color: var(--library-rail-ink);
+}
+html.transight-native[data-mobile-layout] .is-library .library-brand {grid-column: 1; grid-row: 1; gap: 9px;}
+html.transight-native[data-mobile-layout] .is-library .library-brand > svg {width: 23px; height: 23px;}
+html.transight-native[data-mobile-layout] .is-library .library-brand strong {font-size: 22px;}
+html.transight-native[data-mobile-layout] .is-library .library-brand small {font-size: 11px;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .reading-mode-nav {grid-column: 1/-1; grid-row: 2; height: 42px; align-self: end; gap: 5px;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .reading-mode-nav > :is(a,span) {min-height: 42px; height: 42px; font-size: 13px; color: var(--library-rail-muted); border-radius: 8px;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .reading-mode-nav > [aria-current=page] {background: var(--library-rail-active); color: var(--library-rail-ink);}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .app-header-actions {display: contents;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .app-import-trigger {grid-column: 2; grid-row: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 6px; color: var(--library-rail-ink) !important; background: transparent !important;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .app-more-trigger {grid-column: 3; grid-row: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0; color: var(--library-rail-ink);}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library .app-more-trigger > span {display: none;}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library :is(.app-settings-trigger,.app-ai-trigger) {display: none !important;}
+html.transight-native[data-mobile-layout] .reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf) {margin-left: 0; padding: 21px 18px 24px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-heading {min-height: 36px; margin-bottom: 18px; gap: 12px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-heading h1 {font-size: 25px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-count {font-size: 11px; padding: 6px 8px; border: 0; background: transparent;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-heading p {display: none;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue {height: 108px; min-height: 108px; padding: 16px; gap: 12px; margin-bottom: 20px; border-radius: 13px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue-icon {width: 36px; height: 53px; flex-basis: 36px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue-icon svg {width: 20px; height: 20px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue strong {font-size: 18px; -webkit-line-clamp: 2;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue small,
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue > span:nth-child(2) > span {font-size: 11px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue > span:last-child {flex: 0 0 32px; width: 32px; height: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue > span:last-child svg {width: 18px; height: 18px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue.is-empty strong {font-size: 16px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-continue.is-empty > span:nth-child(2) > span {white-space: normal;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools {grid-template-columns: minmax(0,1fr) 104px; gap: 6px 8px; margin-bottom: 18px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > label:first-child {height: 46px; padding-inline: 12px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > select {height: 46px; min-height: 46px; padding-inline: 8px; font-size: 12px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > div {grid-column: 1/-1; min-height: 38px; gap: 5px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > div button {height: 44px; min-height: 44px; padding-inline: 7px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-cover {height: 184px; min-height: 184px; padding: 16px; border-radius: 10px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-cover h2 {font-size: 19px; margin-top: 20px; margin-bottom: 12px; line-height: 1.25;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-author {font-size: 10px;}
+html:root.transight-native[data-mobile-layout][data-app-skin] .reading-shelf .reading-shelf-cover::after {left: 16px; right: 16px; bottom: 43px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-detail {font-size: 11px; padding: 10px 0 6px; min-height: 32px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-detail strong {font-size: 11px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-position {font-size: 10px; padding-bottom: 7px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-card-actions {min-height: 44px; gap: 4px;}
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-card-actions button {min-height: 44px; min-width: 44px; font-size: 10px;}
+html.transight-native[data-mobile-layout] .reading-shelf .shelf-import {grid-template-columns: 24px minmax(0,1fr); gap: 3px 12px; min-height: 74px; height: 74px; padding: 12px 16px;}
+html.transight-native[data-mobile-layout] .reading-shelf .shelf-import > small {display: none;}
+html.transight-native[data-mobile-layout] .reading-shelf .shelf-import > span {font-size: 10px;}
+html.transight-native[data-mobile-layout] .mobile-library-nav {height: var(--mobile-nav-height); border-top: 1px solid var(--app-line); background: var(--app-surface);}
+html.transight-native[data-mobile-layout] .mobile-library-nav button {gap: 3px; font-size: 11px; position: relative;}
+html.transight-native[data-mobile-layout] .mobile-library-nav button[aria-current=page] {color: var(--app-accent);}
+html.transight-native[data-mobile-layout] .mobile-library-nav button[aria-current=page]::before {content: ''; position: absolute; width: 38px; height: 3px; top: 0; border-radius: 0 0 3px 3px; background: var(--app-accent);}
+html.transight-native[data-mobile-layout] .mobile-hub-heading {padding: 23px 20px 16px;}
+html.transight-native[data-mobile-layout] .mobile-hub-heading h1 {font-size: 27px; font-weight: 650;}
+html.transight-native[data-mobile-layout] .mobile-hub-content {padding-inline: 20px;}
+
+@media(max-width: 1250px) and (min-width: 768px) {
+  html.transight-native {--library-rail-width: 192px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf) {padding-inline: 30px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-grid {grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-tools {grid-template-columns: minmax(0,1fr) 122px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-tools > div {grid-column: 1/-1; justify-content: flex-end;}
+}
+@media(max-width: 900px) and (min-width: 768px) {
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-grid {grid-template-columns: repeat(2,minmax(0,1fr));}
+}
+@media(max-width: 767px) {
+  html.transight-native:not([data-mobile-layout]) {--library-rail-width: 76px;}
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library {padding: 24px 10px 16px;}
+  html.transight-native:not([data-mobile-layout]) .is-library .library-brand {margin: 0 auto 28px;}
+  html.transight-native:not([data-mobile-layout]) .is-library :is(.library-brand > span,.reading-mode-nav-label,.library-device-note) {display: none;}
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > :is(a,span) {justify-content: center; padding: 12px 0;}
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button {justify-content: center; padding: 0;}
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > button > span {display: none !important;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf) {padding: 24px 18px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-tools {grid-template-columns: minmax(0,1fr) 105px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-tools > div {grid-column: 1/-1;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-continue {padding: 16px; gap: 12px;}
+  html.transight-native:not([data-mobile-layout]) .reading-shelf .reading-shelf-continue > span:last-child {font-size: 0; padding: 8px;}
+}
+@media(max-width: 350px) {
+  html.transight-native[data-mobile-layout] .reader-app-header.is-library {padding-inline: 12px;}
+  html.transight-native[data-mobile-layout] .library-brand small {display: none;}
+  html.transight-native[data-mobile-layout] .reading-shelf:is(.bookshelf,.zh-shelf,.research-shelf) {padding-inline: 14px;}
+  html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-grid {gap: 18px 12px;}
+  html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-cover {padding: 13px;}
+  html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-cover h2 {font-size: 18px;}
+}
+@media(prefers-reduced-motion: reduce) {
+  html.transight-native :is(.reader-app-header,.reading-shelf) * {transition: none;}
+}
+
+html.transight-native .reader-app-header.is-library .reading-mode-nav-label,
+html.transight-native .reader-app-header.is-library .reading-mode-nav-label > span {color: inherit;}
+
+html.transight-native .reader-app-header.is-library .reading-mode-nav > :is(a,span) > span {color: inherit;}
+
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > :is(label:first-child,select),
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > div,
+html.transight-native[data-mobile-layout] .reading-shelf .reading-shelf-tools > div button {height: 48px; min-height: 48px;}
+
+/* Keep the brand and compact mode names intact at desktop breakpoints. */
+html.transight-native .library-brand > span {white-space: nowrap;}
+@media(max-width: 1250px) and (min-width: 768px) {
+  html.transight-native:not([data-mobile-layout]) .is-library .library-brand {margin-inline: 0; gap: 9px;}
+  html.transight-native:not([data-mobile-layout]) .library-brand strong {font-size: 24px;}
+  html.transight-native:not([data-mobile-layout]) .library-brand > span {gap: 7px;}
+}
+
+@media(max-width: 767px) {
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .reading-mode-nav > :is(a,span) > span {position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
+}
+
+@media(max-width: 767px) {
+  html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions > .app-import-trigger > .app-web-import-label {display: none !important;}
+}
+
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library {border-right: 1px solid var(--app-line);}
+html.transight-native[data-mobile-layout] .reader-app-header.is-library {border-bottom: 1px solid var(--app-line);}
+html.transight-native .library-brand > svg {color: var(--app-accent);}
+html.transight-native .reading-shelf .reading-shelf-continue > span:last-child {color: var(--app-accent);}
+html.transight-native .reading-shelf .reading-shelf-count {border: 0; background: transparent;}
+
+/* Landscape art remains visible around books; metadata always has a readable surface. */
+html:root.transight-native[data-shelf-landscape] .reading-shelf .reading-shelf-card {background: var(--app-surface); border-radius: 12px;}
+html:root.transight-native[data-shelf-landscape] .reading-shelf .reading-shelf-detail,
+html:root.transight-native[data-shelf-landscape] .reading-shelf .reading-shelf-position {padding-inline: 12px;}
+html:root.transight-native[data-shelf-landscape] .reading-shelf .reading-shelf-progress {margin-inline: 12px;}
+html:root.transight-native[data-shelf-landscape] .reading-shelf .reading-shelf-card-actions {padding-inline: 12px; padding-bottom: 10px;}

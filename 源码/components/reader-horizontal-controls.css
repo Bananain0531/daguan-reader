@@ -1,0 +1,7 @@
+.reader-horizontal-controls{display:inline-flex;align-items:center;gap:0;width:max-content;max-width:calc(100% - 16px);height:25px;box-sizing:border-box;background:var(--app-surface,#fbfaf5);border:1px solid var(--app-line,#dce3db);border-radius:14px;box-shadow:0 1px 4px #172a2110;color:var(--app-muted,#6d7e73);font:10px/1.2 Arial,"Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;z-index:4}
+.reader-horizontal-handle{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:82px;height:23px;padding:0 10px;border-radius:13px 0 0 13px;touch-action:none;cursor:grab;white-space:nowrap}
+.reader-horizontal-handle[aria-disabled=true]{cursor:default;opacity:.65}
+.reader-horizontal-controls[data-dragging=true] .reader-horizontal-handle{cursor:grabbing;color:var(--app-accent,#254f43);background:var(--app-soft,#ecf0e5)}
+.reader-horizontal-controls>button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:19px;margin:2px 0;padding:0 9px;background:transparent;border:0;border-left:1px solid var(--app-line,#dce3db);border-radius:0 12px 12px 0;color:var(--app-accent,#254f43);font:inherit;white-space:nowrap;cursor:pointer}
+.reader-horizontal-handle:hover,.reader-horizontal-controls>button:hover{background:var(--app-soft,#ecf0e5)}
+.reader-horizontal-handle:focus-visible,.reader-horizontal-controls>button:focus-visible{outline:2px solid var(--app-accent,#254f43);outline-offset:2px}

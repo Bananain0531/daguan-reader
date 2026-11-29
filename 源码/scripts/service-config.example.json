@@ -1,0 +1,14 @@
+{
+  "AUTH_MODE": "transight",
+  "AUTH_ORIGIN": "",
+  "TRANSIGHT_ACCOUNT_ORIGIN": "",
+  "AUTH_SECRET": "",
+  "AI_CONFIG_SECRET": "",
+  "databaseBinding": "DB",
+  "DEEPSEEK_API_KEY": "",
+  "DEEPSEEK_MODEL": "deepseek-flash",
+  "BILLING_ENABLED": "false",
+  "BILLING_PRICES_JSON": "[]",
+  "BILLING_RECHARGE_QR_URL": "/payment-qr-a84373c7d7055e0c.jpg",
+  "BILLING_RECHARGE_INSTRUCTIONS": ""
+}

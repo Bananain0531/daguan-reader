@@ -1,0 +1,141 @@
+{
+  "checks": [
+    {
+      "name": "readiness",
+      "output": [
+        "PASS configuration success never claims live readiness",
+        "PASS exact production origins and placeholders",
+        "PASS original account origin parity and original DB binding",
+        "PASS secrets are required and never returned",
+        "PASS billing requires matching original validated price",
+        "PASS new billing requires reviewed schedule and cost parity; disabled historical prices remain readable",
+        "PASS configuration accepts covered weekday peak",
+        "PASS configuration accepts covered weekday lunch offpeak",
+        "PASS configuration accepts covered holiday offpeak",
+        "PASS configuration accepts covered adjusted Saturday offpeak",
+        "PASS unknown calendar year fails closed",
+        "PASS disabled is explicit and no invented price supplied",
+        "PASS QR public image path only",
+        "PASS update configuration is optional but complete when provided",
+        "PASS reject arrays and prototype-bearing objects",
+        "PASS CLI is read-only, redacts values and requires explicit config",
+        "PASS CLI rejects oversized and prototype-key JSON without echo",
+        "PASS 17 service-readiness synthetic checks; no env, service, administrator bootstrap or database accessed.",
+        "(node:51112) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time",
+        "(Use `node --trace-warnings ...` to show where the warning was created)"
+      ],
+      "command": "node scripts/test-service-readiness.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "deployment",
+      "output": [
+        "PASS billing generation defaults disabled with no prices",
+        "PASS reject unknown settings and strip unknown price properties",
+        "PASS enabled billing rejects mismatch and invalid prices",
+        "PASS schedule metadata survives allowlist and nested unknown secrets are stripped",
+        "PASS public key canonical valid point and weak key rejection",
+        "PASS manifest rejects native-incompatible URLs and placeholder secrets",
+        "PASS original check path uses disabled synthetic vars without secrets",
+        "PASS original apply generation carries public billing to foreground/background",
+        "PASS invalid billing refuses generation before existing files change",
+        "PASS 9 deployment configuration synthetic checks; no real environment or database accessed.",
+        "(node:50216) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time",
+        "(Use `node --trace-warnings ...` to show where the warning was created)"
+      ],
+      "command": "node scripts/test-billing-deployment-config.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "recharge-fee",
+      "output": [
+        "PASS recharge quote cents/limits; historical snapshots; gross verification/net ledger; no-fee credit; atomic denial/replay/final/reject; independent-connection concurrent approval; immutable snapshots; corrupted snapshot fail closed"
+      ],
+      "command": "node scripts/test-billing-recharge-fee.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "pricing",
+      "output": [
+        "PASS synthetic tariff boundaries, cost parity, calendar failclosed, peak hold and cross-window guard"
+      ],
+      "command": "node scripts/test-billing-pricing.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "billing-core",
+      "output": [
+        "PASS synthetic tariff boundaries, cost parity, calendar failclosed, peak hold and cross-window guard",
+        "PASS billing: concurrent reserve, replay, pending usage, settlement idempotency, release, units, fail closed, raw owner, secure bootstrap/hash/duplicate refusal"
+      ],
+      "command": "node scripts/test-billing-core.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "bootstrap-synthetic",
+      "output": [
+        "PASS read-only preflight and target confirmation preserve every existing table/value",
+        "PASS foreign, incomplete and known migration-test targets are refused without migration",
+        "PASS SQL keywords inside an original trigger string cannot share the reference fingerprint",
+        "PASS whitespace inside an original quoted literal remains semantically distinct",
+        "PASS password confirmation, Unicode bounds and mismatches fail before any writes",
+        "PASS redirected and multiply-linked paths are refused before credential entry",
+        "PASS initialization uses original Better Auth credential/role/audit and refuses repeats",
+        "PASS an existing administrator or changed target/schema cannot be silently promoted/reused",
+        "PASS an injected audit failure rolls back user, credential, role and all legacy values",
+        "PASS two independent connections can create at most one complete administrator",
+        "PASS 10 synthetic administrator-bootstrap groups; original user databases were not opened."
+      ],
+      "command": "node scripts/test-billing-admin-bootstrap.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "migration-recovery",
+      "output": [
+        "{\"check\":\"baseline health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"persistent synthetic baseline\",\"root\":\"C:\\\\Users\\\\aige\\\\Documents\\\\Codex\\\\2026-11-03\\\\task-2\\\\reader-source\\\\tmp\\\\billing-migration-recovery-PjgWu9\",\"node\":\"v24.18.0\",\"sqlite\":\"3.53.1\",\"journalMode\":\"wal\",\"foreignKeys\":1,\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\",\"walBytes\":1363752,\"mainFileBytes\":4096,\"logicalDatabaseBytes\":405504,\"seededApplicationTables\":32,\"pdfBytesSha256\":\"8ca9cfdc858803df6ea2d65eb19301d5ca58de76971f5294cc54d68c49c040a4\",\"rowsByTable\":{\"chinese_reading_books\":2,\"chinese_reading_preferences\":2,\"library_books\":2,\"reading_ai_connection_profiles\":2,\"reading_ai_connections\":2,\"reading_ai_usage\":2,\"reading_analysis_cache\":2,\"reading_analysis_cutoffs\":2,\"reading_analysis_jobs\":2,\"reading_analysis_settings\":2,\"reading_book_chunks\":2,\"reading_book_fts\":2,\"reading_book_fts_config\":1,\"reading_book_fts_data\":4,\"reading_book_fts_docsize\":2,\"reading_book_fts_idx\":2,\"reading_book_indexes\":2,\"reading_favorites\":2,\"reading_index_jobs\":2,\"reading_job_notes\":2,\"reading_preferences\":2,\"reading_public_works\":2,\"reading_summary_blocks\":2,\"reading_text_objects\":2,\"reading_text_parts\":2,\"reading_word_reviews\":2,\"research_cloud_annotations\":2,\"research_cloud_papers\":2,\"research_pdf_chunks\":2,\"research_pdf_files\":2,\"research_pdf_uploads\":2,\"sqlite_sequence\":1,\"transight_auth_accounts\":2,\"transight_auth_rate_limits\":2,\"transight_auth_sessions\":2,\"transight_auth_users\":2,\"transight_auth_verifications\":2,\"transight_legacy_claims\":2}}",
+        "{\"check\":\"online WAL backup preserves all values/schema\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"backup health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"0023_billing.sql mid-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0023_billing.sql\",\"injection\":\"mid-DDL\",\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0023_billing.sql after-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0023_billing.sql\",\"injection\":\"after-DDL\",\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0023_billing.sql old schema and every typed field unchanged\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0023_billing.sql migrated health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"migration objects verified\",\"migration\":\"0023_billing.sql\",\"objects\":[{\"type\":\"table\",\"name\":\"billing_wallets\"},{\"type\":\"table\",\"name\":\"billing_reservations\"},{\"type\":\"table\",\"name\":\"billing_ledger\"},{\"type\":\"trigger\",\"name\":\"billing_ledger_no_update\"},{\"type\":\"trigger\",\"name\":\"billing_ledger_no_delete\"},{\"type\":\"table\",\"name\":\"billing_topups\"},{\"type\":\"table\",\"name\":\"billing_admin_roles\"},{\"type\":\"table\",\"name\":\"billing_audit\"},{\"type\":\"trigger\",\"name\":\"billing_audit_no_update\"},{\"type\":\"trigger\",\"name\":\"billing_audit_no_delete\"},{\"type\":\"index\",\"name\":\"billing_usage_owner_created\"},{\"type\":\"trigger\",\"name\":\"billing_reserve\"},{\"type\":\"trigger\",\"name\":\"billing_transition\"},{\"type\":\"trigger\",\"name\":\"billing_finalize\"}]}",
+        "{\"check\":\"0024_billing_admin.sql mid-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0024_billing_admin.sql\",\"injection\":\"mid-DDL\",\"sha256\":\"9e20fb3194c9d2a329d8b25b8de6e28c9cefba73b018c56ffb08174507470fd9\"}",
+        "{\"check\":\"0024_billing_admin.sql after-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0024_billing_admin.sql\",\"injection\":\"after-DDL\",\"sha256\":\"9e20fb3194c9d2a329d8b25b8de6e28c9cefba73b018c56ffb08174507470fd9\"}",
+        "{\"check\":\"0024_billing_admin.sql old schema and every typed field unchanged\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0024_billing_admin.sql migrated health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"migration objects verified\",\"migration\":\"0024_billing_admin.sql\",\"objects\":[{\"type\":\"table\",\"name\":\"billing_admin_operations\"},{\"type\":\"trigger\",\"name\":\"billing_admin_apply\"},{\"type\":\"trigger\",\"name\":\"billing_credit_amount\"},{\"type\":\"trigger\",\"name\":\"billing_operations_no_update\"},{\"type\":\"trigger\",\"name\":\"billing_operations_no_delete\"}]}",
+        "{\"check\":\"0025_billing_reconciliation.sql mid-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0025_billing_reconciliation.sql\",\"injection\":\"mid-DDL\",\"sha256\":\"d2a1560ca9fb167bd6a27d1c7cbe7eb0cce1a83bde99b6053eed077153f8cc05\"}",
+        "{\"check\":\"0025_billing_reconciliation.sql after-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0025_billing_reconciliation.sql\",\"injection\":\"after-DDL\",\"sha256\":\"d2a1560ca9fb167bd6a27d1c7cbe7eb0cce1a83bde99b6053eed077153f8cc05\"}",
+        "{\"check\":\"0025_billing_reconciliation.sql old schema and every typed field unchanged\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0025_billing_reconciliation.sql migrated health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"migration objects verified\",\"migration\":\"0025_billing_reconciliation.sql\",\"objects\":[{\"type\":\"table\",\"name\":\"billing_reconciliations\"},{\"type\":\"trigger\",\"name\":\"billing_reconcile_apply\"},{\"type\":\"trigger\",\"name\":\"billing_reconcile_no_update\"},{\"type\":\"trigger\",\"name\":\"billing_reconcile_no_delete\"}]}",
+        "{\"check\":\"0026_billing_recharge_fee.sql mid-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0026_billing_recharge_fee.sql\",\"injection\":\"mid-DDL\",\"sha256\":\"70e9ceb8de75076c8004740ecebd1d31285514c6230dca078dcb8adc828e8dbf\"}",
+        "{\"check\":\"0026_billing_recharge_fee.sql after-DDL rollback health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"failed migration leaves no partial schema/data\",\"migration\":\"0026_billing_recharge_fee.sql\",\"injection\":\"after-DDL\",\"sha256\":\"70e9ceb8de75076c8004740ecebd1d31285514c6230dca078dcb8adc828e8dbf\"}",
+        "{\"check\":\"0026_billing_recharge_fee.sql old schema and every typed field unchanged\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"0026_billing_recharge_fee.sql migrated health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"migration objects verified\",\"migration\":\"0026_billing_recharge_fee.sql\",\"objects\":[{\"type\":\"trigger\",\"name\":\"billing_topup_snapshot_insert\"},{\"type\":\"trigger\",\"name\":\"billing_topup_snapshot_immutable\"},{\"type\":\"trigger\",\"name\":\"billing_topup_no_delete\"},{\"type\":\"trigger\",\"name\":\"billing_admin_apply\"},{\"type\":\"trigger\",\"name\":\"billing_reservation_snapshot_immutable\"}]}",
+        "{\"check\":\"new billing and old application data coexist unchanged\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"coexistence health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"legacy progress write/read rollback and PDF bytes/FTS preserved\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8,\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\"}",
+        "{\"check\":\"coexistence full database statistics\",\"tableCount\":46,\"nonemptyTables\":45,\"rowCount\":88,\"blobCells\":8,\"sha256\":\"d23d5cf530697884c6a992ebf3f33a3cd878c4ca06e973d2a63c4ec2d6bcf631\"}",
+        "{\"check\":\"restored baseline health\",\"foreignKeys\":\"ok\",\"integrity\":\"ok\"}",
+        "{\"check\":\"restore to separate new path matches original schema/data\",\"path\":\"C:\\\\Users\\\\aige\\\\Documents\\\\Codex\\\\2026-11-03\\\\task-2\\\\reader-source\\\\tmp\\\\billing-migration-recovery-PjgWu9\\\\restored-baseline.sqlite\",\"sha256\":\"cd8bfe79c443ecec6eb294879fb9d8455172b4ddf9c8a77d6f90847efe04b55d\",\"tableCount\":38,\"nonemptyTables\":38,\"rowCount\":76,\"blobCells\":8}",
+        "PASS synthetic migration preservation and recovery; report=C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\reader-source\\tmp\\billing-migration-recovery-PjgWu9\\report.json"
+      ],
+      "command": "node scripts/test-billing-migration-recovery.mjs",
+      "exitCode": 0
+    }
+  ],
+  "scope": "synthetic local tests only; no real DB, provider, admin or charging",
+  "createdUtc": "2026-11-03T18:30:15.6306717Z"
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\scripts\\bootstrap-billing-admin.mjs",
+    "beforeSha256": "87AE6457EE2CD32C91AEE6F3313FEA6A79A234B45A31AF112F28A99150AAA910",
+    "status": "synced",
+    "afterSha256": "A52CB0723756223C4D3B3F45BA5C41C38CFC6E605756A4A956023B4B16411C0B",
+    "path": "scripts\\bootstrap-billing-admin.mjs"
+  },
+  {
+    "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\scripts\\test-billing-admin-bootstrap.mjs",
+    "beforeSha256": "9667C7C360340D2491206F2DD50B8C1D54C405EDAEF3C26B461AAC42946CC627",
+    "status": "synced",
+    "afterSha256": "E0FC5646F6C09C00C5C11CAB7AFA657C3493FF9C87221162455D9BAED13C9CE7",
+    "path": "scripts\\test-billing-admin-bootstrap.mjs"
+  },
+  {
+    "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\scope-correction-20261104\\native-app\\docs\\administrator-initialization-20261103.md",
+    "beforeSha256": "0465A80260F1C51A552DA7BD751AF42846354896F63AFDF1B343575D9DA9016F",
+    "status": "synced",
+    "afterSha256": "361216A219EA8C9D2E517A4605FC460DFC094C2DCB80C765E3B3E64601931F57",
+    "path": "native-app\\docs\\administrator-initialization-20261103.md"
+  }
+]

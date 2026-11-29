@@ -1,0 +1,17 @@
+[
+  {
+    "name": "使用说明.txt",
+    "bytes": 1105,
+    "sha256": "36A807AFED8B29D634F74A6B05499B8EC67E9882A72E09714C469A72FD690A14"
+  },
+  {
+    "name": "TransightPreview.exe",
+    "bytes": 94340789,
+    "sha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33"
+  },
+  {
+    "name": "WebView2Loader.dll",
+    "bytes": 160880,
+    "sha256": "86545B66CDB0603BC26B626FB9AD610CB6E71F28D468F5EA66DF23B03DDA96D5"
+  }
+]

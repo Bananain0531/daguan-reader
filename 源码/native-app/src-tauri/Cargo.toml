@@ -1,0 +1,55 @@
+[package]
+name = "transight-native"
+version = "3.0.0"
+exclude = ["gen/android", "provider-credentials/android/.tauri"]
+description = "大观阅读器"
+authors = ["Transight"]
+edition = "2021"
+rust-version = "1.90"
+
+[features]
+zhidu-edition = []
+zhidu-public = []
+
+[lib]
+name = "transight_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[workspace]
+members = ["file-service", "provider-service", "provider-credentials"]
+resolver = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+tauri = { version = "2", features = [] }
+transight-file-service = { path = "file-service" }
+transight-provider-service = { path = "provider-service" }
+tauri-plugin-provider-credentials = { path = "provider-credentials" }
+tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-fs = "=2.7.1"
+tauri-plugin-opener = "2"
+zeroize = "1.8"
+
+[profile.release]
+strip = true
+lto = false
+codegen-units = 1
+panic = "abort"
+
+# Avoid the Windows GNU optimizer failure observed when linking the Tauri host.
+[profile.release.package.transight-native]
+opt-level = 0
+codegen-units = 32
+
+# Keep the GNU compiler stable for asynchronous native file command wrappers.
+[profile.release.package.transight-file-service]
+opt-level = 0
+codegen-units = 32
+
+# Work around the Windows Rust compiler crash in infer's Android code generation.
+[profile.release.package.infer]
+opt-level = 0
+codegen-units = 8

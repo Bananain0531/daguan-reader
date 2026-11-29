@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createReaderGateway} from '../netlify/reader-gateway.mjs';
+import fs from 'node:fs';import path from 'node:path';import ts from 'typescript';import {pathToFileURL} from 'node:url';
+const folder=path.resolve('.sites-runtime/local-gateway-tests');fs.mkdirSync(folder,{recursive:true});const file=path.join(folder,'reader-json.mjs');fs.writeFileSync(file,ts.transpileModule(fs.readFileSync('lib/reader-json.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText);const {readerJSON}=await import(pathToFileURL(file));
+const settings={backendOrigin:'https://backend.invalid',frontendOrigin:'https://frontend.netlify.app',proxySecret:'test-only-local-gateway-secret-length-48-characters'};
+const request=stream=>new Request(settings.frontendOrigin+'/api/assist/v2',{method:'POST',headers:{origin:settings.frontendOrigin,'content-type':'application/json',...(stream?{'x-transight-assist-stream':'1'}:{})},body:JSON.stringify({task:stream?'reading':'preprocess',stream})});
+const gateway=createReaderGateway(settings,async incoming=>{const payload=await incoming.json();return payload.stream?new Response('{"primary":"逐步返回"}\n{"result":{"primary":"完整结果"}}\n',{headers:{'Content-Type':'application/vnd.transight.nearby+ndjson'}}):Response.json({scenes:[],usage:{prompt_tokens:200,completion_tokens:50}});},2);
+const ordinary=await gateway(request(false),{});assert.match(ordinary.headers.get('content-type'),/transight.stream/);assert.deepEqual((await readerJSON(ordinary)).usage,{prompt_tokens:200,completion_tokens:50});
+const streamed=await gateway(request(true),{});assert.match(streamed.headers.get('content-type'),/nearby\+ndjson/);const text=await streamed.text();assert.equal(text.trim().split('\n').length,2);assert(!text.includes('"data":'));assert.equal(streamed.headers.get('cache-control'),'private, no-store');
+console.log('PASS v2 gateway: JSON heartbeat envelope, native paragraph frames, usage, and private no-store responses.');

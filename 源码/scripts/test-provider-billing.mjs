@@ -1,0 +1,17 @@
+import fs from 'node:fs';import path from 'node:path';import ts from 'typescript';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
+const out=path.resolve('.sites-runtime/provider-billing-tests');fs.mkdirSync(out,{recursive:true});
+const source=ts.transpileModule(fs.readFileSync('lib/billed-provider-fetch.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText.replace("'cloudflare:workers'","'./fixture.mjs'").replace("'./billing'","'./billing.mjs'").replace("'./analysis-material'","'./analysis-material.mjs'");fs.writeFileSync(path.join(out,'provider.mjs'),source);
+fs.writeFileSync(path.join(out,'analysis-material.mjs'),'export class AnalysisError extends Error{constructor(message,status){super(message);this.status=status}}');
+fs.writeFileSync(path.join(out,'billing.mjs'),`export const events=[];export let reject=false;export function deny(value){reject=value}export async function reservePlatformAI(v){events.push(['reserve',v]);if(reject)throw Object.assign(new Error('balance'),{status:402});return {id:'r',owner:v.owner}}export async function settlePlatformAI(r,v){events.push(['settle',v]);await Promise.resolve()}export async function failPlatformAI(r,v){events.push(['fail',v])}`);
+fs.writeFileSync(path.join(out,'fixture.mjs'),"export const env={BILLING_ENABLED:'true'}");
+const {billedProviderFetch}=await import(pathToFileURL(path.join(out,'provider.mjs')));const billing=await import(pathToFileURL(path.join(out,'billing.mjs')));const config={provider:'platform',owner:'alice',model:'deepseek-flash'},init={body:JSON.stringify({model:config.model,max_tokens:100})};let calls=0;
+const fetcher=billedProviderFetch(config,async()=>{calls++;return Response.json({id:'p',model:config.model,usage:{prompt_tokens:1,completion_tokens:2},choices:[]})});
+await (await fetcher('https://api.deepseek.com',init)).json();assert.equal(billing.events[0][0],'reserve');assert.equal(billing.events[1][0],'settle');assert.equal(calls,1);
+billing.deny(true);await assert.rejects(fetcher('https://api.deepseek.com',init),e=>e.status===402);assert.equal(calls,1);billing.deny(false);
+const count=billing.events.length;await billedProviderFetch({...config,provider:'custom'},async()=>Response.json({ok:true}))('https://example.com',init);assert.equal(billing.events.length,count);
+await assert.rejects(billedProviderFetch(config,async()=>{throw new Error('timeout')})('x',init));assert.deepEqual(billing.events.at(-1)[1],{sent:true,definitiveNoUsage:false,reason:'provider_attempt_failed'});
+const encoder=new TextEncoder(),stream=(usage)=>new Response(new ReadableStream({start(c){c.enqueue(encoder.encode('data: '+JSON.stringify({choices:[],...(usage?{usage:{prompt_tokens:1,completion_tokens:2}}:{})})+'\n\ndata: [DONE]\n\n'));c.close()}}),{headers:{'content-type':'text/event-stream'}});
+const response=await billedProviderFetch(config,async()=>stream(true))('x',init);await response.text();assert.ok(billing.events.some(e=>e[0]==='settle'));
+const missing=await billedProviderFetch(config,async()=>stream(false))('x',init);await assert.rejects(missing.text());
+await assert.rejects(fetcher('x',{body:JSON.stringify({tools:[{}]})}));assert.equal(calls,1);
+console.log('Provider billing lifecycle: reserve, denied balance, BYOK isolation, unknown pending, SSE usage and missing usage passed.');

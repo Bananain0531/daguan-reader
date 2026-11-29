@@ -1,0 +1,316 @@
+/* Desktop skin tokens. A new skin can replace this palette without moving controls. */
+html.transight-native {
+  --app-bg: #f4f2ec;
+  --app-surface: #fffdf8;
+  --app-soft: #eeeee5;
+  --app-ink: #25332d;
+  --app-muted: #5d6b62;
+  --app-line: #dce0d5;
+  --app-accent: #285749;
+  --app-selected: #e3ede3;
+  --app-reading-paper: #fffdf7;
+  --app-action: #254f42;
+  --app-action-ink: #fffdf7;
+  --app-brand-surface: #254f42;
+  --app-brand-ink: #edf2e4;
+  --app-cover-blue: #405666;
+  --app-cover-clay: #685144;
+  --app-progress: #688461;
+  --app-danger: #9f3f36;
+  --app-shadow: 0 12px 32px #223b2912;
+  --app-radius-control: 8px;
+  --app-radius-card: 12px;
+  --app-ui-font: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --app-display-font: Georgia, "Songti SC", SimSun, serif;
+  --primary: var(--app-action);
+  --primary-foreground: var(--app-action-ink);
+  --ring: var(--app-accent);
+  --destructive: var(--app-danger);
+  --radius: var(--app-radius-control);
+}
+
+html.transight-native[data-app-theme="light"] {
+  --app-bg: #f6f6f2;
+  --app-surface: #fff;
+  --app-reading-paper: #fff;
+}
+
+html.transight-native[data-app-theme="dark"] {
+  --app-bg: #18221f;
+  --app-surface: #202d27;
+  --app-soft: #293730;
+  --app-ink: #e9eee5;
+  --app-muted: #b3c0b4;
+  --app-line: #3c5044;
+  --app-accent: #b4d5bd;
+  --app-selected: #344b3e;
+  --app-reading-paper: #202d27;
+  --app-action: #b4d5bd;
+  --app-action-ink: #20372a;
+  --app-brand-surface: #315549;
+  --app-cover-blue: #3c4c5c;
+  --app-cover-clay: #57473e;
+  --app-progress: #a7bb8e;
+  --app-danger: #f1a699;
+  --app-shadow: 0 12px 32px #0004;
+}
+
+.transight-native :is(body, .reader-app, .chinese-app, .research-app, .account-page) {
+  font-family: var(--app-ui-font);
+}
+
+/* Each toolbar action has its own slot. Only the items inside More vary by mode. */
+.transight-native .reader-app-header {
+  --header-height: 68px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: clamp(14px, 2vw, 32px);
+  height: var(--header-height);
+  min-height: var(--header-height);
+  flex-basis: var(--header-height);
+  padding-inline: clamp(15px, 2.1vw, 34px);
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border-color: var(--app-line);
+}
+
+.transight-native .reader-app-header .app-brand {
+  font-size: 22px;
+  gap: 10px;
+  letter-spacing: -.7px;
+}
+
+.transight-native .reader-app-header .app-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-brand-surface);
+  color: var(--app-brand-ink);
+}
+
+.transight-native .reader-app-header .reading-mode-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 316px);
+  height: 44px;
+  gap: 4px;
+  border-radius: calc(var(--app-radius-control) + 3px);
+  padding: 3px;
+}
+
+.transight-native .reader-app-header .reading-mode-nav > :is(a, span) {
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px;
+  min-width: 0;
+  color: var(--app-muted);
+  gap: 6px;
+  border-radius: var(--app-radius-control);
+}
+
+.transight-native .reader-app-header .reading-mode-nav > a:hover {
+  background: var(--app-selected);
+  color: var(--app-ink);
+}
+
+.transight-native .reader-app-header .reading-mode-nav > [aria-current="page"] {
+  border-color: var(--app-line);
+  background: var(--app-surface);
+  color: var(--app-accent);
+  box-shadow: 0 1px 2px #17231d12;
+}
+
+.transight-native .reader-app-header .app-header-actions {
+  display: grid;
+  grid-template-columns: 94px 82px 76px 72px 128px;
+  gap: 5px;
+}
+
+.transight-native .reader-app-header .app-header-actions > button,
+.transight-native .reader-app-header .app-account-slot > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 8px;
+  gap: 6px;
+  border-radius: var(--app-radius-control);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--app-ink);
+}
+
+.transight-native .reader-app-header .app-account-slot {
+  display: block;
+  min-width: 0;
+}
+
+.transight-native .reader-app-header .app-account-slot > button {
+  justify-content: flex-end;
+}
+
+.transight-native .reader-app-header .app-account-slot .account-avatar {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  background: var(--app-selected);
+  color: var(--app-accent);
+}
+
+.transight-native .reader-app-header .app-account-slot .account-header-name {
+  min-width: 0;
+  max-width: 72px;
+}
+
+.transight-native .reader-app-header .app-account-slot svg {
+  flex-shrink: 0;
+}
+
+.transight-native .reader-app-header :is(.app-native-import-label, .app-login-link > svg) {
+  display: inline;
+}
+
+.transight-native .reader-app-header .app-web-import-label,
+.transight-native .app-more-menu .app-mobile-import {
+  display: none !important;
+}
+
+.transight-native .reader-app-header .app-desktop-action {
+  display: inline-flex !important;
+}
+
+.transight-native .reader-app-header .app-import-trigger {
+  background: var(--app-action) !important;
+  color: var(--app-action-ink) !important;
+}
+
+.transight-native .reader-app-header .app-import-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-action), var(--app-action-ink) 10%) !important;
+}
+
+.transight-native .reader-app-header .app-header-actions > button:not(.app-import-trigger):hover,
+.transight-native .reader-app-header .app-account-slot > :is(button, a):hover {
+  background: var(--app-soft);
+}
+
+.transight-native .app-more-menu .app-mobile-action {
+  display: none !important;
+}
+
+.transight-native .app-more-menu {
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow);
+  min-width: 208px;
+}
+
+@media (max-width: 1030px) {
+  .transight-native .reader-app-header .app-header-actions {
+    grid-template-columns: repeat(2, 42px) 64px repeat(2, 42px);
+    gap: 4px;
+  }
+
+  .transight-native .reader-app-header .app-header-actions > :is(.app-settings-trigger, .app-ai-trigger, .app-more-trigger) > span,
+  .transight-native .reader-app-header .app-account-slot :is(.account-header-name, .account-header-button > svg, .app-login-link > span) {
+    display: none;
+  }
+
+  .transight-native .reader-app-header .app-account-slot > button {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .transight-native .reader-app-header {
+    --header-height: 108px;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: 44px 42px;
+    gap: 6px 12px;
+    padding: 7px 12px 8px;
+  }
+
+  .transight-native .reader-app-header .app-brand {
+    font-size: 19px;
+    gap: 7px;
+  }
+
+  .transight-native .reader-app-header .app-brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .transight-native .reader-app-header .reading-mode-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    order: 0;
+    width: 100%;
+    height: 42px;
+    margin: 0;
+  }
+
+  .transight-native .reader-app-header .app-header-actions {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(4, 42px);
+    gap: 3px;
+  }
+
+  .transight-native .reader-app-header :is(.app-settings-trigger > svg, .app-login-link > svg) {
+    display: block;
+  }
+
+  .transight-native .reader-app-header :is(.app-ai-trigger, .app-native-import-label) {
+    display: none !important;
+  }
+
+  .transight-native .app-more-menu .app-mobile-action:not(.app-mobile-import) {
+    display: flex !important;
+  }
+}
+
+/* Native shelf surfaces use the same tokens and geometry in every reading mode. */
+.transight-native .reading-shelf .reading-shelf-continue {
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow);
+}
+
+.transight-native .reading-shelf :is(.reading-shelf-continue-icon, .reading-shelf-cover) {
+  background: var(--app-brand-surface);
+  color: var(--app-brand-ink);
+}
+
+.transight-native .reading-shelf .reading-shelf-cover.tone-1 {
+  background: var(--app-cover-blue);
+}
+
+.transight-native .reading-shelf .reading-shelf-cover.tone-2 {
+  background: var(--app-cover-clay);
+}
+
+.transight-native .reading-shelf .reading-shelf-card {
+  border-radius: var(--app-radius-card);
+}
+
+.transight-native .reading-shelf .reading-shelf-card:hover {
+  border-color: var(--app-progress);
+  box-shadow: var(--app-shadow);
+}
+
+.transight-native .reading-shelf .reading-shelf-progress > :is(div, span) {
+  background: var(--app-progress);
+}
+
+.transight-native .reading-shelf .reading-shelf-tools > :is(label, select) {
+  border-radius: var(--app-radius-control);
+}
+
+.reading-shelf .reading-shelf-tools > label:focus-within {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+

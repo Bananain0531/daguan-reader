@@ -1,0 +1,142 @@
+[
+  {
+    "version": "example-reviewed-20261103-deepseek-flash",
+    "model": "deepseek-flash",
+    "maxInputTokens": 100000,
+    "maxOutputTokens": 16384,
+    "hit": 20,
+    "miss": 1000,
+    "output": 4000,
+    "conversionNumerator": 1,
+    "conversionDenominator": 1000,
+    "deepseek": {
+      "peak": {
+        "hit": 40,
+        "miss": 2000,
+        "output": 8000
+      },
+      "offpeak": {
+        "hit": 20,
+        "miss": 1000,
+        "output": 4000
+      },
+      "validFrom": "2026-11-03T00:00:00Z",
+      "validUntil": "2026-11-10T00:00:00Z",
+      "sourceUrl": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "verifiedAt": "2026-11-03T00:00:00Z",
+      "scheduleVersion": "beijing-weekday-peak-v1",
+      "calendar": {
+        "version": "cn-2026-guoban-2025-7",
+        "validFrom": "2026-01-01",
+        "validUntil": "2026-12-31",
+        "holidays": [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-02-15",
+          "2026-02-16",
+          "2026-02-17",
+          "2026-02-18",
+          "2026-02-19",
+          "2026-02-20",
+          "2026-02-21",
+          "2026-02-22",
+          "2026-02-23",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-05-01",
+          "2026-05-02",
+          "2026-05-03",
+          "2026-05-04",
+          "2026-05-05",
+          "2026-06-19",
+          "2026-06-20",
+          "2026-06-21",
+          "2026-09-25",
+          "2026-09-26",
+          "2026-09-27",
+          "2026-10-01",
+          "2026-10-02",
+          "2026-10-03",
+          "2026-10-04",
+          "2026-10-05",
+          "2026-10-06",
+          "2026-10-07"
+        ],
+        "sourceUrl": "https://www.gov.cn/zhengce/content/202511/content_7047090.htm",
+        "verifiedAt": "2026-11-03T00:00:00Z"
+      }
+    }
+  },
+  {
+    "version": "example-reviewed-20261103-deepseek-v4-pro",
+    "model": "deepseek-v4-pro",
+    "maxInputTokens": 100000,
+    "maxOutputTokens": 16384,
+    "hit": 150,
+    "miss": 4500,
+    "output": 13500,
+    "conversionNumerator": 1,
+    "conversionDenominator": 1000,
+    "deepseek": {
+      "peak": {
+        "hit": 300,
+        "miss": 9000,
+        "output": 27000
+      },
+      "offpeak": {
+        "hit": 150,
+        "miss": 4500,
+        "output": 13500
+      },
+      "validFrom": "2026-11-03T00:00:00Z",
+      "validUntil": "2026-11-10T00:00:00Z",
+      "sourceUrl": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "verifiedAt": "2026-11-03T00:00:00Z",
+      "scheduleVersion": "beijing-weekday-peak-v1",
+      "calendar": {
+        "version": "cn-2026-guoban-2025-7",
+        "validFrom": "2026-01-01",
+        "validUntil": "2026-12-31",
+        "holidays": [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-02-15",
+          "2026-02-16",
+          "2026-02-17",
+          "2026-02-18",
+          "2026-02-19",
+          "2026-02-20",
+          "2026-02-21",
+          "2026-02-22",
+          "2026-02-23",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-05-01",
+          "2026-05-02",
+          "2026-05-03",
+          "2026-05-04",
+          "2026-05-05",
+          "2026-06-19",
+          "2026-06-20",
+          "2026-06-21",
+          "2026-09-25",
+          "2026-09-26",
+          "2026-09-27",
+          "2026-10-01",
+          "2026-10-02",
+          "2026-10-03",
+          "2026-10-04",
+          "2026-10-05",
+          "2026-10-06",
+          "2026-10-07"
+        ],
+        "sourceUrl": "https://www.gov.cn/zhengce/content/202511/content_7047090.htm",
+        "verifiedAt": "2026-11-03T00:00:00Z"
+      }
+    }
+  }
+]

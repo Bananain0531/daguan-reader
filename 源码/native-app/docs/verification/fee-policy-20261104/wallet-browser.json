@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "scope": "Browser source UI + actual billingRoute + ephemeral SQLite + local synthetic QR. No production billing activation.",
+  "checks": [
+    "actual route preview 100/8/92 enables submission",
+    "lost response same-key browser retry creates one order",
+    "administrator gross approval credits exactly net 92",
+    "scheduled reconciliation requires period + supplier micro amount and settles real SQLite 51 micros"
+  ]
+}

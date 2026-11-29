@@ -1,0 +1,54 @@
+{
+  "status": "PASS_WITH_EXPLICIT_BLOCKERS",
+  "project": "E:\\B项目\\english-reader-demo",
+  "candidateFilesVerified": 163,
+  "prechangeBackupsVerified": 37,
+  "untouchedBaselineFilesVerified": 637,
+  "unrelatedEditsPreserved": [],
+  "originalProjectTypecheck": {
+    "status": "PASS",
+    "exitCode": 0,
+    "directory": "E:\\B项目\\english-reader-demo",
+    "command": "npm run typecheck -- --incremental false"
+  },
+  "nativeTypecheck": {
+    "exitCode": 0,
+    "command": "npm run typecheck",
+    "status": "PASS",
+    "directory": "E:\\B项目\\english-reader-demo\\native-app"
+  },
+  "nativeFrontendBuild": {
+    "exitCode": 0,
+    "directory": "E:\\B项目\\english-reader-demo\\native-app",
+    "status": "PASS",
+    "command": "npm run build"
+  },
+  "windowsExecutableSha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33",
+  "originalQrSha256": "A84373C7D7055E0C5AEF8CC66B365C6CA82D7A5D4A923614264F5794BE591389",
+  "desktopShortcut": {
+    "status": "PASS",
+    "desktopShortcut": "C:\\Users\\aige\\Desktop\\Transight App预览版.lnk",
+    "target": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3\\TransightPreview.exe",
+    "workingDirectory": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3",
+    "action": "updated-owned-r2-to-r3",
+    "priorTarget": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r2\\TransightPreview.exe",
+    "priorShortcutBackup": "C:\\Users\\aige\\Documents\\Codex\\2026-11-03\\task-2\\Transight-preview-r2-shortcut-backup.lnk",
+    "userProfileLaunched": false
+  },
+  "cleanup": {
+    "status": "PASS",
+    "ownedViteProcesses": 0,
+    "ownedNativeTestApps": 0,
+    "ownedTestWebviews": 0,
+    "userAppStopped": false,
+    "checkedAtUtc": "2026-11-03T17:11:10.2857299Z"
+  },
+  "systemFileDialogs": "PENDING_APP_PERMISSION",
+  "androidApkBuilt": false,
+  "realDatabaseModified": false,
+  "realAdminCreated": false,
+  "realProviderCalled": false,
+  "realBillingEnabled": false,
+  "deployed": false,
+  "recordedAtUtc": "2026-11-03T17:11:10.2905233Z"
+}

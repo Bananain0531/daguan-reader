@@ -1,0 +1,462 @@
+.mobile-book-panel-expand {
+  display: none;
+}
+
+html[data-mobile-layout] :is(.reader-app,.chinese-app)[data-reader-view="reader"] > :is(.reader-app-header,.book-reader-toolbar,.zh-reader-toolbar) {
+  display: none;
+}
+
+html[data-mobile-layout] :is(.reader-app,.chinese-app)[data-reader-view="reader"] {
+  --mobile-book-bar-height: 52px;
+  --mobile-book-tools-height: 92px;
+  position: relative;
+  min-height: 0;
+}
+
+.mobile-book-toolbar,
+.mobile-book-bottom {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 25;
+  background: var(--app-surface);
+  color: var(--app-ink);
+  user-select: none;
+}
+
+.mobile-book-toolbar {
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--mobile-book-bar-height, 52px);
+  padding-inline: 6px;
+  border-block-end: 1px solid var(--app-line);
+  box-shadow: 0 5px 20px #14291e14;
+}
+
+.mobile-book-toolbar strong {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mobile-book-toolbar button,
+.mobile-book-reveal,
+.mobile-book-shortcuts button,
+.mobile-book-sheet button,
+html[data-mobile-layout] .mobile-book-panel-expand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: 13px;
+  touch-action: manipulation;
+}
+
+.mobile-book-toolbar button[aria-pressed="true"],
+.mobile-book-toolbar button:active,
+.mobile-book-shortcuts button[aria-pressed="true"],
+.mobile-book-shortcuts button:active,
+.mobile-book-sheet button:active {
+  background: var(--app-soft);
+}
+
+.mobile-book-toolbar button:focus-visible,
+.mobile-book-shortcuts button:focus-visible,
+.mobile-book-reveal:focus-visible,
+.mobile-book-sheet button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.mobile-book-reveal {
+  position: absolute;
+  z-index: 24;
+  inset-inline-end: 4px;
+  inset-block-end: 0;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 0 4px;
+}
+
+.mobile-book-reveal svg {
+  box-sizing: content-box;
+  width: 16px;
+  height: 15px;
+  padding: 2px 4px;
+  border: 1px solid var(--app-line);
+  border-radius: 16px;
+  background: var(--app-surface);
+  color: var(--app-muted);
+}
+.mobile-book-bottom {
+  inset-block-end: 0;
+  min-height: var(--mobile-book-tools-height, 88px);
+  padding: 8px 14px 6px;
+  border-block-start: 1px solid var(--app-line);
+  box-shadow: 0 -6px 24px #14291e14;
+}
+
+.mobile-book-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  width: min(100%, 540px);
+  margin-inline: auto;
+  color: var(--app-muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-book-progress span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-book-bottom progress {
+  display: block;
+  appearance: none;
+  width: min(100%, 540px);
+  height: 3px;
+  margin: 4px auto 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--app-line);
+  color: var(--app-accent);
+}
+
+.mobile-book-bottom progress::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--app-line);
+}
+
+.mobile-book-bottom progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--app-accent);
+}
+
+.mobile-book-bottom progress::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--app-accent);
+}
+
+.mobile-book-shortcuts {
+  display: flex;
+  width: min(100%, 540px);
+  margin: 3px auto 0;
+}
+
+.mobile-book-shortcuts button {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+html[data-mobile-layout] .paged-reader[data-phone="true"] .paged-reader-footer {
+  position: absolute;
+  z-index: 23;
+  inset: auto 0 0;
+  box-shadow: 0 -6px 24px #14291e14;
+}
+
+html[data-mobile-layout] .paged-reader[data-phone="true"]:not([data-immersive="true"]) .paged-reader-touch-hint {
+  top: 8px;
+  bottom: auto;
+}
+
+html[data-mobile-layout] :is(.en-reading-progress,.zh-reading-footer,.mobile-assistant-entry) {
+  display: none !important;
+}
+
+html[data-mobile-layout] .reader-app[data-reader-view="reader"] .workspace.book-workspace {
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+}
+
+html[data-mobile-layout] :is(.reader-app,.chinese-app) .reader-panel-resize-handle {
+  display: none;
+}
+
+html[data-mobile-layout] {
+  --mobile-panel-scrim: #171a1b5c;
+  --mobile-panel-backdrop: none;
+  --mobile-panel-fill: var(--app-surface, #fffdf8);
+  --mobile-panel-glass: var(--mobile-panel-fill);
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  html[data-mobile-layout] {
+    --mobile-panel-fill: color-mix(in srgb, var(--app-surface) 86%, var(--reading-paper-fill, var(--app-surface)));
+    --mobile-panel-scrim-color: color-mix(in srgb, #171a1b 78%, var(--mobile-panel-fill));
+    --mobile-panel-scrim: color-mix(in srgb, var(--mobile-panel-scrim-color) 36%, transparent);
+  }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-mobile-layout] {
+    --mobile-panel-backdrop: blur(9px);
+    --mobile-panel-scrim: #171a1b26;
+  }
+  @supports (background: color-mix(in srgb, white, black)) {
+    html[data-mobile-layout] {
+      --mobile-panel-scrim: color-mix(in srgb, var(--mobile-panel-scrim-color) 15%, transparent);
+      --mobile-panel-glass: color-mix(in srgb, var(--mobile-panel-fill) 84%, transparent);
+    }
+  }
+}
+
+html[data-mobile-layout] .mobile-book-panel-shade,
+html[data-mobile-layout] .native-modal::backdrop,
+html[data-mobile-layout] :is([data-slot="sheet-overlay"], [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]):not(:where(:has(+ .reader-image-dialog))) {
+  background: var(--mobile-panel-scrim, #171a1b5c);
+  -webkit-backdrop-filter: var(--mobile-panel-backdrop, none);
+  backdrop-filter: var(--mobile-panel-backdrop, none);
+}
+
+/* Reuse the backdrop already visible beneath a nested dialog. */
+html[data-mobile-layout]:has(.mobile-book-panel-shade) :is([data-slot="sheet-overlay"], [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]),
+html[data-mobile-layout] :is([data-slot="sheet-overlay"], [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) ~ :is([data-slot="sheet-overlay"], [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+  --mobile-panel-backdrop: none;
+}
+
+html[data-mobile-layout][data-app-theme] body :is(.native-modal, [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not(.reader-image-dialog) {
+  background-color: var(--mobile-panel-glass);
+  color: var(--app-ink);
+  border-color: var(--app-line);
+}
+
+html[data-mobile-layout] .native-modal > .native-modal-header {
+  background: transparent;
+}
+
+/* The research drawer already has its own sheet surface. */
+html[data-mobile-layout] .research-phone-assistant .research-assistant {
+  background: transparent;
+}
+
+html[data-mobile-layout] .mobile-book-panel-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  border: 0;
+  width: 100%;
+}
+
+html[data-mobile-layout] .reader-app .workspace.book-workspace > :is(.en-notes-panel,.assistant-panel),
+html[data-mobile-layout] .chinese-app .zh-workspace > :is(.zh-side-panel,.zh-directory) {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 34;
+  grid-area: auto;
+  height: var(--mobile-reader-panel-height, min(78%, 640px));
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  border: 1px solid var(--app-line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background-color: var(--mobile-panel-glass);
+  box-shadow: 0 -10px 32px #171a1b26;
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 660px) {
+  html[data-mobile-layout] { --mobile-reader-panel-height: 94%; }
+}
+
+html[data-mobile-layout] .reader-app .workspace.book-workspace > .assistant-panel {
+  padding: 12px 16px 20px;
+  overflow-y: auto;
+}
+
+html[data-mobile-layout] .reader-app .workspace.book-workspace > .assistant-panel .assistant-head {
+  background: var(--mobile-panel-fill);
+  border-color: var(--app-line);
+}
+
+html[data-mobile-layout] .reader-app .workspace.book-workspace > .assistant-panel .empty-insight > p {
+  color: var(--app-muted);
+}
+
+html[data-mobile-layout] .chinese-app .zh-assistant-head small {
+  background: var(--app-selected);
+  color: var(--app-ink);
+}
+
+html[data-mobile-layout] :is(.en-notes-panel,.assistant-panel,.zh-side-panel,.zh-directory):has(.mobile-book-panel-expand[aria-pressed="true"]) {
+  position: fixed !important;
+  inset: var(--mobile-safe-top,0px) var(--mobile-safe-right,0px) calc(var(--mobile-safe-bottom,0px) + var(--mobile-keyboard,0px)) var(--mobile-safe-left,0px) !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0 !important;
+}
+
+html[data-mobile-layout] :is(.assistant-head,.en-notes-heading,.zh-panel-heading) > button {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+html[data-mobile-layout] :is(.assistant-head,.en-notes-heading,.zh-panel-heading) > .mobile-book-panel-expand {
+  margin-inline-start: auto;
+}
+
+html[data-mobile-layout] :is(.assistant-head,.en-notes-heading,.zh-panel-heading) > .mobile-book-panel-expand + button {
+  margin-inline-start: 0;
+}
+
+html[data-mobile-layout] :is(.assistant-tabs,.en-notes-tabs,.zh-panel-tabs) > button {
+  min-height: 48px;
+}
+
+html[data-mobile-layout] :is(.zh-note-locate,.en-note-location,.zh-search-results > button,.zh-directory li > button) {
+  min-height: 48px;
+}
+
+html[data-mobile-layout] :is(.zh-selection-tools,.en-selection-tools) {
+  position: fixed;
+  z-index: 27;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 2px;
+}
+html[data-mobile-layout] :is(.zh-selection-tools,.en-selection-tools) :is(button,select) {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+html[data-mobile-layout] :is(.reader-app,.chinese-app):has(.mobile-book-panel-shade) :is(.zh-selection-tools,.en-selection-tools) {
+  visibility: hidden !important;
+  pointer-events: none;
+}
+
+html[data-mobile-layout] :is(.en-note-dialog,.zh-note-dialog,.zh-info-dialog) {
+  max-height: min(90dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-mobile-layout] .mobile-book-sheet[data-slot="sheet-content"] {
+  --book-sheet-available: calc(100dvh - var(--mobile-safe-top,0px) - var(--mobile-safe-bottom,0px) - var(--mobile-keyboard,0px));
+  max-width: none;
+  max-height: min(82dvh, var(--book-sheet-available));
+  border-radius: 20px 20px 0 0;
+  color: var(--app-ink);
+  padding: 8px 16px 18px;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-mobile-layout] .mobile-book-sheet[data-slot="sheet-content"]:has(.mobile-book-panel-expand[aria-pressed="true"]) {
+  height: var(--book-sheet-available);
+  max-height: var(--book-sheet-available);
+  border-radius: 0;
+}
+
+.mobile-book-sheet [data-slot="sheet-header"] {
+  padding: 12px 58px 0 0;
+}
+
+html[data-mobile-layout] .mobile-book-sheet .mobile-book-sheet-header {
+  padding-inline-end: 104px;
+}
+
+.mobile-book-sheet :is(.mobile-book-sheet-close,.mobile-book-panel-expand,[data-slot="sheet-close"]) {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+}
+
+.mobile-book-sheet .mobile-book-panel-expand {
+  right: 54px;
+}
+
+.mobile-book-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+}
+
+.mobile-book-menu-actions button,
+.paged-reader-jump-sheet > button {
+  background: var(--app-soft);
+  text-align: center;
+  white-space: normal;
+}
+
+.mobile-book-menu-actions button:disabled {
+  opacity: .45;
+}
+
+.mobile-book-search label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+}
+
+.mobile-book-search input {
+  width: 100%;
+  min-height: 48px;
+  outline: none;
+}
+
+.mobile-book-search li button {
+  display: grid;
+  justify-content: start;
+  text-align: start;
+  gap: 4px;
+  width: 100%;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--app-line);
+  border-radius: 0;
+  color: var(--app-ink);
+}
+
+.mobile-book-search li button small {
+  color: var(--app-muted);
+}
+
+html[data-mobile-layout] :is(.notice,.zh-toast,.zh-busy) {
+  bottom: 60px;
+  pointer-events: none;
+}
+
+/* Keep the same reading viewport when the tools are shown or hidden. */
+html[data-mobile-layout] .paged-reader[data-phone="true"] {
+  box-sizing: border-box;
+  padding-block: var(--mobile-book-bar-height, 52px);
+}
+html[data-mobile-layout] :is(.reader-app,.chinese-app) .mobile-scroll-reader {
+  box-sizing: border-box;
+  padding-block: var(--mobile-book-bar-height) var(--mobile-book-tools-height);
+}
+html[data-mobile-layout] .paged-reader[data-phone="true"][data-external-selection="true"] .paged-reader-footer {
+  grid-template-columns: 48px 48px minmax(48px, 1fr) 48px;
+}

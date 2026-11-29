@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "originalSourceVerified": 644,
+  "unchangedOriginalSource": 642,
+  "reviewedCompatibilityPatches": 2,
+  "originalAccountTests": "PASS",
+  "originalBillingFiveScripts": "PASS",
+  "nativeBridgeTests": 11,
+  "unifiedUiTests": 16,
+  "actualWindowsOriginalServiceE2E": 8,
+  "actualDeliveryCandidateChecks": 4,
+  "integratedEProjectTypecheck": "PASS",
+  "integratedEProjectFrontendBuild": "PASS",
+  "windowsPreview": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview\\TransightPreview.exe",
+  "desktopShortcut": "C:\\Users\\aige\\Desktop\\Transight App预览版.lnk",
+  "accountServiceConfigured": false,
+  "androidApkBuilt": false,
+  "androidBlocker": "Android SDK/NDK not installed",
+  "realUserDatabaseModified": false,
+  "deployed": false
+}

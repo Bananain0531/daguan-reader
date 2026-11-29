@@ -1,0 +1,17 @@
+**/node_modules/
+**/dist/
+**/target/
+**/.native-test/
+**/test-results/
+**/__pycache__/
+*.pyc
+*.log
+*.tsbuildinfo
+.env*
+*.pem
+*.key
+*.pfx
+*.p12
+*.db
+*.sqlite*
+/源码/public/vendor/embeddings/

@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows Tauri/WebView2, fresh isolated profiles and original local-data/ZIP modules; source test bundle injected only by CDP. Node transfers ZIP bytes between profiles. Does not validate native file dialogs, Android or real AI/payment.",
+  "checks": [
+    {
+      "name": "actual bundled WebView stores original files in OPFS plus books, annotations and reusable preprocessing records",
+      "status": "PASS"
+    },
+    {
+      "name": "real Reader navigation flushes the current progress to its original workspace",
+      "status": "PASS"
+    },
+    {
+      "name": "real WM_CLOSE remains open when the original session queue failed before close",
+      "status": "PASS"
+    },
+    {
+      "name": "retry after storage recovery commits the unsent draft and completes the actual native close request",
+      "status": "PASS"
+    },
+    {
+      "name": "same real WebView profile survives process restart including pending-position journal, unsent draft, originals and preprocessing cache",
+      "status": "PASS"
+    },
+    {
+      "name": "new native WebView profile imports the original ZIP without overwriting its current library, exporting credentials or resuming paid work",
+      "status": "PASS"
+    },
+    {
+      "name": "restored library selection and data remain usable after a second profile restart",
+      "status": "PASS"
+    },
+    {
+      "name": "return ZIP imports into another new workspace while the first profile original remains unchanged",
+      "status": "PASS"
+    }
+  ],
+  "executable": "TransightPreview.exe",
+  "archives": [
+    {
+      "name": "profile-a.zip",
+      "sha256": "b705c1e2e5bcb35f19b686e25af9c9ab303e646acae1e711eae463f05fd327f9",
+      "bytes": 15008
+    },
+    {
+      "name": "profile-b.zip",
+      "sha256": "61bea67958775330028cf8bd29532d4a3d0d1138abefb98ed89e209ea64252a8",
+      "bytes": 15020
+    }
+  ],
+  "androidVerified": false,
+  "nativeSystemFileDialogsVerified": false,
+  "realAccountsOrPayments": false,
+  "executableSha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33",
+  "executableBytes": 94340789
+}

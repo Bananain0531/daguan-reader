@@ -1,0 +1,33 @@
+{
+  "status": "PASS_WITH_EXPLICIT_BLOCKERS",
+  "rustTcpTests": 28,
+  "rustRealFileTests": 6,
+  "rustSignedUpdateGroups": 8,
+  "uiAndStreamTests": 28,
+  "actualWindowsAccountsWalletTests": 18,
+  "actualWindowsPaidAiTests": 12,
+  "actualWindowsSignedUpdateTests": 7,
+  "actualWindowsLocalDataTests": 8,
+  "browserStorageTests": 9,
+  "fileBridgeCodecTests": 11,
+  "walletOriginalLedgerUiTests": 11,
+  "pricingOriginalLedgerTests": 9,
+  "originalProjectB": "PASS",
+  "originalLocalCore": "PASS",
+  "closeProtocol": "PASS",
+  "candidateRuntimeChecks": 7,
+  "candidateExecutable": {
+    "name": "TransightPreview.exe",
+    "bytes": 94340789,
+    "sha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33"
+  },
+  "systemDialogEndToEnd": "PENDING_APP_PERMISSION",
+  "androidSdkInstalled": false,
+  "androidApkBuilt": false,
+  "realAccountServiceConfigured": false,
+  "realDatabaseModified": false,
+  "realAdministratorCreated": false,
+  "realProviderCalled": false,
+  "realBillingEnabled": false,
+  "deployed": false
+}

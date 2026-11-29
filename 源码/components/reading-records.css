@@ -1,0 +1,179 @@
+/* Record navigation: choose a book before opening its notes. */
+.desktop-records-page{flex:1;min-height:0;overflow:auto;background:var(--app-bg);color:var(--app-ink);padding:32px clamp(24px,4vw,56px) 64px;scrollbar-color:var(--app-line) transparent;scrollbar-gutter:stable}
+main:has(>.desktop-records-page)>.reading-shelf{display:none!important}
+html.transight-native:not([data-mobile-layout]) .desktop-records-page{margin-left:var(--library-rail-width);padding-top:36px}
+.desktop-records-page>.mobile-hub-heading,.desktop-records-page>.mobile-hub-content{width:100%;max-width:860px;margin-inline:auto}
+html.transight-native .desktop-records-page>.records-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0;margin-bottom:24px;background:transparent;border:0}
+.desktop-records-page h1{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:0;line-height:1.35}
+.records-page-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;width:100%}
+.records-book-summary-badge{font-size:12.5px;font-weight:500;padding:4px 11px;border-radius:999px;background:var(--app-soft);border:1px solid var(--app-line);color:var(--app-muted);white-space:nowrap}
+.records-back{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0;background:transparent;border:0;color:var(--app-muted);font-size:13.5px;white-space:nowrap}
+html.transight-native .desktop-records-page .mobile-hub-content{display:grid;align-content:start;gap:16px;padding:0}
+[data-hub-page=records] .records-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+html.transight-native [data-hub-page=records] .mobile-hub-segments{display:flex;align-items:center;gap:4px;margin:0;padding:0;background:transparent;border:0;border-bottom:1px solid var(--app-line);border-radius:0}
+html.transight-native [data-hub-page=records] .mobile-hub-segments button{min-width:52px;min-height:44px;padding:8px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;font-size:14px;font-weight:400;color:var(--app-muted)}
+html.transight-native [data-hub-page=records] .mobile-hub-segments button[aria-pressed=true]{border-bottom-color:var(--app-accent);color:var(--app-ink);font-weight:600}
+[data-hub-page=records] .mobile-record-filters{display:grid;grid-template-columns:repeat(2,minmax(120px,180px)) auto;align-items:center;gap:8px;margin:0 0 8px}
+[data-hub-page=records] .records-inbook-filters{padding-bottom:6px}
+[data-hub-page=records] .mobile-record-filters select{width:100%;min-width:0;max-width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--app-line);border-radius:8px;background:var(--app-surface);color:var(--app-ink);font-size:13px}
+[data-hub-page=records] .mobile-record-filters>button{justify-self:start;min-height:40px}
+[data-hub-page=records] .records-favorites{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:0;color:var(--app-accent);font-size:13px;background:transparent;border:0;text-align:left}
+.records-favorites>svg:last-child{margin-left:auto}
+.records-book-groups{display:flex;flex-direction:column;gap:10px}
+.records-book-group{border:0}
+.records-book-heading{margin:0;font-size:17px;font-weight:600}
+.records-book-toggle{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:16px 18px;text-align:left;color:var(--app-ink);background:var(--app-surface);border:1px solid var(--app-line);border-radius:12px;transition:background-color .15s,border-color .15s,box-shadow .15s}
+.records-book-toggle:hover{background:var(--app-soft);border-color:color-mix(in srgb,var(--app-accent) 45%,var(--app-line))}
+.records-book-icon{width:40px;height:40px;border-radius:10px;background:var(--app-soft);color:var(--app-accent);display:grid;place-items:center;flex:none}
+.records-book-toggle>svg:last-child{flex:none;color:var(--app-muted)}
+.records-book-name{display:block;flex:1;min-width:0}
+.records-book-name strong{display:block;font-size:16.5px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.records-book-name small{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--app-muted)}
+.records-book-count{flex:none;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--app-soft);color:var(--app-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-hub-page=records] .mobile-record-list{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;background:transparent;border:0;border-radius:0;overflow:visible}
+[data-hub-page=records] .mobile-record-list>li{border:0}
+[data-hub-page=records] .mobile-record-list>li>button.record-card-button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:84px;gap:16px;padding:18px 20px;border:1px solid var(--app-line);border-radius:13px;background:var(--app-surface);text-align:left;color:var(--app-ink);transition:background-color .15s,border-color .15s,transform .12s}
+[data-hub-page=records] .mobile-record-list>li>button.record-card-button:hover{background:var(--app-soft);border-color:color-mix(in srgb,var(--app-accent) 45%,var(--app-line))}
+[data-hub-page=records] .record-card-chevron{flex:none;color:var(--app-muted);transition:transform .15s,color .15s}
+[data-hub-page=records] .mobile-record-list>li>button.record-card-button:hover .record-card-chevron{color:var(--app-accent);transform:translateX(2px)}
+[data-hub-page=records] .mobile-record-copy{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
+[data-hub-page=records] .record-card-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;line-height:1.4;color:var(--app-muted)}
+[data-hub-page=records] .record-card-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:var(--app-soft);border:1px solid var(--app-line);color:var(--app-ink);font-size:12px;font-weight:500}
+[data-hub-page=records] .record-card-badge b{font-weight:500;color:var(--app-ink)}
+[data-hub-page=records] .record-card-location{color:var(--app-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px}
+[data-hub-page=records] .record-card-time{margin-left:auto;color:var(--app-muted);font-variant-numeric:tabular-nums}
+[data-hub-page=records] .record-card-quote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--app-display-font,Georgia,"Songti SC",serif);font-weight:400;font-size:16px;line-height:1.75;color:var(--app-ink);overflow-wrap:anywhere}
+[data-hub-page=records] .record-card-note{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:8px 12px;border-radius:8px;background:var(--app-soft);border-left:2.5px solid var(--app-accent);font-size:13.5px;line-height:1.6;color:var(--app-ink);overflow-wrap:anywhere}
+.record-color-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mark-dot);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 18%,transparent)}
+.record-color-dot[data-color=yellow]{--mark-dot:#ebc968}
+.record-color-dot[data-color=green]{--mark-dot:#83bd94}
+.record-color-dot[data-color=blue]{--mark-dot:#84aece}
+.record-color-dot[data-color=pink]{--mark-dot:#d995ac}
+/* Book and entry views share the list's reading surface. */
+[data-hub-page=records] {
+  overflow-x: hidden;
+}
+html.transight-native [data-hub-page=records]:is([data-record-view=book], [data-record-view=detail]) > .records-page-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--app-line);
+}
+html.transight-native [data-hub-page=records]:is([data-record-view=book], [data-record-view=detail]) .records-back {
+  position: static;
+}
+.records-page-heading h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.records-back:hover {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+/* Keep the entry itself and its return link on the same reading measure. */
+html.transight-native [data-hub-page=records][data-record-view=detail] > :is(.record-entry-nav, .mobile-hub-content) {
+  width: min(100%, 44rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: 0;
+}
+.record-entry-nav { margin-block: clamp(0px, 4vh, 40px) 12px; }
+html.transight-native [data-hub-page=records][data-record-view=detail] .record-entry-nav .records-back { position: static; }
+.record-entry-detail {
+  min-width: 0;
+  width: 100%;
+  padding: clamp(20px, 3.5vw, 44px);
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 14px;
+  color: var(--app-ink);
+  overflow-wrap: anywhere;
+}
+.record-entry-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.record-entry-header h1 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--app-ink);
+  font: 600 clamp(24px, 2vw, 30px)/1.35 var(--app-display-font, serif);
+}
+.record-entry-header h1 svg { flex: none; color: var(--app-accent); }
+.record-entry-header time, .record-entry-source span {
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.record-entry-header time { font-variant-numeric: tabular-nums; }
+.record-entry-source { margin-block-start: 18px; }
+.record-entry-location { display: inline-flex; align-items: center; gap: 6px; }
+.record-entry-source p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.6; }
+.record-entry-detail blockquote {
+  margin: 24px 0 0;
+  padding: 14px clamp(14px, 2vw, 24px);
+  border-inline-start: 1px solid var(--app-accent);
+  background: var(--app-soft);
+  color: var(--app-ink);
+  font: 400 clamp(17px, 1.4vw, 20px)/1.8 var(--app-display-font, serif);
+  white-space: pre-wrap;
+}
+.record-entry-note {
+  margin: 20px 0 0;
+  font-size: 16px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.record-entry-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  margin-block-start: 28px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--app-line);
+}
+.record-entry-actions button { min-height: 44px; }
+.record-source-action { justify-self: start; }
+.bookmark-edit-action { justify-self: end; color: var(--app-accent); }
+[data-hub-page=records] .records-show-more{display:block;min-height:44px;margin:0 0 16px;padding:8px;border:0;background:transparent;color:var(--app-accent);font-size:13px}
+[data-hub-page=records] .mobile-record-empty{display:flex;flex-direction:column;align-items:center;gap:14px;margin:48px auto;padding:0;background:transparent;border:0;text-align:center;color:var(--app-muted)}
+[data-hub-page=records] .mobile-record-empty strong{color:var(--app-ink);font-size:16px;font-weight:500}
+[data-hub-page=records] :is(button,select,[tabindex]):focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
+[data-hub-page=records] button:disabled{opacity:.5;cursor:wait}
+[data-hub-page=records] ::selection{background:var(--app-selected);color:var(--app-ink)}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-header-actions>.app-records-trigger{order:-2;flex:none;margin-bottom:8px}
+html.transight-native:not([data-mobile-layout]) .reader-app-header.is-library .app-records-trigger[aria-pressed=true]{background:var(--app-selected);color:var(--app-ink)}
+html.transight-native[data-mobile-layout] [data-hub-page=records] .mobile-hub-content{padding:16px 20px;gap:12px}
+html.transight-native[data-mobile-layout] [data-hub-page=records] .mobile-hub-segments button{min-width:44px;padding-inline:6px;font-size:13px}
+html.transight-native[data-mobile-layout] [data-hub-page=records] .mobile-hub-segments{gap:0}
+html.transight-native[data-mobile-layout] [data-hub-page=records] .mobile-record-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.transight-native[data-mobile-layout] .records-book-toggle{padding-inline:0;gap:10px;min-height:76px}
+html.transight-native[data-mobile-layout] .records-book-name strong{font-size:15px}
+@media(max-width:760px){.desktop-records-page{padding-inline:20px}.desktop-records-page h1{font-size:24px}.desktop-records-page .mobile-record-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){[data-hub-page=records] *{transition:none!important}}
+
+html.transight-native[data-mobile-layout] [data-hub-page=records][data-record-view=detail] > :is(.record-entry-nav, .mobile-hub-content) {
+  width: min(calc(100% - 32px), 44rem);
+  padding: 0;
+}
+html.transight-native[data-mobile-layout] .record-entry-nav { margin-block: 12px 4px; }
+html.transight-native[data-mobile-layout] .record-entry-detail { padding: 20px 16px; }
+.bookmark-name-form { grid-column: 1 / -1; min-width: 0; padding-block-start: 4px; }
+.bookmark-name-form label { display: grid; gap: 6px; font-weight: 600; }
+.bookmark-name-form input {
+  min-height: 44px; width: 100%; padding: 8px 12px;
+  color: var(--app-ink); background: var(--app-surface);
+  border: 1px solid var(--app-line); border-radius: 7px; font: inherit;
+}
+.bookmark-name-form > div { display: flex; gap: 8px; margin-block-start: 12px; }

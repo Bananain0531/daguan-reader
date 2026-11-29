@@ -1,0 +1,28 @@
+/* This layer follows the native paper size. It never resizes or edits its canvas. */
+.rpv-page-translation-overlay{position:absolute;inset:0;z-index:3;pointer-events:none;direction:ltr;color:#182923;color-scheme:only light;font-family:Arial,"Microsoft YaHei",sans-serif}
+.rpv-page-translation-masks,.rpv-page-translation-regions{position:absolute;inset:0;pointer-events:none}
+.rpv-page-translation-mask{position:absolute;display:block;background:#fff;pointer-events:none}
+.rpv-page-translation-region{position:absolute;box-sizing:border-box;pointer-events:auto;cursor:pointer;border:0;border-radius:1px;text-align:left;outline-offset:2px;overflow:hidden}
+.rpv-page-translation-region:hover{outline:1px solid #4c8b7166;background:#f6faf4}
+.rpv-page-translation-region:focus-visible{outline:2px solid #3e8066}
+.rpv-page-translation-content{position:relative;margin:0;padding:0;font-family:Arial,"Microsoft YaHei",sans-serif;font-weight:400;font-style:normal;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:left;color:#182923;overflow:hidden;user-select:text;-webkit-user-select:text;max-width:100%;text-size-adjust:none}
+.rpv-page-translation-content::selection{background:#b7d6c8}
+.rpv-page-translation-overflow{position:absolute;right:0;bottom:0;min-width:1.5em;text-align:right;line-height:1;background:linear-gradient(90deg,#fff0,#fff 45%);padding:0 1px 1px 6px;font-size:10px;font-weight:700;pointer-events:none;color:#3c6555}
+.rpv-page-translation-unmapped{position:absolute;right:8px;top:7px;pointer-events:auto;max-width:calc(100% - 16px);font:11px Arial,"Microsoft YaHei",sans-serif;color:#315c49;background:#f1f6efed;border:1px solid #ccd9c7;border-radius:4px;padding:5px 8px;cursor:pointer;z-index:4}
+.rpv-page-translation-dialog{z-index:70;pointer-events:auto;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--app-line,#cad9ce);border-radius:10px;box-shadow:0 12px 55px #132e3c35;background:var(--app-surface,#fff);color:var(--app-ink,#263d31);font:14px/1.8 Arial,"Microsoft YaHei",sans-serif;text-align:left;color-scheme:normal}
+.rpv-page-translation-dialog>header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 17px;border-bottom:1px solid var(--app-line,#dce5dc);background:var(--app-soft,#f4f7f2)}
+.rpv-page-translation-dialog>header>div{display:flex;flex-direction:column;gap:1px}.rpv-page-translation-dialog>header strong{font-size:13px;font-weight:600}.rpv-page-translation-dialog>header span{font-size:11px;color:var(--app-muted,#6e8374)}
+.rpv-page-translation-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-height:30px;border:1px solid var(--app-line,#d8e2d6);border-radius:5px;padding:5px 9px;background:var(--app-surface,#fff);color:var(--app-accent,#315e4a);font:inherit;font-size:11px}.rpv-page-translation-dialog button:disabled{opacity:.4;cursor:default}.rpv-page-translation-dialog>header>button{border:0;background:transparent;min-width:32px}
+.rpv-page-translation-dialog-body{overflow:auto;overscroll-behavior:contain;padding:17px 20px;min-height:0;scrollbar-width:thin;user-select:text;-webkit-user-select:text}.rpv-page-translation-dialog-body section+section{margin-top:18px;padding-top:16px;border-top:1px solid var(--app-line,#e0e7df)}
+.rpv-page-translation-dialog-body h3{font-size:11px;color:var(--app-muted,#708375);font-weight:600;margin:0 0 8px}.rpv-page-translation-dialog-body p{white-space:pre-line;overflow-wrap:anywhere;word-break:normal;font-size:15px;line-height:1.9;margin:0}.rpv-page-translation-dialog-body p[lang=en]{font-family:Georgia,"Times New Roman",serif;color:var(--app-muted,#607465)}
+.rpv-page-translation-dialog>footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;border-top:1px solid var(--app-line,#dce5dc);padding:10px 17px;flex:none}.rpv-page-translation-dialog footer nav{display:flex;align-items:center;gap:7px;margin-right:auto;font-size:11px;color:var(--app-muted,#738274)}
+.rpv-page-translation-context{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--app-line,#dce5dc);font-size:12px;color:var(--app-muted,#607465)}
+.rpv-page-translation-context nav{display:flex;flex-wrap:wrap;gap:6px}.rpv-page-translation-pending{margin-bottom:8px;font-size:12px;color:var(--app-muted,#607465)}
+.rpv-page-translation-dialog>footer{flex-wrap:wrap}
+@media(max-width:767px){.rpv-page-translation-dialog>header{padding:10px 12px}.rpv-page-translation-dialog-body{padding:13px 15px}.rpv-page-translation-dialog-body p{font-size:15px}.rpv-page-translation-dialog>footer{padding:9px 12px}}
+
+.rpv-page-translation-status{position:absolute;left:8px;right:8px;top:7px;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:5;font:10px/1.4 Arial,"Microsoft YaHei",sans-serif;color:#315c49}
+.rpv-page-translation-status>span,.rpv-page-translation-status>button{pointer-events:auto;background:#f1f6eff2;border:1px solid #ccd9c7;border-radius:4px;padding:4px 7px;max-width:100%;font:inherit;color:inherit;white-space:normal}
+.rpv-page-translation-status .rpv-page-translation-unmapped{position:static;max-width:100%}
+.rpv-page-translation-overflow-summary{cursor:pointer}
+.rpv-page-translation-overflow{font-size:9px;line-height:1.25;padding:1px 3px 1px 7px;white-space:nowrap}

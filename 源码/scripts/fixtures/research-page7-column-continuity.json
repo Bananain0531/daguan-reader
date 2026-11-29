@@ -1,0 +1,96 @@
+{
+  "source": {
+    "document": "fcell.2022.994001",
+    "page": 7,
+    "extraction": "PDF.js text items -> researchTranslationPageText -> buildResearchTranslationBlocks",
+    "note": "The preceding page footer is included only to establish the repeated running journal title."
+  },
+  "previousId": "p7-b4-e5b75ea9412b9876",
+  "nextId": "p7-b7-500aa469ff17468a",
+  "blocks": [
+    {
+      "id": "p6-b16-f2c88d41a3c99196",
+      "page": 6,
+      "index": 16,
+      "text": "Frontiers in Cell and Developmental Biology\n\n",
+      "sourceHash": "f2c88d41a3c991960d2dbcc4769b68361599ec27514b564741fbdce96ebb6e5b"
+    },
+    {
+      "id": "p7-b0-de19f49604142902",
+      "page": 7,
+      "index": 0,
+      "text": "Gao et al.\n\n",
+      "sourceHash": "de19f4960414290237ed44ad8b2f7f4ab0efce68d2132f66483b9c228880ec79"
+    },
+    {
+      "id": "p7-b1-9631ac5e29ca2e14",
+      "page": 7,
+      "index": 1,
+      "text": "FIGURE 4\n\n",
+      "sourceHash": "9631ac5e29ca2e143201ae994c0449678df61c1262534656dbd670d743f13a4a"
+    },
+    {
+      "id": "p7-b2-be8abe835f82f91b",
+      "page": 7,
+      "index": 2,
+      "text": "10.3389/fcell.2022.994001\n\n",
+      "sourceHash": "be8abe835f82f91b9a8234ee165fce04c2da8d4401b0bf1e12bffca33668b69c"
+    },
+    {
+      "id": "p7-b3-0abed2a95a676227",
+      "page": 7,
+      "index": 3,
+      "text": "Detection results of fatigue assessment based on voice audio features. (A) Accuracy comparison for P300_faigue_inventory_label. (B) Precision\ncomparison for P300_fatigue_inventory_label. (C) Recall comparison for p300_fatigue_inventory_label. (D) F1 comparison for\nP300_fatigue_inventory_label.\n\n",
+      "sourceHash": "0abed2a95a676227eb40f64ccd7e8db3b2f473cea571b8a50357de73738bb213"
+    },
+    {
+      "id": "p7-b4-e5b75ea9412b9876",
+      "page": 7,
+      "index": 4,
+      "text": "Currently, sleep deprivation modeling is a common method of\nfatigue modeling. Prolonged sleep deprivation affects human\nphysiological rhythms and cognitive operations. This can\nsubsequently increase the reaction time, decrease alertness and\njudgment, and significantly reduce operational effectiveness (Ma\net al., 2020; Kerkamm et al., 2021). P300 latency can reflect the\nfatigue status in diseases such as multiple sclerosis (Chinnadurai\net al., 2016), chronic fatigue syndrome (Dziadkowiak et al., 2015),\nand Parkinson’s disease (Pauletti et al., 2019). The results of this\nexperiment show that 36 h of sleep deprivation increases the fatigue\nlevel of the participants. Moreover, it can change their physiological\nsignals such as P300-related indicators and their salivary cortisol levels.\nCortisol is a steroid hormone that belongs to the class of GCs and is\nproduced mainly in the adrenal glands of the adrenal cortex in the zona\nfasciola and in lower amounts in other tissues of many animals. It is\nreleased in a diurnal cycle with an increased release under stress and low\nblood sugar concentrations. Cortisol functions by increasing blood\nsugar gluconeogenesis, suppressing the immune system and helping\nmetabolize fats, proteins, and carbohydrates. Cortisol also reduces bone\nformation. Salivary cortisol level could reflect the health status. Studies\nhave shown that GC level is closely related to a variety of unhealthy\nstates, such as chronic fatigue syndrome (Herane-Vives et al., 2020),\nhearing loss (Bess et al., 2016; He et al., 2017; He et al., 2020), and stress\n\n",
+      "sourceHash": "e5b75ea9412b9876025514a4e0ba149c56206a354ffad06dc223e206b934328a"
+    },
+    {
+      "id": "p7-b5-f2c88d41a3c99196",
+      "page": 7,
+      "index": 5,
+      "text": "Frontiers in Cell and Developmental Biology\n\n",
+      "sourceHash": "f2c88d41a3c991960d2dbcc4769b68361599ec27514b564741fbdce96ebb6e5b"
+    },
+    {
+      "id": "p7-b6-9dcb01b6576513d8",
+      "page": 7,
+      "index": 6,
+      "text": "07\n\n",
+      "sourceHash": "9dcb01b6576513d873d3cbb9da3a9844de9a6a508a4a9f265b0a5e1990b8e8ce"
+    },
+    {
+      "id": "p7-b7-500aa469ff17468a",
+      "page": 7,
+      "index": 7,
+      "text": "(Fan et al., 2019; Pulopulos et al., 2020). It has been also used as a\nbiomarker to reflect pathological-related statuses (Rubin et al., 2005;\nVlenterie et al., 2016; Chang and Lin, 2017). In this experiment, we\ndetected the level of GC in saliva to objectively reflect the fatigue degree\nof the participants, which provides the basis for our fatigue detection\nbased on vocal information.\n\n",
+      "sourceHash": "500aa469ff17468a8c5ac4880eb9c151b28d223aa2e74e8aa4a334a556cc2b8d"
+    },
+    {
+      "id": "p7-b8-a1aeb91f5f3881b0",
+      "page": 7,
+      "index": 8,
+      "text": "Speech contains substantial information that can be used as\nacoustic biomarkers to monitor patient status, diagnose conditions,\nclassify diseases, or develop relevant drugs (Abrahamsson et al.,\n2018; Kraus, 2018; Noffs et al., 2018; Lee et al., 2020; Fagherazzi et al.,\n2021). Objective speech assessment is more accurate, replicable, and\nfeasible than perceptual analysis (Noffs et al., 2018). Related studies\nhave reported that changes in the characteristic parameters of the\nvoice pattern are closely related to fatigue levels (de Vasconcelos\net al., 2019). Our results also suggest that the corresponding\nparameters change with alterations in the fatigue level, and the\ncharacteristic parameters of the vocal pattern can characterize the\nfatigue state. This provides evidence for the rapid detection of the\nfatigue level of the body by vocal pattern information.\n\n",
+      "sourceHash": "a1aeb91f5f3881b0158af1331a32fc6a744176a5b2f017cdcfd2e41d50a8cedd"
+    },
+    {
+      "id": "p7-b9-874cc9d712d5555d",
+      "page": 7,
+      "index": 9,
+      "text": "With the development of machine learning algorithms,\nartificial intelligence is widely used in speech information\nprocessing and applications (Dibeklioglu et al., 2018; Delić\net al., 2019; Li and Mills, 2019). The machine learning\n\n",
+      "sourceHash": "874cc9d712d5555dc832ce73af4262115d37c5805822af98af480cc5e7c1d5c5"
+    },
+    {
+      "id": "p7-b10-9e5fe4376ffbfe47",
+      "page": 7,
+      "index": 10,
+      "text": "frontiersin.org",
+      "sourceHash": "9e5fe4376ffbfe47cd1c5ffeac5305018494142f81f560fb7c74cee5f5e05f10"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "./native-app/tsconfig.json",
+  "include": ["native-app/src", "native-app/vite.config.ts", "lib/worker-imports.d.ts"]
+}

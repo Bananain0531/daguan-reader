@@ -1,0 +1,9 @@
+.mobile-settings-groups{display:flex;flex-direction:column;gap:28px;padding-bottom:20px}
+.mobile-settings-group h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--app-muted)}
+.mobile-settings-group .mobile-hub-action{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--app-line);border-radius:0;background:transparent;color:var(--app-ink);text-align:left;width:100%}
+.mobile-settings-group .mobile-hub-action>span{min-width:0}
+.mobile-settings-group .mobile-hub-action strong{display:block;font-size:15px;font-weight:500;line-height:1.5}
+.mobile-settings-group .mobile-hub-action>svg{flex:none;color:var(--app-muted)}
+.mobile-settings-group .mobile-hub-action:active{background:var(--app-soft)}
+.mobile-settings-group .mobile-hub-action:focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
+.mobile-settings-group .mobile-hub-action:disabled{opacity:.5}

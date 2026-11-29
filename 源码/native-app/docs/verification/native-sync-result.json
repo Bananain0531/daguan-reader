@@ -1,0 +1,24 @@
+{
+  "status": "DELIVERED",
+  "project": "E:\\B项目\\english-reader-demo",
+  "newNativeFiles": 53,
+  "compatibilityChanges": [
+    {
+      "path": "components\\account-screen.tsx",
+      "before": "9301D9073DD9C703C8301BEE9C26A90B5757EE65887B70E95BDB5A3319E85267",
+      "after": "A45C40BAF26763C52FD752283933AAE6F452234E1998ED4E6D1714FCB44C1603",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\account-screen.tsx"
+    },
+    {
+      "path": "components\\account-menu.tsx",
+      "before": "BEA0829E3211D37DB484B1CD64984A8C1E4FDB6263CC3D3B94EEFF9C64304611",
+      "after": "8D09C8AD8842A625CEEE7C10BCB5A91327C4446006C09F94C8255C0A3EEDC81F",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\account-menu.tsx"
+    }
+  ],
+  "progressReport": "E:\\B项目\\english-reader-demo\\docs\\native-app-progress-20261103.md",
+  "windowsExe": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview\\TransightPreview.exe",
+  "androidApk": null,
+  "realDatabaseChanged": false,
+  "deployed": false
+}

@@ -1,0 +1,33 @@
+.book-nav{display:flex;flex-direction:column;min-width:0;min-height:0;gap:0;color:var(--foreground,#25342f)}
+.book-nav button{font-family:inherit}
+.book-nav-information{width:100%;display:flex;align-items:center;gap:9px;min-height:43px;padding:11px 10px;margin:0 0 22px;border:1px solid var(--border,#dce3d7);border-radius:8px;background:color-mix(in srgb,var(--background,#fff) 58%,transparent);text-align:left;font-size:13px;line-height:1.5;color:var(--primary,#254e46);transition:background .15s,border-color .15s}
+.book-nav-information>svg{flex:none;opacity:.8}
+.book-nav-information>small{margin-left:auto;color:var(--muted-foreground,#778477);font-size:11px;white-space:nowrap}
+.book-nav-information:hover{border-color:var(--ring,#85a591);background:var(--accent,#eaf0e4)}
+.book-nav-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 11px;padding:0 2px}
+.book-nav-heading h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--foreground,#25342f)}
+.book-nav-heading>span{font-size:11px;color:var(--muted-foreground,#778477);white-space:nowrap}
+.book-nav-tree{min-height:0;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding:1px 3px 5px 0}
+.book-nav-chapters{display:flex;flex-direction:column;gap:4px;list-style:none;padding:0;margin:0}
+.book-nav-chapters[hidden]{display:none}
+.book-nav-row{padding:0;margin:0;min-width:0}
+.book-nav-chapter{position:relative;display:grid;grid-template-columns:minmax(20px,max-content) minmax(0,1fr);column-gap:9px;align-items:start;width:100%;min-height:43px;margin:0;padding:11px 10px;border:1px solid transparent;border-radius:7px;background:transparent;text-align:left;font-size:13px;line-height:1.55;color:var(--muted-foreground,#778477);transition:background .15s,color .15s}
+.book-nav-chapter:hover{background:color-mix(in srgb,var(--accent,#eaf0e4) 70%,transparent);color:var(--foreground,#25342f)}
+.book-nav-number{padding-top:1px;color:var(--muted-foreground,#778477);opacity:.85;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.book-nav-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;word-break:normal}
+.book-nav-chapter-current{padding-right:17px;background:var(--accent,#eaf0e4);color:var(--primary,#254e46);font-weight:600}
+.book-nav-chapter-current:before{position:absolute;content:"";width:3px;inset:11px auto 11px 0;background:var(--primary,#254e46);border-radius:0 3px 3px 0}
+.book-nav-chapter-current .book-nav-number{color:var(--primary,#254e46);font-weight:600;opacity:.7}
+.book-nav-current-dot{position:absolute;right:7px;top:18px;width:4px;height:4px;border-radius:50%;background:var(--primary,#254e46);opacity:.65}
+.book-nav-group+.book-nav-group{margin-top:8px}
+.book-nav-group-toggle{display:flex;align-items:center;gap:7px;width:100%;min-height:38px;padding:9px 5px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground,#778477);text-align:left;line-height:1.4}
+.book-nav-group-toggle:hover{background:var(--accent,#eaf0e4);color:var(--primary,#254e46)}
+.book-nav-group-current{color:var(--primary,#254e46)}
+.book-nav-group-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.book-nav-group-count{flex:none;margin-left:auto;font-size:10px;min-width:19px;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--muted-foreground,#778477) 10%,transparent);text-align:center;font-variant-numeric:tabular-nums}
+.book-nav-chevron{flex:none;transform:rotate(-90deg);transition:transform .15s}
+.book-nav-chevron-open{transform:rotate(0)}
+.book-nav-group .book-nav-chapters{padding-top:2px}
+.book-nav :is(.book-nav-chapter,.book-nav-group-toggle,.book-nav-information):focus-visible{outline:2px solid var(--ring,#85a591);outline-offset:-2px}
+.book-nav-empty{margin:0;color:var(--muted-foreground,#778477);font-size:13px;line-height:1.7}
+@media(prefers-reduced-motion:reduce){.book-nav button,.book-nav-chevron{transition:none}}

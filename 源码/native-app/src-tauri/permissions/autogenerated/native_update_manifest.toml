@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-update-manifest"
+description = "Enables the native_update_manifest command without any pre-configured scope."
+commands.allow = ["native_update_manifest"]
+
+[[permission]]
+identifier = "deny-native-update-manifest"
+description = "Denies the native_update_manifest command without any pre-configured scope."
+commands.deny = ["native_update_manifest"]

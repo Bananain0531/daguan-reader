@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "finalPrivacyCopyCorrected": true,
+  "priorCandidateSha256": "B4C1F2088538CC38A474566D22941CBE6579AC75693EE39B8B0355F733340D4F",
+  "updateSourceConfigured": false,
+  "deployed": false,
+  "accountServiceConfigured": false,
+  "exitCode": 0,
+  "testKeyCompiled": false
+}

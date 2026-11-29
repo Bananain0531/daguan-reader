@@ -1,0 +1,106 @@
+/* One navigation and control rhythm for all reading assistants. */
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading){display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600;color:var(--app-ink);font-family:inherit}
+html:root body .reader-assistant .research-assistant-heading{margin:0;padding:16px 20px 12px}
+html:root body .reader-assistant .research-assistant-heading strong{flex:1;font:inherit}
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading)>svg{flex-shrink:0}
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading)>button{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:8px;color:var(--app-muted)}
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading)>button:first-of-type{margin-inline-start:auto}
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading)>button+button{margin-inline-start:0}
+html:root body .reader-assistant :is(.assistant-head,.research-assistant-heading)>button:hover{background:var(--app-soft);color:var(--app-ink)}
+html:root body .reader-assistant .assistant-head{margin-bottom:12px}
+html:root body .reader-assistant .reader-assistant-nav{display:flex;flex:none;flex-wrap:nowrap;gap:4px;padding:4px;border:0;border-radius:10px;background:var(--app-soft);margin-block:0 12px}
+html:root body .reader-assistant .research-assistant-tabs{margin-inline:20px}
+html:root body .reader-assistant .reader-assistant-nav>button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:40px;margin:0;padding:8px 6px;border:0;border-radius:7px;background:transparent;box-shadow:none;font-family:inherit;font-size:13px;line-height:1.4;white-space:nowrap;color:var(--app-muted);cursor:pointer;transition:background-color var(--reader-motion-fast) ease,color var(--reader-motion-fast) ease}
+html:root body .reader-assistant .reader-assistant-nav>button:hover{color:var(--app-ink);background:var(--app-selected)}
+html:root body .reader-assistant .reader-assistant-nav>button.active{background:transparent;color:var(--app-accent);font-weight:650;box-shadow:none}
+
+/* The highlight slides between equal-width tabs in the same coordinate space as the labels. */
+.reader-assistant-nav {
+  position: relative;
+  isolation: isolate;
+  --assistant-tab-count: 3;
+  --assistant-tab-index: 0;
+}
+.reader-assistant-nav:has(> button:nth-child(2):last-child) { --assistant-tab-count: 2; }
+.reader-assistant-nav:has(> button:nth-child(4):last-child) { --assistant-tab-count: 4; }
+.reader-assistant-nav:has(> button:nth-child(2).active) { --assistant-tab-index: 1; }
+.reader-assistant-nav:has(> button:nth-child(3).active) { --assistant-tab-index: 2; }
+.reader-assistant-nav:has(> button:nth-child(4).active) { --assistant-tab-index: 3; }
+.reader-assistant-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 4px) / var(--assistant-tab-count) - 4px);
+  border-radius: var(--assistant-tab-radius, 7px);
+  border-bottom: var(--assistant-tab-edge, 0);
+  background: var(--assistant-tab-fill, var(--app-surface));
+  transform: translateX(calc(var(--assistant-tab-index) * (100% + 4px)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-assistant-nav::before {
+    transition: transform 260ms cubic-bezier(.22,.85,.25,1);
+  }
+}
+@media (forced-colors: active) {
+  .reader-assistant-nav > button.active { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+html:root body .reader-assistant .reader-assistant-nav small{background:var(--app-selected);color:var(--app-accent);font-size:10px}
+html:root body .reader-assistant .research-assistant-body{padding:0 20px 20px}
+html:root body .reader-assistant .analysis-heading{min-height:36px;margin:0}
+html:root body .reader-assistant :is(.analysis-heading strong,.research-section-heading h2){color:var(--app-ink);font-size:14px;font-weight:600;line-height:1.6;letter-spacing:0}
+html:root body .reader-assistant .analysis-heading>button{min-width:40px;min-height:40px}
+html:root body .reader-assistant .analysis-section:has(.summary-mode-choices)>.analysis-heading{min-height:40px}
+html:root body .reader-assistant .summary-mode-choices{display:flex;gap:0;margin:4px 0 20px;padding:0;border:0;border-bottom:1px solid var(--app-line);border-radius:0;background:transparent}
+html:root body .reader-assistant .summary-mode-choices>button{flex:1;min-width:0;min-height:44px;padding:10px 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;color:var(--app-muted);font-size:13px;font-weight:400;line-height:1.5;white-space:nowrap;cursor:pointer;transition:color var(--reader-motion-fast) ease,border-color var(--reader-motion-fast) ease}
+html:root body .reader-assistant .summary-mode-choices>button:hover{color:var(--app-accent);background:var(--app-soft)}
+html:root body .reader-assistant .summary-mode-choices>button.active{color:var(--app-accent);border-bottom-color:var(--app-accent);font-weight:650}
+html:root body .reader-assistant .analysis-summary-scope{margin:0 0 20px;padding:0;border:0;border-radius:0;background:transparent;color:var(--app-ink)}
+html:root body .reader-assistant .analysis-summary-scope>p{margin:0 0 12px;font-size:13px;line-height:1.7}
+html:root body .reader-assistant .summary-character-option{display:flex;align-items:center;gap:8px;min-height:40px;margin:4px 0 0;color:var(--app-muted);font-size:12px}
+html:root body .reader-assistant :is(.analysis-run,.research-full-button){min-height:42px;border-radius:8px;font-size:13px;margin-top:4px}
+html:root body .reader-assistant :is(.research-tab-description,.analysis-help){color:var(--app-muted);font-size:13px;line-height:1.7}
+html:root body .reader-assistant .research-section-heading{margin:0 0 10px;color:var(--app-accent)}
+html:root body .reader-assistant .research-section-heading[hidden],html:root body .reader-assistant .research-footnote[hidden]{display:none}
+html:root body .reader-assistant .research-tab-description{margin:0 0 20px}
+html:root body .reader-assistant .assistant-empty{display:flex;flex-direction:column;align-items:flex-start;padding:20px 0;gap:12px;color:var(--app-muted)}
+html:root body .reader-assistant .assistant-empty>svg{color:var(--app-accent)}
+html:root body .reader-assistant .assistant-empty h3{font-size:15px;font-weight:600;margin:0;color:var(--app-ink)}
+html:root body .reader-assistant .assistant-empty p{font-size:13px;line-height:1.8;margin:0}
+html:root body .reader-assistant .assistant-empty button{display:flex;align-items:center;gap:4px;min-height:44px;margin-top:4px;padding:0;color:var(--app-accent);font-size:13px;cursor:pointer;text-underline-offset:4px}
+html:root body .reader-assistant .assistant-empty button:hover{text-decoration:underline}
+html:root body .reader-assistant :is(.plot-composer textarea,.research-question-form textarea,.research-note-editor textarea){border:1px solid var(--app-line);border-radius:10px;background:var(--app-surface);color:var(--app-ink);font-size:14px;line-height:1.7;padding:12px;caret-color:var(--app-accent)}
+html:root body .reader-assistant textarea::placeholder{color:var(--app-muted);opacity:1}
+html:root body .reader-assistant :is(button,input,textarea):focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
+html:root body .reader-assistant ::selection{background:var(--app-selected);color:var(--app-ink)}
+html:root body .reader-assistant :is(.research-assistant-body,.zh-content-scroll){scrollbar-color:var(--app-line) transparent;scrollbar-width:thin}
+html[data-mobile-layout] body .reader-assistant .reader-assistant-nav{margin-bottom:8px}
+html[data-mobile-layout] body .reader-assistant .reader-assistant-nav>button{min-height:44px;padding-inline:4px}
+html[data-mobile-layout] body .reader-assistant :is(.assistant-head,.research-assistant-heading)>button{min-width:48px;min-height:48px}
+html[data-mobile-layout] body .reader-assistant .research-assistant-heading{padding:4px 16px 8px}
+html[data-mobile-layout] body .reader-assistant .research-assistant-tabs{margin-inline:16px}
+html[data-mobile-layout] body .reader-assistant .research-assistant-body{padding:0 16px 16px}
+html[data-mobile-layout] body .reader-assistant :is(.analysis-run,.research-full-button){min-height:44px}
+html[data-mobile-layout] body .reader-assistant .plot-composer textarea {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  resize:none;
+  outline-offset:-2px;
+  transition-property:background-color,border-color,color;
+}
+html[data-mobile-layout] body .reader-assistant .plot-composer textarea:focus {
+  outline:2px solid var(--app-accent);
+  outline-offset:-2px;
+}
+@media(prefers-reduced-motion:reduce){html:root body .reader-assistant :is(.reader-assistant-nav,.summary-mode-choices)>button{transition:none}}
+
+html:root body .reader-assistant .assistant-tabs + .analysis-section,html:root body .reader-assistant .zh-content-panel{margin-top:0;padding-top:0;border-top:0}
+
+/* Mobile panels keep one header rhythm even when their host sheet differs. */
+html[data-mobile-layout] body .reader-assistant.assistant-panel,html[data-mobile-layout] body .reader-assistant.zh-ai{padding:8px 16px 16px}
+html[data-mobile-layout] body .reader-assistant.zh-ai .zh-assist-tabs{margin-inline:0}
+html[data-mobile-layout] body .reader-assistant.zh-ai :is(.zh-content-scroll,.zh-lexical-search,.zh-lexical-scroll){padding-inline:0}
+html[data-mobile-layout] body .reader-assistant .assistant-head{position:static;min-height:48px;margin:0 0 12px;padding:0;border:0;background:transparent}
+html[data-mobile-layout] body .reader-assistant .research-assistant-heading{padding:8px 16px 12px}

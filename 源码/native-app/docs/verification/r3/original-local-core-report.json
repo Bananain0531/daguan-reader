@@ -1,0 +1,6 @@
+{
+  "command": "npm run test:local-core",
+  "scope": "Original unchanged gateway copied read-only for synthetic gateway unit tests, no deployment",
+  "status": "PASS",
+  "exitCode": 0
+}

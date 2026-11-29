@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/johnfactotum/foliate-js",
+  "license": "MIT",
+  "commit": "78914aef4466eb960965702401634c2cb348e9b1",
+  "file": "mobi.js",
+  "localPatches": [
+    "Bound PalmDOC and HUFF/CDIC record expansion, dictionary memory, recursion depth and decode work; reject cyclic/invalid dictionaries and zero-length codes.",
+    "Validate EXTH, INDX, TAGX, CNCX and FDST sizes and truncated variable-length values; reject zero TAGX masks and cyclic/deep NCX trees.",
+    "Limit MOBI6/KF8 chapter counts to 1500 and reject encrypted renditions before decompression.",
+    "Accept an optional createParser hook so text-only imports can remove resource URLs before inert DOM parsing."
+  ]
+}

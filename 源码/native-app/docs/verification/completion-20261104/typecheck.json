@@ -1,0 +1,16 @@
+{
+  "createdUtc": "2026-11-03T18:09:21.6805729Z",
+  "checks": [
+    {
+      "exitCode": 0,
+      "project": "reader-source",
+      "command": "npm run typecheck"
+    },
+    {
+      "exitCode": 0,
+      "project": "native-app",
+      "command": "npm run typecheck"
+    }
+  ],
+  "scope": "Source TypeScript noEmit checks; no package/build/deploy"
+}

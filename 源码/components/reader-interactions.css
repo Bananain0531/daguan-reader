@@ -1,0 +1,53 @@
+/* Reader chrome reacts to the task; document and PDF layers never animate here. */
+:root{--reader-motion-fast:120ms;--reader-motion-ease:cubic-bezier(.16,1,.3,1)}
+:is(.reader-app-header,.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.rpv-phone-toolbar,.mobile-book-toolbar,.mobile-book-shortcuts) button,
+:is(.research-tools-popover,.reading-settings-sheet,.mobile-book-menu,.rpv-phone-sheet) button{
+  transition:background-color var(--reader-motion-fast) ease,color var(--reader-motion-fast) ease,border-color var(--reader-motion-fast) ease;
+}
+:is(.reader-app-header,.book-reader-toolbar,.zh-reader-toolbar,.research-reading-toolbar,.rpv-phone-toolbar,.mobile-book-toolbar) button:active:not(:disabled){background:var(--app-selected);color:var(--app-accent)}
+
+/* The selected tab travels between the two settings groups without moving labels. */
+.reading-settings-tabs>[data-slot=tabs-list]{position:relative;isolation:isolate}
+.reading-settings-tabs>[data-slot=tabs-list]::before{content:'';position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 12px)/2);border-radius:7px;background:var(--app-surface);transform:translateX(0);transition:transform 180ms var(--reader-motion-ease)}
+.reading-settings-tabs>[data-slot=tabs-list]:has([data-state=active]:last-child)::before{transform:translateX(calc(100% + 4px))}
+.reading-settings-tabs [data-slot=tabs-trigger][data-state=active]{background:transparent!important}
+.reading-settings-scroll[data-state=active]{animation:reader-control-fade 140ms ease-out}
+
+/* Change the ink and the panel contents together while the tab bar stays put. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.reader-directory, .zh-side-panel) .zh-panel-tabs button, .en-notes-tabs button {
+    transition: color var(--reader-motion-fast) ease, border-color var(--reader-motion-fast) ease;
+  }
+  .reader-directory > :is(.book-nav, .directory-sections, .zh-search-results),
+  :is(.en-notes-list, .zh-notes-list) > :first-child {
+    animation: reader-control-fade var(--reader-motion-fast) ease-out;
+  }
+}
+
+/* Reading chrome can settle into place without moving the PDF or text selection. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-mobile-layout] :is(.mobile-book-toolbar > strong, .rpv-phone-navigation .research-toolbar-title) {
+    animation: reader-title-arrive 180ms var(--reader-motion-ease);
+  }
+  [data-mobile-layout] :is(.mobile-book-toolbar, .rpv-phone-toolbar) button > svg {
+    transition: scale 135ms var(--reader-motion-ease);
+  }
+  [data-mobile-layout] :is(.mobile-book-toolbar, .rpv-phone-toolbar) button:active:enabled > svg {
+    scale: .92;
+    transition-duration: 70ms;
+  }
+}
+@keyframes reader-title-arrive {
+  from { opacity: .55; translate: 5px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes reader-control-fade{from{opacity:.65}to{opacity:1}}
+@keyframes reader-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes reader-overlay-out{from{opacity:1}to{opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  :root{--reader-motion-fast:0ms}
+  .reading-settings-tabs>[data-slot=tabs-list]::before{transition:none}
+  .reading-settings-scroll[data-state=active]{animation:none}
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大观阅读器手机界面预览</title>
+<style>
+  body{margin:0;padding:16px;background:#e9ece5;color:#234539;font:15px/1.5 system-ui,sans-serif}
+  main{display:grid;justify-items:center;gap:14px}
+  header{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;align-items:center}
+  p{margin:0;color:#486457}
+  button,a{display:inline-grid;place-items:center;min-height:44px;padding:0 12px;border:1px solid #aab9ad;border-radius:8px;background:#fbfcf7;color:inherit;font:inherit;text-decoration:none}
+  iframe{display:block;width:min(var(--device-width,390px),100%);height:min(var(--device-height,844px),calc(100dvh - 116px));min-height:300px;border:1px solid #aab9ad;border-radius:15px;background:#fffdf8;box-shadow:0 12px 36px #1b362e25}
+</style>
+<main>
+  <header>
+    <strong>大观阅读器手机预览</strong>
+    <button type="button" data-size="360">360</button>
+    <button type="button" data-size="390">390</button>
+    <button type="button" data-size="430">430</button>
+    <button type="button" id="rotate">切换横竖屏</button>
+    <button type="button" id="shelf">书库</button>
+    <button type="button" id="empty">空书架</button>
+    <a href="/?layout=desktop">桌面预览</a>
+    <button type="button" id="novel">小说翻页示例</button>
+    <button type="button" id="research">科研译本示例</button>
+  </header>
+  <p>使用本地合成书籍和论文。可打开记录和设置。</p>
+  <iframe title="大观阅读器手机界面" src="/?layout=phone"></iframe>
+</main>
+<script>
+  const frame = document.querySelector('iframe');
+  let width = 390;
+  let landscape = false;
+  function resize() {
+    frame.style.setProperty('--device-width', (landscape ? 844 : width) + 'px');
+    frame.style.setProperty('--device-height', (landscape ? width : 844) + 'px');
+  }
+  for (const button of document.querySelectorAll('[data-size]')) {
+    button.addEventListener('click', () => {width = Number(button.dataset.size);resize();});
+  }
+  document.querySelector('#rotate').addEventListener('click', () => {landscape = !landscape;resize();});
+  document.querySelector('#shelf').addEventListener('click', () => {frame.src = '/?layout=phone';});
+  document.querySelector('#empty').addEventListener('click', () => {frame.src = '/?layout=phone&empty=1';});
+  document.querySelector('#novel').addEventListener('click', () => {frame.src = '/?layout=phone&reader=novel';});
+  document.querySelector('#research').addEventListener('click', () => {frame.src = '/?layout=phone&reader=research';});
+</script>
+</html>

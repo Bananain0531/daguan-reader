@@ -1,0 +1,794 @@
+{
+  "status": "DELIVERED_WITH_EXPLICIT_BLOCKERS",
+  "project": "E:\\B项目\\english-reader-demo",
+  "candidateFiles": 163,
+  "newFiles": 74,
+  "replacedWithVerifiedBackups": 37,
+  "unchanged": 52,
+  "changes": [
+    {
+      "path": "components\\ai-connection-settings.tsx",
+      "action": "replace-with-backup",
+      "before": "2EA7B41A7B22F87509EF20EDA057281F71302A4CBF044E5D79AEE44BCCE9E699",
+      "after": "E40F7278A67D799AE2EFE66B9BA0838FD4B820359CBB4C9B3F4F6C09522F73C8",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\ai-connection-settings.tsx"
+    },
+    {
+      "path": "components\\library-archive-restore.tsx",
+      "action": "replace-with-backup",
+      "before": "5E35D028113AA8C4B0D7DDF59D1E9D70511AC57D0BFE97ADDCD98281C49C49E1",
+      "after": "35B9DFCC5112AA7973A1ED7D26D755DBA88A7F3C3115E0EFD8C5693FB9EF1914",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\library-archive-restore.tsx"
+    },
+    {
+      "path": "components\\local-data-manager.tsx",
+      "action": "replace-with-backup",
+      "before": "25F45AD87B69A8627A8BA670F32F7F5BC1C9CE7AB6F9E58FA360D8229D674B87",
+      "after": "EA9C299E27C87017254354046EF0171AAA71C65EBB1162A70C640980A234ED4F",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\local-data-manager.tsx"
+    },
+    {
+      "path": "components\\reader-app-header.tsx",
+      "action": "replace-with-backup",
+      "before": "1A6898BC441F413DA9CB60307150432B9290025ADD0AFCD6D0D7B4F1D1EA0A5F",
+      "after": "5083AF61F49847355D97912CEA8DA8EFBF159E9AEAAE8ACAF726BBBD6D5CE771",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\reader-app-header.tsx"
+    },
+    {
+      "path": "components\\use-bookshelf.ts",
+      "action": "replace-with-backup",
+      "before": "0B42319DA0C8DB64327CE8B0AD913D7D0E6BD7F9E3FEBA2F4A827688991ECEF0",
+      "after": "329384AACEEBEAA6BEC99423C96EA28DD7FD1B6C907D8C460312EFA77109913A",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\use-bookshelf.ts"
+    },
+    {
+      "path": "components\\wallet-screen.tsx",
+      "action": "replace-with-backup",
+      "before": "B691B62AE1AD87C0AC54926B00DF2E75D14628131B4E94BF439975F00567D8F7",
+      "after": "51B77526C82E6D150165B40C4406C55693A60BD6E0702C1D471FBFC1E8038A5D",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\components\\wallet-screen.tsx"
+    },
+    {
+      "path": "docs\\app-feature-progress-20261103.md",
+      "action": "new",
+      "before": null,
+      "after": "670A3CDAF2CC6EEFE762E74B7D972094C3A82991768092E0AD128CE067E439F2",
+      "backup": null
+    },
+    {
+      "path": "lib\\billing\\index.ts",
+      "action": "replace-with-backup",
+      "before": "93F6E731D0E84CFE283C67638094196B7FD4B2F0889DF387289C510E54F95903",
+      "after": "7312E68463CAB464AE0899CD319F59DCE26D7E6157F1F45D107218C0172F9E3D",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\billing\\index.ts"
+    },
+    {
+      "path": "lib\\billing\\routes.ts",
+      "action": "replace-with-backup",
+      "before": "2387CFA56D168508AB0118F9C1DFB6BB487A758EAFD8490A2CA356B5407A8D20",
+      "after": "B1414059E2CDF6A1F107724B3BB388D1E6C69D21B46849E8C8214241404BFE8F",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\billing\\routes.ts"
+    },
+    {
+      "path": "lib\\local-data\\backup-inventory.ts",
+      "action": "replace-with-backup",
+      "before": "685715BE08200F2DB885BC52F68CBD7E165780528B972402D7F6A03C39EBDF19",
+      "after": "BF8C870CB807443D9467285F60A6092F586CB84BC5F0D16F70A8C7500AFDF1FD",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\backup-inventory.ts"
+    },
+    {
+      "path": "lib\\local-data\\chinese.ts",
+      "action": "replace-with-backup",
+      "before": "2A38AFFD9A20C469B3174F6DA27DBFB2F744BBA8624E6ACF72EC9ED3FCE5FE64",
+      "after": "95AC7C6BCB31FC92995EBAFF0CE5C2DFBFEFC0385E8D7DD0F5A25C44313E6D47",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\chinese.ts"
+    },
+    {
+      "path": "lib\\local-data\\database.ts",
+      "action": "replace-with-backup",
+      "before": "3C98391B5189817E5C06706F1B8C411CFDD4EE318A3AA18F5DC6E8C037E1FFF2",
+      "after": "CC79501E16B88BCF9810834B14837A5A988ACE53887C333E2785E374D5B9A492",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\database.ts"
+    },
+    {
+      "path": "lib\\local-data\\disk-records.ts",
+      "action": "replace-with-backup",
+      "before": "BD4C2B46853E35805E310FC16281730833400FA74EB43FDC27398BC02281C05F",
+      "after": "65533A6ABAF95E327148BF9E0C4C026CF698D3E6F2595B86B84760FE089B9E24",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\disk-records.ts"
+    },
+    {
+      "path": "lib\\local-data\\file-store.ts",
+      "action": "replace-with-backup",
+      "before": "030172ADD3F52C2C53E0C2EE1E8DB8D64FA34BBB2A49D6CF11605596128971DB",
+      "after": "31964BE27704CD041FF86C14F79860B0EC0389D29DECAA49F08DABCD39DBBC53",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\file-store.ts"
+    },
+    {
+      "path": "lib\\local-data\\library.ts",
+      "action": "replace-with-backup",
+      "before": "0A3A171EE629FBB05A177259A9E48E88B7490F8354E02764F9C020F398BE7016",
+      "after": "7C99AE9B6EA4ABEA31B699E59F75B294A1AB0B00AA130D83F015753F82EB19E7",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\library.ts"
+    },
+    {
+      "path": "lib\\local-data\\position-journal.ts",
+      "action": "new",
+      "before": null,
+      "after": "C8A854E514DF1151F0FB2DF74397E4425252E7338D54B966C05324577A8086C5",
+      "backup": null
+    },
+    {
+      "path": "lib\\local-data\\reader-session.ts",
+      "action": "replace-with-backup",
+      "before": "FFB7B55D9AE8CAA5D2E236BB8C5B054C4F10BC9511B4EA650DD497B25E953967",
+      "after": "AD53012086A807FDFCB2B44ABACDE89F75F44888252DD9BD25FBFAFF5713FE86",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\lib\\local-data\\reader-session.ts"
+    },
+    {
+      "path": "lib\\portable-files.ts",
+      "action": "new",
+      "before": null,
+      "after": "4B0690F6A4DB870408D1F22751523731436C1CA016A68BEA342CA4D07712C89D",
+      "backup": null
+    },
+    {
+      "path": "lib\\reader-save-lifecycle.ts",
+      "action": "new",
+      "before": null,
+      "after": "B9A0C9CAA3DA7F5C5CA8C224484CA48543DD99E213AC3A6DC12E63CBDA31252E",
+      "backup": null
+    },
+    {
+      "path": "native-app\\.native-test\\close\\close-guard.mjs",
+      "action": "new",
+      "before": null,
+      "after": "BDE00A74E5129D1A0A009DE46931565291ABC3CB08AE36BC2B421CCA110DF6D2",
+      "backup": null
+    },
+    {
+      "path": "native-app\\.native-test\\close\\close-ipc.mjs",
+      "action": "new",
+      "before": null,
+      "after": "2E5A022AEB1432C8BDF5D19AB3596806CF75825AC43F2A0A0413BE7C4DC2652A",
+      "backup": null
+    },
+    {
+      "path": "native-app\\.native-test\\close\\reader-save-lifecycle.mjs",
+      "action": "new",
+      "before": null,
+      "after": "B331DA3A3E6358C360C9BE08522772C45C4139203EB2A9B47C72FFE7C481BF43",
+      "backup": null
+    },
+    {
+      "path": "native-app\\artifacts\\windows-preview-r3\\使用说明.txt",
+      "action": "new",
+      "before": null,
+      "after": "36A807AFED8B29D634F74A6B05499B8EC67E9882A72E09714C469A72FD690A14",
+      "backup": null
+    },
+    {
+      "path": "native-app\\artifacts\\windows-preview-r3\\TransightPreview.exe",
+      "action": "new",
+      "before": null,
+      "after": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33",
+      "backup": null
+    },
+    {
+      "path": "native-app\\artifacts\\windows-preview-r3\\WebView2Loader.dll",
+      "action": "new",
+      "before": null,
+      "after": "86545B66CDB0603BC26B626FB9AD610CB6E71F28D468F5EA66DF23B03DDA96D5",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\app-feature-verification-20261103.md",
+      "action": "new",
+      "before": null,
+      "after": "5E4BC2183FFEC92E618FC04B51642A2B20773CD1E1F61F29C30D78A6F7C85AD3",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\android-readonly-refresh.json",
+      "action": "new",
+      "before": null,
+      "after": "2A7C2E88C586ADCD24D58A722155A69FD0321FF03E39E335C4810E9F07872B97",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\browser-storage-report.json",
+      "action": "new",
+      "before": null,
+      "after": "7C494758AC734B3807B27D033289070346094217441CD4C8576502C14B1B34DC",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\close-protocol-report.json",
+      "action": "new",
+      "before": null,
+      "after": "DA8690866EEE50871377FCC425946EA1312B95A7AA2BA69E5D2B617FEDC8DA3D",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\close-protocol.log",
+      "action": "new",
+      "before": null,
+      "after": "C42D75236367A85E49B24E15E78BCC9DDF8879AF88FCCD44E771FE91D1B7FA5A",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\file-bridge-codec-report.json",
+      "action": "new",
+      "before": null,
+      "after": "97F5C979778B051B0B0EE9CB638FFCEF86FDE5138F37734EB53B1036BCC10AD1",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\native-close-blocked-on-save-failure.png",
+      "action": "new",
+      "before": null,
+      "after": "1A2F8683B8DEEFA0D07DA47E5AA8180FCC1C44E5DF78C25B6B7418618A868F74",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\original-local-core-report.json",
+      "action": "new",
+      "before": null,
+      "after": "64BBE54B0BE21805D1366EA8A7D2138C402C2AFC83886EA621E856240AF5C6B1",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\original-local-core.log",
+      "action": "new",
+      "before": null,
+      "after": "521176213C7138441DB9104B77C72D2757623E87DC0C00AAF46E9F35895CEB50",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\original-project-b-report.json",
+      "action": "new",
+      "before": null,
+      "after": "503F45CD4C043A0CDF8AABCFCDC2D4592D5D5CB795533E48F853B18E6342A174",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\original-project-b.log",
+      "action": "new",
+      "before": null,
+      "after": "3D12DD9C526DFC8C9F2F02ADB7B87042614DD2659748B1F8175D99E1484B4956",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\pricing-ledger-report.json",
+      "action": "new",
+      "before": null,
+      "after": "25F3C8E0C3E7664F2B2EB30AE49147ADBA589BC5D82C1B9D4FC4922785969E3F",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\rust-file-service-tests.log",
+      "action": "new",
+      "before": null,
+      "after": "C30B97473BEB88DFE7147F22E9F0307B1301D16A585EF1B60726CEF78DCDD8E9",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\rust-services-report.json",
+      "action": "new",
+      "before": null,
+      "after": "3F39C2CE61F07CB6076B00DAC2183BE891ACFE0D5F26333F526ECF6FCB42B257",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\rust-services.log",
+      "action": "new",
+      "before": null,
+      "after": "DCFA4433757368740C0D914C33586F663F5568C89EB0087A8C7D88D38AA0DC3E",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\ui-and-stream-report.json",
+      "action": "new",
+      "before": null,
+      "after": "E4FD9A18B06CF48EEC8E008C91EF067DCAAA24B62645A7C1C6B6B94D869F4277",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\validation-summary.json",
+      "action": "new",
+      "before": null,
+      "after": "D2C13D8FCA42396A0A633191715124AD9A2AE00B58FCC62D53B2319DBDAB0A3B",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\wallet-ledger-report.json",
+      "action": "new",
+      "before": null,
+      "after": "C9772BFD72B168A8E7EAE60978D5866033C014E26598512176DE43619CA399F6",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-accounts-wallet-report.json",
+      "action": "new",
+      "before": null,
+      "after": "FAA9EB14BA19FAC7C6BB0ECA3DC4A719425629650B6BFE135A601CB6CDAAF5FA",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-file-dialog-permission.json",
+      "action": "new",
+      "before": null,
+      "after": "A949B6C15C659750201BFB9C5BA8975F23387ACED8DA3207A454CE5FC815C5AB",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-local-data-report.json",
+      "action": "new",
+      "before": null,
+      "after": "2E7C9FE662E6264CA6542CC8F9E6F3632E7E19B13EAACA33EC0C63BAA78476DF",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-paid-ai-report.json",
+      "action": "new",
+      "before": null,
+      "after": "F6497819DB3B912770E4CC6AEF350BA26E6D48C6D44F6ADC14F3B10D0555819B",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-r3-build.json",
+      "action": "new",
+      "before": null,
+      "after": "F151C2F591060719DD1A729BB38FCA71F164E19BBAC4C653222E97CF48A73F98",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-r3-manifest.json",
+      "action": "new",
+      "before": null,
+      "after": "D08949F930465BACBD4D093C06571FF2ED9E087D4E18F5603A13A66CBE577777",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-r3-runtime-report.json",
+      "action": "new",
+      "before": null,
+      "after": "2CD275E12AB5B2E77B590C51DAF648D1F12BBA55B838BFA863C9F01DBC936FC6",
+      "backup": null
+    },
+    {
+      "path": "native-app\\docs\\verification\\r3\\windows-signed-update-report.json",
+      "action": "new",
+      "before": null,
+      "after": "C26DB65E0A599C72C883FBBBEF9EF20AF8E33B0186ADB32B82B55050A8EADF22",
+      "backup": null
+    },
+    {
+      "path": "native-app\\package.json",
+      "action": "replace-with-backup",
+      "before": "DCCBA2E3D22E3C23F12C836A7DEA2340382271D3D3A7B076173657B5DACCA759",
+      "after": "CB78A0F258C47CE63638F8788735BE5754FC3AE74BE7F12D846DE097E3515AB7",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\package.json"
+    },
+    {
+      "path": "native-app\\README.md",
+      "action": "replace-with-backup",
+      "before": "F8B549484633F92EA7127F89A666F6819F88B17DE677537594EA1639129ACF78",
+      "after": "E2178DA9599155B640AD27581469F4C0CDBBAFACED086C28204E0487507E561C",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\README.md"
+    },
+    {
+      "path": "native-app\\scripts\\native-paid-service-fixture.mjs",
+      "action": "replace-with-backup",
+      "before": "E7131F35F80C2BA68DEE0A36D245848CD14A7595EE73D03271125BCA5F21EDE2",
+      "after": "B50D5FC5619832062E9D5C95160CBB0D99875FA819B64CE2D368CFD4FC603076",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\scripts\\native-paid-service-fixture.mjs"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-close.mjs",
+      "action": "new",
+      "before": null,
+      "after": "14EB1EF4450D0BD65A1C7A03E3A72659630DD82B126E049FCC2152D50ECE2A47",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-file-dialog-e2e.mjs",
+      "action": "new",
+      "before": null,
+      "after": "A41AB43EAFAE6154C59CB62C23E51023157EA85E40A653992180F503CE0416CA",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-files.mjs",
+      "action": "new",
+      "before": null,
+      "after": "FB5815EE3A3ED94D68A737B99160B370640DEB22549BEC1FF2C8050F0BE29523",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-local-data-browser.mjs",
+      "action": "new",
+      "before": null,
+      "after": "BD5347E461FB8F74992469F4CE0B293AF2840588A8E89C1C72EB8D5FCBBD3E16",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-local-data-e2e.mjs",
+      "action": "new",
+      "before": null,
+      "after": "2C1383A1785FDDA5D23DF2BD78A313A67BD8A0391FA3877DFA185B7A546B4D2A",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-local-data-fixture.mjs",
+      "action": "new",
+      "before": null,
+      "after": "682C0B3449C9DE01CCEFA91267D8002C03F99BB00584042AF6A55286E1B5208E",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-native-original-e2e.mjs",
+      "action": "replace-with-backup",
+      "before": "F078BB197609E3FFF8AD3480A07DE0DFC480751322C2C48BDE9E9EECF386049C",
+      "after": "C8A08DBEE7845C42ADD9D5236F524E2117E98CF4F780B468998A694951387796",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\scripts\\test-native-original-e2e.mjs"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-paid-e2e.mjs",
+      "action": "replace-with-backup",
+      "before": "3117179EF512EF1CB317ED1F991A0A792429A338F2B8D5136544F5D5E55249AB",
+      "after": "C6815797A1ADC11B073320E479F565A3A039B0E9322D8AE009FB7EF647CA0793",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\scripts\\test-native-paid-e2e.mjs"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-ui.mjs",
+      "action": "replace-with-backup",
+      "before": "54CD170EE04434C76888D7A1F3DE85B83F82B407C451C8EE98B86B79DB3D0B01",
+      "after": "1A557F04E23E4E6857803CB61CF4131B3E11C64E911D18A7D3456D4AD96A7966",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\scripts\\test-native-ui.mjs"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-unconfigured.mjs",
+      "action": "replace-with-backup",
+      "before": "7E47C84945235E2C2B98BB3DAB067FE224CDE8B2F424B1CF8E96BADF0E1E90BC",
+      "after": "137085191DF4E7979D4457D1476A7780415C366F031162269382242EF5F8C0ED",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\scripts\\test-native-unconfigured.mjs"
+    },
+    {
+      "path": "native-app\\scripts\\test-native-update-e2e.mjs",
+      "action": "new",
+      "before": null,
+      "after": "72E544C81C73B86F3B25DE87731E942A3C628A9DC26F8F9C2E831D1623BEFC65",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-original-project-b.mjs",
+      "action": "new",
+      "before": null,
+      "after": "7AC452B5A12DEF80FA5EA6C7A1FA6182CED0DB06B8E2A5A9DDAA9C4003D96615",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-pricing-original-ledger.mjs",
+      "action": "new",
+      "before": null,
+      "after": "B0D2B7B79037D7261147C3AFD2F8A4FA285C2B73A33A4F5DAB77E348840AE78D",
+      "backup": null
+    },
+    {
+      "path": "native-app\\scripts\\test-wallet-original-ledger-ui.mjs",
+      "action": "new",
+      "before": null,
+      "after": "6EE33B6FF809443B89ABDCA0956C2B96A8538617406AB047F153DD04CCE77350",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\PROVIDER_SETTINGS_AUDIT.md",
+      "action": "new",
+      "before": null,
+      "after": "01E351E80B750890B84D68B530E6570E6C01908AD8298B2911CF13C0D20F2041",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\README.md",
+      "action": "replace-with-backup",
+      "before": "A959DBC1546A29E742D0BE9DBE73C2697C26CBEEEEF98941436397C2D2E50155",
+      "after": "162351C05D306DA01E7CF3BF2BBBB501732F4F7DC8B4970349A49403152B6C22",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\account-service\\README.md"
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\lib.rs",
+      "action": "replace-with-backup",
+      "before": "8EB3FF1E45CC221D70F1A3D17CE821BA79FCC8D70E37C996F5A62DFAB685532C",
+      "after": "D4FF66557C43987BB898250F0246AAD851E42137BB7C2230C1E6DFF1D8675026",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\account-service\\src\\lib.rs"
+    },
+    {
+      "path": "native-app\\src-tauri\\account-service\\src\\tests.rs",
+      "action": "replace-with-backup",
+      "before": "092383A0017F3BE47C0B925365639B0C0FD26888622B332BEC2F5FA9E62C8872",
+      "after": "2B124221319997AC32EAF418A69D15704B30CB098865EEAAC5856419455D67EE",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\account-service\\src\\tests.rs"
+    },
+    {
+      "path": "native-app\\src-tauri\\build.rs",
+      "action": "replace-with-backup",
+      "before": "0972B951B9AC7C676A5542153089CDCA26F3637F30BFF69A934575290AD09DCB",
+      "after": "BA1CF1C6B36C86367B01E99E716BD1292B93E33C430046B8CD5B7C6C48507B8C",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\build.rs"
+    },
+    {
+      "path": "native-app\\src-tauri\\capabilities\\account-service.json",
+      "action": "replace-with-backup",
+      "before": "2DF87B5E3AB794F997AE28DD01C0AB58822975E00216A6C714311C4D3BB7123D",
+      "after": "29BDF1616E0143FF996DDBF5C5D15D36A73922ABCA1B790754403668D139DB17",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\capabilities\\account-service.json"
+    },
+    {
+      "path": "native-app\\src-tauri\\Cargo.lock",
+      "action": "replace-with-backup",
+      "before": "21E28B816D84B2B3AAA8534EF48F3793F79D10861ED0E67F9D5D003A2914533A",
+      "after": "400F3D1770996DDF6918226293D432ACD35D2F37DEE261FFC197B9ABE7A07E62",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\Cargo.lock"
+    },
+    {
+      "path": "native-app\\src-tauri\\Cargo.toml",
+      "action": "replace-with-backup",
+      "before": "7D5D1C3D6F47D2A98A0E69FD49C44FB5D159DCA79DE3C8A768876DC7BE50F0CA",
+      "after": "44A44B4259C66D6B7DA3D2B8860BE7CC8002E9EAACCA985806087B4893020B81",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\Cargo.toml"
+    },
+    {
+      "path": "native-app\\src-tauri\\file-service\\build.rs",
+      "action": "new",
+      "before": null,
+      "after": "8115C03873F34F4F24FECDC2D65C0BD011030C0748FFBBEF589721D26F79F0F6",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\file-service\\Cargo.toml",
+      "action": "new",
+      "before": null,
+      "after": "D23EAC6BD5A2D6D3DCA3704F808EFACE1D23248F3FF13D0CD483F18158A2F311",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\file-service\\README.md",
+      "action": "new",
+      "before": null,
+      "after": "6A2B0CF05D1DFCC3A4F274CF409819F8B6A87B6DD72AA77FD4244B55AEBFD016",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\file-service\\src\\lib.rs",
+      "action": "new",
+      "before": null,
+      "after": "266B700C01CE250BF286586604A491D5CE1F61BEE4A7E489885B47F1409A6F46",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\file-service\\src\\tests.rs",
+      "action": "new",
+      "before": null,
+      "after": "0C29D5EBD06689765AEA9E73013FE0E9E2F02A07424389307913B553241A4B0A",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_close_finish.toml",
+      "action": "new",
+      "before": null,
+      "after": "F8253596CB12828AFEE27DD12CBFBD4BE7938E146BDBA6F84068FFFBB5E42BD5",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_close_ready.toml",
+      "action": "new",
+      "before": null,
+      "after": "FE13E952645D551F30633E9C571B9ACCB6A9E78119C6BAAB8D15A09D1388357B",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_pick_imports.toml",
+      "action": "new",
+      "before": null,
+      "after": "A949279AA0D8EEB37909CB7DC8221857FBB83202C162B36462BF2D4475E2E3C5",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_read_import.toml",
+      "action": "new",
+      "before": null,
+      "after": "C8BC486C2FA6F7C25E081437351D9827959E0967D99362E0C700A73EEC5551CA",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_release_import.toml",
+      "action": "new",
+      "before": null,
+      "after": "D8B6193C1D3328A46484B34D2F2B9BF5AE492008D4110AFF9A4D1867D8BABF8F",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_save_abort.toml",
+      "action": "new",
+      "before": null,
+      "after": "E4DCCCEF05C30FF3F68244FC593D808AC3CDD1A3BE8004583C8DB00D8BB06AC3",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_save_begin.toml",
+      "action": "new",
+      "before": null,
+      "after": "AE21E49F10248BC00A8523C2C24C3C749A9C7AD35FD921C51A0B0EBB012F05E0",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_save_finish.toml",
+      "action": "new",
+      "before": null,
+      "after": "D6CF8B7479BAD30F2BD151E1405708876D7FD427636D92C5CA6546BD8338BB07",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_files_save_write.toml",
+      "action": "new",
+      "before": null,
+      "after": "BD720A8CF6528BB6199AFCAE5B7E0F75E923E3A4A3494B3248CD7D9C04C2D57C",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_check.toml",
+      "action": "new",
+      "before": null,
+      "after": "EDB7B238740FA964175CB2692470C2FD2C7A6C1B6C38D08314842557027202F4",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_open_release.toml",
+      "action": "new",
+      "before": null,
+      "after": "86BE3CA8B2AB505B2E340D075C3A8506CFDA53884A06E17BB2AA53F0FB505F13",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_status.toml",
+      "action": "new",
+      "before": null,
+      "after": "381ECE1E18EF0CED3B30E0AF9471B22B10AA89962C25283CE0D8B8AAACFA7808",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\src\\lib.rs",
+      "action": "replace-with-backup",
+      "before": "ABBEE4C9FFA0D23699F05AFA3ABD4E8C79EF0930ACF2FE14684768917EB27475",
+      "after": "609FEEFCA73E5BF5E0DDC3C581536F1D65A3E20394F09BD1BCF96C5FA54B07FC",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src-tauri\\src\\lib.rs"
+    },
+    {
+      "path": "native-app\\src-tauri\\update-service\\Cargo.toml",
+      "action": "new",
+      "before": null,
+      "after": "DE77AB90C465C760C1CE4A50E41ACD902FFB04B25AF50E987DCC915B8AD29492",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\update-service\\fixtures\\signed-update-fixture.mjs",
+      "action": "new",
+      "before": null,
+      "after": "5E4F49E824082187DB1AABB957814FDEC9F0EC23C93FA65CED63A066D57D6D8D",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\update-service\\README.md",
+      "action": "new",
+      "before": null,
+      "after": "2E8A043C42BDD89B407619C04DD4ED1C13BBBD491C9EBA535FB1C1D742858FC2",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\update-service\\src\\lib.rs",
+      "action": "new",
+      "before": null,
+      "after": "6A806159C3B919E5816C3F8C46F95FE31C9133B7ECB9455D58CD641C224DD113",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src-tauri\\update-service\\src\\tests.rs",
+      "action": "new",
+      "before": null,
+      "after": "FB41CF77B0A6A419591110BE68ECCE16319DE0A679C4568BD282A31BF6C5CC60",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src\\App.tsx",
+      "action": "replace-with-backup",
+      "before": "5212D023F7C914153A40B1AAF557B13FFCD9F642730E9ECFE48962111905EBAC",
+      "after": "9AD847048CD82532D7ECF5A4F87B925251D042EF477E7F568A3EE5F590D14A96",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src\\App.tsx"
+    },
+    {
+      "path": "native-app\\src\\close-guard.ts",
+      "action": "new",
+      "before": null,
+      "after": "2D840DCC2ECD99A5B5744D40F063C73644970DF3240E5C422D11E5822CF8F6B9",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src\\main.tsx",
+      "action": "replace-with-backup",
+      "before": "710A9836246E2C470998720E2E2D7967FDC307BB9AD0BEE6DBD3B61BE27FFC04",
+      "after": "2748D9F41063B2ADB0C898339D24F155BE5C58DC816E86A1BE839C6E8F77398D",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src\\main.tsx"
+    },
+    {
+      "path": "native-app\\src\\native-api.ts",
+      "action": "replace-with-backup",
+      "before": "1EDD0E1B389357EF2CD94B59A7586DE78EAA9F86B06AEEDBEEB0F1B523D15397",
+      "after": "77C5258D48D957BF8E8555F00E42E63BE7C810EA2556EE6880C159FCEE4907C8",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src\\native-api.ts"
+    },
+    {
+      "path": "native-app\\src\\native-files.ts",
+      "action": "new",
+      "before": null,
+      "after": "5DA3A58B2ECC697FD0D2FD84A36FFFBD493C77EDE519F1D743FED9E44F40B85F",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src\\router.ts",
+      "action": "replace-with-backup",
+      "before": "36DC05852ADEB16BD95F27E718B4B5EC61BA6307324208CE6C96A827699A2111",
+      "after": "F92BF02A1F67486A8733F24272A42313504D5F7CDBD19AF52431097EAC539800",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\native-app\\src\\router.ts"
+    },
+    {
+      "path": "native-app\\src\\update-api.ts",
+      "action": "new",
+      "before": null,
+      "after": "136E062D7857648311999E2647BF61D1A0C1AD0336D57D45398546AC6C06F05B",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src\\update-panel.tsx",
+      "action": "new",
+      "before": null,
+      "after": "04A032ABB70FB566CC42A0525A339329DBE9F279ED55A2D40DC18DFF6FB6C031",
+      "backup": null
+    },
+    {
+      "path": "native-app\\src\\update.css",
+      "action": "new",
+      "before": null,
+      "after": "679762C996A0FB635E69C2E9221F6518FC7EA40DF7B5AFF21A4A77F2A75B6B68",
+      "backup": null
+    },
+    {
+      "path": "scripts\\test-billing-api.mjs",
+      "action": "replace-with-backup",
+      "before": "7A019D3D2A7191F9E2F4D8B4BE3AB7EDB6AFB92A74C2E066C74A14A8AD1710CC",
+      "after": "D62B069D843B6604BF106DD287CC8A856129032244B499AAF1B1B9107225EF59",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\scripts\\test-billing-api.mjs"
+    },
+    {
+      "path": "scripts\\test-local-backup-policy.mjs",
+      "action": "replace-with-backup",
+      "before": "DCCB7188457C8FCA94B86D10B011B7C8A4B6C98B75C44B816B5F2FB15477F099",
+      "after": "4C68012554C3A783452611167EADA86E3F57EF4126FBEC10A333024CF8732979",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\scripts\\test-local-backup-policy.mjs"
+    },
+    {
+      "path": "scripts\\test-local-backup-security.mjs",
+      "action": "replace-with-backup",
+      "before": "82E661292157D6189CCB90E06911D956F923651F2E9669532F19B061ABC372AC",
+      "after": "EA16D2FDD56436B3361C502344ABA59B493CD2CC50F60E174BB4DEFC00CDE9A2",
+      "backup": "E:\\B项目\\english-reader-demo\\native-app\\compatibility-originals\\r3\\scripts\\test-local-backup-security.mjs"
+    }
+  ],
+  "realDatabaseChanged": false,
+  "realAdministratorCreated": false,
+  "realBillingEnabled": false,
+  "realProviderCalled": false,
+  "deployed": false,
+  "androidInstalled": false,
+  "systemDialogEndToEnd": "PENDING_APP_PERMISSION"
+}

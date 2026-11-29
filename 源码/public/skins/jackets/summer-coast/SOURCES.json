@@ -1,0 +1,50 @@
+{
+  "theme": "summer-coast",
+  "generator": "OpenAI ImageGen",
+  "prompt": "One single large full bleed printer's proof sheet, wide 5:2 aspect ratio. EXACTLY TEN square bookbinding patterns, arranged in a strict 5-COLUMN by 2-ROW grid; all 10 panels exactly equal, edges shared, five across the TOP row then five across the BOTTOM row. The sheet has ZERO gutters, ZERO border/labels or margins. Fill sheet corner to corner. Absolutely no type, text, numerals, stamps, logos or diagram of books, no people or faces, not a mockup. Each tile stands alone. Each illustration is art-directed like an illustrated jacket from a beautifully produced art book series, flat print, decent color contrast, many asymmetric compositions. Aim for spare quiet upper left area for a real title to be overprinted, place detailed motifs mainly on lower half or toward right, yet distinctive enough to read as a tiny thumbnail. Each of the following 10 images occupies one entire different square cell; never combine prompts across cells. Sunny coastal town in summertime. Original hand painted gouache and vintage Japanese illustrated seaside travel books, clean cel details, fresh turquoise sea, mint green, cornflower skies, clear cream-yellow and coral, warm ivory negative space across upper-left for actual dark title. Inviting, unhurried, bright cobalt or sunny architectural shadows, each design is a different special moment from the same island town. TOP from left to right: 1 a mint coastal coffee kiosk with coral window trim and cream striped awning under clouds; 2 an icy glass of lemon soda, large bold lemon wheel and tiny bubbles, sunlit cafe table; 3 a white lighthouse with red dome on green headland opposite tiny sail; 4 blue and peach wooden fishing boats, ropes and sea reflections in a quiet harbor; 5 a graphical blue-and-white check beach parasol above a stack of books and sunlit sand. BOTTOM left to right: 6 a cream retro bicycle and wicker basket parked against a mint facade, leafy shadow; 7 red watermelon wedges on a blue ceramic plate under a loose white curtain, late-summer sunlight; 8 a steep residential stepped lane leading straight down to turquoise sea in hot sun; 9 a shallow aquamarine low-tide rock pool seen from above, shells and a little vermilion sea star, cream sparkles; 10 two sailboats with broad yellow and ivory sails on a jade bay, foreground windblown grass. Bold calm shapes, a little visible brush grain, paper feels warm.",
+  "layout": "5 columns × 2 rows, row-major",
+  "titleTone": "dark",
+  "suggestedTitleColor": "#173e49",
+  "covers": [
+    {
+      "file": "01.webp",
+      "name": "海边咖啡馆"
+    },
+    {
+      "file": "02.webp",
+      "name": "柠檬汽水"
+    },
+    {
+      "file": "03.webp",
+      "name": "灯塔晴空"
+    },
+    {
+      "file": "04.webp",
+      "name": "渔港小船"
+    },
+    {
+      "file": "05.webp",
+      "name": "蓝格阳伞"
+    },
+    {
+      "file": "06.webp",
+      "name": "单车巷口"
+    },
+    {
+      "file": "07.webp",
+      "name": "西瓜凉风"
+    },
+    {
+      "file": "08.webp",
+      "name": "坡道看海"
+    },
+    {
+      "file": "09.webp",
+      "name": "赶海潮池"
+    },
+    {
+      "file": "10.webp",
+      "name": "帆影信风"
+    }
+  ]
+}

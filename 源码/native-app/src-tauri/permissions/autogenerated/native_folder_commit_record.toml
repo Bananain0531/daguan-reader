@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-folder-commit-record"
+description = "Enables the native_folder_commit_record command without any pre-configured scope."
+commands.allow = ["native_folder_commit_record"]
+
+[[permission]]
+identifier = "deny-native-folder-commit-record"
+description = "Denies the native_folder_commit_record command without any pre-configured scope."
+commands.deny = ["native_folder_commit_record"]

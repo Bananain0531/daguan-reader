@@ -1,0 +1,74 @@
+.reader-selection-color-picker {
+  z-index: 110;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  max-width: calc(100vw - 16px);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control, 8px);
+  background: var(--app-surface);
+  color: var(--app-ink);
+  box-shadow: var(--app-shadow);
+  font: 12px/1.2 var(--app-ui-font, sans-serif);
+  user-select: none;
+}
+
+[data-reader-selection-actions] button[aria-haspopup="dialog"]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: -2px 1px 0;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reader-selection-color-picker[data-state="open"] { animation: selection-colors-in 140ms cubic-bezier(.16,1,.3,1); }
+  .reader-selection-color-picker[data-state="open"] .reader-selection-swatch { animation: selection-swatch-in 140ms cubic-bezier(.16,1,.3,1); }
+  .reader-selection-color-picker[data-state="closed"] { animation: selection-colors-out 85ms ease-in; pointer-events: none; }
+}
+@keyframes selection-colors-in {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+@keyframes selection-swatch-in { from { transform: scale(.86); } to { transform: scale(1); } }
+@keyframes selection-colors-out { to { opacity: 0; } }
+
+.reader-selection-color-picker button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-selection-color-picker button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--app-soft);
+}
+.reader-selection-color-picker button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+.reader-selection-swatch {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #0003;
+  border-radius: 50%;
+  color: #25332d;
+}
+.reader-selection-swatch[data-color="yellow"] { background: #f8e89a; }
+.reader-selection-swatch[data-color="green"] { background: #bde2b6; }
+.reader-selection-swatch[data-color="blue"] { background: #b9dff6; }
+.reader-selection-swatch[data-color="pink"] { background: #f1c5dc; }

@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "scope": "Browser synthetic IPC only; no native installer, production release source, download or system installation",
+  "checks": [
+    {
+      "name": "no automatic check or download",
+      "status": "PASS"
+    },
+    {
+      "name": "download progress and explicit cancellation",
+      "status": "PASS"
+    },
+    {
+      "name": "verified download never automatically installs",
+      "status": "PASS"
+    },
+    {
+      "name": "false save barrier cancels prepared install",
+      "status": "PASS"
+    },
+    {
+      "name": "throwing save barrier blocks install and restores interaction",
+      "status": "PASS"
+    },
+    {
+      "name": "unmount during saving cancels prepared installation",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit confirmation and fresh successful save precede one handoff while frozen",
+      "status": "PASS"
+    },
+    {
+      "name": "handoff is not reported as completed installation or retriggered",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+{
+  "createdUtc": "2026-11-03T18:13:51.8523164Z",
+  "status": "PASS",
+  "planSHA256": "0C9A947B3308B2CADA9330A790AC2876BFD71F144A8DCF6968E92D83AE2C1161",
+  "deliveredCount": 55,
+  "files": [
+    {
+      "matches": true,
+      "sha256": "7425C940C9CE276A0E45B564E505B763C8CEBFBFB242D6BC8FF714E2E5BAF93F",
+      "path": "native-app\\docs\\completion-integration-20261104.md"
+    },
+    {
+      "matches": true,
+      "sha256": "AA1376EB11A6ABE29263F643B944923F58525C242CE17F8FA5063C54FC29586E",
+      "path": "native-app\\docs\\native-update-implementation-20261104.md"
+    },
+    {
+      "matches": true,
+      "sha256": "C8EFA383A2F8F50C785E584841741DA1752CEE26C85C146670167107BBE3D43F",
+      "path": "native-app\\docs\\service-readiness-20261104.md"
+    },
+    {
+      "matches": true,
+      "sha256": "08ADA61DFB4A8B96CA3B65C790779C6571253DB9DB1AA95C1A9843EF560675F2",
+      "path": "native-app\\docs\\source-local-data-portability-20261104.md"
+    },
+    {
+      "matches": true,
+      "sha256": "FDD8D79D06F6B25238071176F6ED802BE783B3ABD5FF98A00A2359FDA52E3FF8",
+      "path": "native-app\\docs\\verification\\completion-20261104\\local-data-exported.png"
+    },
+    {
+      "matches": true,
+      "sha256": "DD2B420464A1CD307AD038A8A8AA5DB7FAB1D6E405493B79945198A114FD8FAA",
+      "path": "native-app\\docs\\verification\\completion-20261104\\local-data-portability.json"
+    },
+    {
+      "matches": true,
+      "sha256": "D514D61DCED1547559BE433CE3BB0B76404D5C0C4B0A4E2BBE5D1CE1D08BDEB2",
+      "path": "native-app\\docs\\verification\\completion-20261104\\native-ui.json"
+    },
+    {
+      "matches": true,
+      "sha256": "FC80BA3BDC973E9FF21872CD6E127B3C899ADB09A756EAB37EE276258705E9DD",
+      "path": "native-app\\docs\\verification\\completion-20261104\\native-updates.json"
+    },
+    {
+      "matches": true,
+      "sha256": "79944A6F4502D1318021EE3936A4022F79FA6F62B06C066B6AB04419A1F8FF00",
+      "path": "native-app\\docs\\verification\\completion-20261104\\release-signing.json"
+    },
+    {
+      "matches": true,
+      "sha256": "FDA38FFA65C30B521C9F90729BD221F9A593AD35ED92A40746536FA048016A10",
+      "path": "native-app\\docs\\verification\\completion-20261104\\service-config-tests.json"
+    },
+    {
+      "matches": true,
+      "sha256": "694A3248A3BF0981313BE8E3A71757BBF69821A675CB670E89C6648FA4C83D99",
+      "path": "native-app\\docs\\verification\\completion-20261104\\typecheck.json"
+    },
+    {
+      "matches": true,
+      "sha256": "2244F5574D9E5ACF911377F4DCDF4DFC50C52E6CDB900F45033B23765668D40C",
+      "path": "native-app\\docs\\verification\\completion-20261104\\update-download-ready.png"
+    },
+    {
+      "matches": true,
+      "sha256": "2F7030CB39C2C07B9B207201E9D44B95B756F2E665C5C10B05512EF17B403991",
+      "path": "native-app\\docs\\verification\\completion-20261104\\update-install-confirmation.png"
+    },
+    {
+      "matches": true,
+      "sha256": "9628F5ECE7148D25097043F73BD1A07B32A41316ABBB9C4C4B8D044C74A43C37",
+      "path": "native-app\\docs\\verification\\completion-20261104\\update-ui.json"
+    },
+    {
+      "matches": true,
+      "sha256": "BCC1E31E2C76A6E83B8FD3252150AFE8643DB5433BDDB7FA73C2DA145A9EE231",
+      "path": "native-app\\package.json"
+    },
+    {
+      "matches": true,
+      "sha256": "B2B0F84A7337F3C4C2D386690B03691D3880811E74DA4470260D8B52DD33A464",
+      "path": "native-app\\scripts\\generate-synthetic-release-vector.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "93CBBB2868E43A6131A7C299FFEA2CB8B0024D6226194B00C532C8FF2F6B1336",
+      "path": "native-app\\scripts\\release-version.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "16CE6A19D370B9E9779680427A0DCC5F1F00F293AF29FC6BFC5004809B3A0CBC",
+      "path": "native-app\\scripts\\sign-release-manifest.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "91FC0FAFC0E8E0136792C0EAA0CF433F0640D88BDC6F70788AC10CD4950B5F5D",
+      "path": "native-app\\scripts\\test-release-signing.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "4B045379111D0D718DA5040E2A6386616201C42F92716F98921CE04489D01F4B",
+      "path": "native-app\\scripts\\test-source-local-data-portability.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "87BB73241262D828CE54B6FB2D0660322413FAFCB23C4FDA10EB72B3F1CEADED",
+      "path": "native-app\\scripts\\test-update-download-ui.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "261CA17EA70A2782D498440FADBA52AC3F008DEAD52446EDD7122C9CFB4BB116",
+      "path": "native-app\\src-tauri\\build.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "ADEB10CFE1B264993DADCE867A3B443429C57CD2A3093BA854EADAC992A4F03F",
+      "path": "native-app\\src-tauri\\capabilities\\account-service.json"
+    },
+    {
+      "matches": true,
+      "sha256": "992E4B46DC4454BD19EB83F99B21D6340D73714B5A244BE6EF42A78B06A77014",
+      "path": "native-app\\src-tauri\\Cargo.lock"
+    },
+    {
+      "matches": true,
+      "sha256": "224A4A217636214F58A5FD498C9B163EB80F89AC49A76E2745A7A429FAE71CC8",
+      "path": "native-app\\src-tauri\\Cargo.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "A644F4A664A865AFC6337C57DE33704D584CBDF1251DDB282167888A3995F5DA",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_cancel_prepare.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "3F36540845E5E43FD47B2EB82A3FC1EC85CDDC299EA4AFA21727C1418E9B2E70",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_cancel.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "D822CE2F3DE3E8E9D718B5056D6E5A407DD92C74AA542778346E56DFA904A2B3",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_download_status.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "938A9E316AE1849E51DDD6344DA19B2783B87972AB5EE5CF8A311496ACFC94C8",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_download.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "77399F56D3C50FF5E803C680B899B35EB0A14B8B1C3EA61E1172822A00DE935C",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_install.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "17DA777BB1BAC933C713E85532B60C2FB97AED9CBE562D367ECF844B1DFE835C",
+      "path": "native-app\\src-tauri\\permissions\\autogenerated\\native_update_prepare_install.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "95A27561B468BFE6EC82AF27443CC43B5B7BABA14C3F5D54086EBC06E0A5D4D8",
+      "path": "native-app\\src-tauri\\src\\lib.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "F0E202DA4B47E4DBD3A5A3195A08ED0C5E4AA4F9F08F05020FCD7D9E2AC53797",
+      "path": "native-app\\src-tauri\\src\\windows_installer.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "95659A747AAB9459A9D06A10325DDE34CAF8350274C90AEAC96F975E35469178",
+      "path": "native-app\\src-tauri\\update-installer\\android\\build.gradle.kts"
+    },
+    {
+      "matches": true,
+      "sha256": "00926EF93F37EA3233D6C216AF4866D7422514734E1C226DCC7A196F0BC9AE13",
+      "path": "native-app\\src-tauri\\update-installer\\android\\src\\main\\AndroidManifest.xml"
+    },
+    {
+      "matches": true,
+      "sha256": "3556850E54C9422C9078BEC838AF222826CB3A6554DA26529964DDBD8D8E4B34",
+      "path": "native-app\\src-tauri\\update-installer\\android\\src\\main\\java\\com\\transight\\updateinstaller\\UpdateFileProvider.kt"
+    },
+    {
+      "matches": true,
+      "sha256": "BB4A1029D781C3BB43FE5A426AEBF9C3B651C9EFDA6D2117AC78C5E38AA3E60D",
+      "path": "native-app\\src-tauri\\update-installer\\android\\src\\main\\java\\com\\transight\\updateinstaller\\UpdateInstallerPlugin.kt"
+    },
+    {
+      "matches": true,
+      "sha256": "22C7BFD8567CC6F8CB01553967DE5AEA489C1A550ABFBF892003B51DF03562DB",
+      "path": "native-app\\src-tauri\\update-installer\\android\\src\\main\\res\\xml\\transight_update_paths.xml"
+    },
+    {
+      "matches": true,
+      "sha256": "F1471C12EA0F4699590AB1E7750D8A3EC92A65623EF95321D60AECCCBD6858E3",
+      "path": "native-app\\src-tauri\\update-installer\\build.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "302ED9425EF3B7615DCA58BA36F0AC87C7114031ED3F257285CE6803E0086FD9",
+      "path": "native-app\\src-tauri\\update-installer\\Cargo.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "7F34BF4CABA135C5C378E3CDC00DCD0F014D193B89C1C51E7F41C4DED983A584",
+      "path": "native-app\\src-tauri\\update-installer\\src\\lib.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "E1D10B3DAD80F584783CD9CB95BE6B5B079A0178A5836BBF319EE606DAC68489",
+      "path": "native-app\\src-tauri\\update-service\\fixtures\\node-signed-release.json"
+    },
+    {
+      "matches": true,
+      "sha256": "606BCD07DC61B6F8D12B026531D0B9D74037FBA14A7B7C445690397D25A9FDDC",
+      "path": "native-app\\src-tauri\\update-service\\src\\download.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "148817E2A5FB73D92E7CEF67DCFDBF626133C3FBD1EE67CCBD462BB11920908E",
+      "path": "native-app\\src-tauri\\update-service\\src\\lib.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "541765F39B898686D5C543E8F934B3626AB3D1B6B87F51E5F9B356E54C989C2D",
+      "path": "native-app\\src-tauri\\update-service\\src\\tests.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "59BA081A9339B916D8AB6AEFD0BFB2C4A76CF75135A182A7C10E3356BCA72027",
+      "path": "native-app\\src\\update-api.ts"
+    },
+    {
+      "matches": true,
+      "sha256": "D70F124170AD0257D567EDE82A7B472D366CFAA06635BC46DBB9B0B8BF65C752",
+      "path": "native-app\\src\\update-panel.tsx"
+    },
+    {
+      "matches": true,
+      "sha256": "533AA54144AD92BD6DA0063743A38E4723411E511A2D4D8819A9115489A159EE",
+      "path": "native-app\\src\\update.css"
+    },
+    {
+      "matches": true,
+      "sha256": "FA971CFEA0A9CA8E8B9949BA127C78AC599B528BB906AFFFC117DA3517D33EF1",
+      "path": "package.json"
+    },
+    {
+      "matches": true,
+      "sha256": "AF37210DFFBCE6D0F06CB64B5292FF47F4608AA768F6FE0E28A77F4D7E458080",
+      "path": "scripts\\billing-deployment-config.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "E25060B271823BDDB7E00692AD86387FF313322BBA9F7922A762E367386F08C8",
+      "path": "scripts\\prepare-cloudflare.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "2CB8484DA0345E017DC2BC7B5E35AF34A90C36A3EBB65D48FB3AF29C3A1EECC7",
+      "path": "scripts\\service-config.example.json"
+    },
+    {
+      "matches": true,
+      "sha256": "8D6411AD282AE9613CA49F0054EA927DAF268D4103CCE58D3E3C5FB7CDE1F6BF",
+      "path": "scripts\\service-readiness.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "ECE4305B5916EFED316D837BC5B41E5E3D5989ADE80D124484D66797E401E7E4",
+      "path": "scripts\\test-billing-deployment-config.mjs"
+    },
+    {
+      "matches": true,
+      "sha256": "57C7F2F499D356B71403D8FB459D47C23439172CD2E1B583B45932E3C154F125",
+      "path": "scripts\\test-service-readiness.mjs"
+    }
+  ],
+  "backupCount": 13,
+  "backups": [
+    {
+      "matches": true,
+      "sha256": "CB78A0F258C47CE63638F8788735BE5754FC3AE74BE7F12D846DE097E3515AB7",
+      "path": "native-app\\package.json"
+    },
+    {
+      "matches": true,
+      "sha256": "BA1CF1C6B36C86367B01E99E716BD1292B93E33C430046B8CD5B7C6C48507B8C",
+      "path": "native-app\\src-tauri\\build.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "29BDF1616E0143FF996DDBF5C5D15D36A73922ABCA1B790754403668D139DB17",
+      "path": "native-app\\src-tauri\\capabilities\\account-service.json"
+    },
+    {
+      "matches": true,
+      "sha256": "400F3D1770996DDF6918226293D432ACD35D2F37DEE261FFC197B9ABE7A07E62",
+      "path": "native-app\\src-tauri\\Cargo.lock"
+    },
+    {
+      "matches": true,
+      "sha256": "44A44B4259C66D6B7DA3D2B8860BE7CC8002E9EAACCA985806087B4893020B81",
+      "path": "native-app\\src-tauri\\Cargo.toml"
+    },
+    {
+      "matches": true,
+      "sha256": "609FEEFCA73E5BF5E0DDC3C581536F1D65A3E20394F09BD1BCF96C5FA54B07FC",
+      "path": "native-app\\src-tauri\\src\\lib.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "6A806159C3B919E5816C3F8C46F95FE31C9133B7ECB9455D58CD641C224DD113",
+      "path": "native-app\\src-tauri\\update-service\\src\\lib.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "FB41CF77B0A6A419591110BE68ECCE16319DE0A679C4568BD282A31BF6C5CC60",
+      "path": "native-app\\src-tauri\\update-service\\src\\tests.rs"
+    },
+    {
+      "matches": true,
+      "sha256": "136E062D7857648311999E2647BF61D1A0C1AD0336D57D45398546AC6C06F05B",
+      "path": "native-app\\src\\update-api.ts"
+    },
+    {
+      "matches": true,
+      "sha256": "04A032ABB70FB566CC42A0525A339329DBE9F279ED55A2D40DC18DFF6FB6C031",
+      "path": "native-app\\src\\update-panel.tsx"
+    },
+    {
+      "matches": true,
+      "sha256": "679762C996A0FB635E69C2E9221F6518FC7EA40DF7B5AFF21A4A77F2A75B6B68",
+      "path": "native-app\\src\\update.css"
+    },
+    {
+      "matches": true,
+      "sha256": "C834CF0E246B7EB58266D1F03DC3C72B14018B3C63F7F07D2CAA6F6D79E1D46A",
+      "path": "package.json"
+    },
+    {
+      "matches": true,
+      "sha256": "6244E631DDC71FDE0F2D083AE9F4E46653CD7E368F193F87DD7285155A96CCD9",
+      "path": "scripts\\prepare-cloudflare.mjs"
+    }
+  ],
+  "core": [
+    {
+      "matches": true,
+      "sha256": "BCAF4A9C64E042DDFD289FCB8F8BAB55853D9E694FA6160DD04150FA241F3B9A",
+      "path": "components\\reader.tsx"
+    },
+    {
+      "matches": true,
+      "sha256": "F46DC6D97CD6CECA044AEA34D4B83EAE13B85C9D08266B3CC34E1753DCED7048",
+      "path": "components\\chinese-reader.tsx"
+    },
+    {
+      "matches": true,
+      "sha256": "35ED1E99C047E95CF1817E1B46A501A8F4F2F5A36ECD781062F7260DC20A0992",
+      "path": "components\\research-reader.tsx"
+    },
+    {
+      "matches": true,
+      "sha256": "E2E3EF55A9BAA7FA300FB53736FD9A74BD2EBFD0B7E5EF7F635E206B569937C8",
+      "path": "app\\globals.css"
+    }
+  ],
+  "oldR3Exe": {
+    "matches": true,
+    "sha256": "850EB2A46C879D612B8D92A22F66F0C3E2D167EA3654FCD58464F43F32267A33"
+  },
+  "shortcut": {
+    "comparison": "target and workingDirectory against previous record; no historical shortcut byte hash available",
+    "sha256": "DCE80A669B055EAFBDCEB07DB2F1D4D1A03BEE05B168F36FC3814C2C2662088E",
+    "path": "C:\\Users\\aige\\Desktop\\Transight App预览版.lnk",
+    "target": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3\\TransightPreview.exe",
+    "workingDirectory": "E:\\B项目\\english-reader-demo\\native-app\\artifacts\\windows-preview-r3",
+    "matches": true
+  },
+  "existingPreview1420Listeners": [],
+  "selfStartedTestServerClosed": true,
+  "actionsExcluded": [
+    "database/env reads or writes",
+    "package/build/deploy",
+    "real installation/UAC",
+    "SDK installation",
+    "real provider/payment",
+    "administrator bootstrap"
+  ]
+}

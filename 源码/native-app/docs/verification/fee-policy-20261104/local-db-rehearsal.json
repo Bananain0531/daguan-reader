@@ -1,0 +1,54 @@
+{
+  "mode": "isolated-copy-only",
+  "realDatabaseWritten": false,
+  "administratorCreated": false,
+  "migrationHashes": {
+    "0023_billing.sql": "f1bd9b2fda780d5f764425406c93fc562d6d6bd732271d29741fd6f47722db75",
+    "0024_billing_admin.sql": "8864033a0a33cea027df5ca7423f4839885ef13dceef5fdd6fec8a8e65655947",
+    "0025_billing_reconciliation.sql": "2f4c9c1723df302c2c3ba3332bb5ee5be64083214f64b673862d6ce307d5d816",
+    "0026_billing_recharge_fee.sql": "9f5d40e848a23e5364dca9ed69b8585dba77dbeae3cf022446cba4716762163b"
+  },
+  "stableCopyVerified": true,
+  "accountTablesPresent": true,
+  "migrationTrackingTablePresent": false,
+  "requiredMigrations": [
+    "0023_billing.sql",
+    "0024_billing_admin.sql",
+    "0025_billing_reconciliation.sql",
+    "0026_billing_recharge_fee.sql"
+  ],
+  "billingMigrationRecordsAlreadyPresent": false,
+  "preMigrationQuickCheckOk": true,
+  "preMigrationForeignKeysOk": true,
+  "existingTableRowCountsPreserved": true,
+  "postMigrationQuickCheckOk": true,
+  "postMigrationForeignKeysOk": true,
+  "reservationImmutableTriggerPresent": true,
+  "migrationsUnchangedDuringReview": true,
+  "administratorReadOnlyPreflightPassed": true,
+  "sourceStatHashAndWalUnchanged": true,
+  "privateSnapshotAndSidecarsRemoved": true,
+  "schemaFingerprintEvidence": {
+    "purpose": "complete_missing_schema_fingerprint_evidence",
+    "algorithm": {
+      "id": "sqlite-schema-exact-json-array-sha256-v1",
+      "selection": "sqlite_schema rows WHERE name NOT GLOB 'sqlite_*'; columns type,name,tbl_name,sql",
+      "ordering": "ORDER BY type COLLATE BINARY,name COLLATE BINARY,tbl_name COLLATE BINARY,sql COLLATE BINARY",
+      "representation": "Array of [type,name,tbl_name,sql] arrays in selected order; SQL NULL represented as JSON null; JSON.stringify with no replacer or spacing; no trailing newline",
+      "normalization": "None: preserve exact stored strings, including SQL whitespace, case, quoted literals and identifiers; exclude internal object names beginning sqlite_ only",
+      "encoding": "UTF-8 bytes of JSON.stringify result, no BOM",
+      "digest": "SHA-256, lowercase hex"
+    },
+    "stableCopyVerified": true,
+    "sourceFileSha256": "05c309a66016e3164dca74a912af81fc32319f811c98d3e08a9cefaa372b15cf",
+    "preSchemaSha256": "c836e8b21183b7e2c4c9cf62d8c10f87b0401b74792ffbf039800ab208b53dce",
+    "postSchemaSha256": "7143ec0782e02572c64fe47dfec23e192dbbea66c39d1cd716b2674d05436eb4",
+    "postQuickCheckOk": true,
+    "postForeignKeyCheckOk": true,
+    "postCommitSchemaMatches": true,
+    "sqlHashesUnchanged": true,
+    "sourceStatHashAndWalUnchanged": true,
+    "privateSnapshotAndSidecarsRemoved": true,
+    "exactInternalPrefixPredicateVerified": true
+  }
+}

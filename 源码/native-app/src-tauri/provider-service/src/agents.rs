@@ -16,6 +16,394 @@ pub struct AgentStatus {pub installed:bool,pub authenticated:bool,pub models:Vec
 #[serde(tag="type",rename_all="kebab-case",rename_all_fields="camelCase")]
 pub enum LoginEvent {Link{url:String,code:Option<String>},Finished{error:Option<ProviderError>}}
 
+const KIMI_OAUTH_CLIENT_ID: &str = "17e5f671-d194-4dfb-9706-5516cb48c098";
+const KIMI_OAUTH_HOST: &str = "https://auth.kimi.com";
+const KIMI_API_BASE_URL: &str = "https://api.kimi.com/coding/v1";
+const KIMI_HOST_VERSION: &str = "2.8.1";
+
+#[derive(Clone, serde::Deserialize, Serialize)]
+struct KimiStoredToken {
+    access_token: String,
+    refresh_token: String,
+    #[serde(default)]
+    expires_at: u64,
+    #[serde(default)]
+    scope: String,
+    #[serde(default = "default_token_type")]
+    token_type: String,
+    #[serde(default)]
+    expires_in: u64,
+}
+fn default_token_type() -> String { "Bearer".into() }
+
+fn now_unix_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+fn ascii_header_value(raw: &str, fallback: &str) -> String {
+    let cleaned: String = raw.chars().filter(|c| ('\u{0020}'..='\u{007E}').contains(c)).collect();
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() { fallback.to_owned() } else { trimmed.to_owned() }
+}
+fn kimi_device_id(dir: &Path) -> String {
+    let file = dir.join("device_id");
+    if let Ok(existing) = std::fs::read_to_string(&file) {
+        let trimmed = existing.trim();
+        if !trimmed.is_empty() && trimmed.len() <= 64 && trimmed.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+            return trimmed.to_owned();
+        }
+    }
+    if let Some(profile) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        if let Ok(existing) = std::fs::read_to_string(profile.join(".kimi-code/device_id")) {
+            let trimmed = existing.trim();
+            if !trimmed.is_empty() && trimmed.len() <= 64 && trimmed.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+                let _ = std::fs::write(&file, trimmed);
+                return trimmed.to_owned();
+            }
+        }
+    }
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let pid = std::process::id() as u128;
+    let a = ((nanos ^ (pid << 32)) & 0xffffffff) as u32;
+    let b = ((nanos >> 32) & 0xffff) as u16;
+    let c = (((nanos >> 48) & 0x0fff) as u16) | 0x4000;
+    let d = (((pid ^ (nanos >> 60)) & 0x3fff) as u16) | 0x8000;
+    let e = ((nanos.wrapping_mul(6364136223846793005) ^ pid) & 0xffffffffffff) as u64;
+    let generated = format!("{a:08x}-{b:04x}-{c:04x}-{d:04x}-{e:012x}");
+    let _ = std::fs::write(&file, &generated);
+    generated
+}
+fn kimi_headers(dir: &Path) -> Vec<(&'static str, String)> {
+    let host = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "Windows-PC".into());
+    vec![
+        ("User-Agent", format!("KimiCLI/{KIMI_HOST_VERSION}")),
+        ("X-Msh-Platform", "kimi_code_cli".into()),
+        ("X-Msh-Version", KIMI_HOST_VERSION.into()),
+        ("X-Msh-Device-Name", ascii_header_value(&host, "Windows-PC")),
+        ("X-Msh-Device-Model", format!("Windows 10.0 {}", std::env::consts::ARCH)),
+        ("X-Msh-Os-Version", "10.0".into()),
+        ("X-Msh-Device-Id", kimi_device_id(dir)),
+    ]
+}
+fn url_encode_form(pairs: &[(&str, &str)]) -> String {
+    let mut out = String::new();
+    for (idx, (k, v)) in pairs.iter().enumerate() {
+        if idx > 0 { out.push('&'); }
+        for byte in k.as_bytes() {
+            if byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'_' | b'.' | b'~') { out.push(*byte as char); }
+            else { out.push_str(&format!("%{byte:02X}")); }
+        }
+        out.push('=');
+        for byte in v.as_bytes() {
+            if byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'_' | b'.' | b'~') { out.push(*byte as char); }
+            else { out.push_str(&format!("%{byte:02X}")); }
+        }
+    }
+    out
+}
+fn default_kimi_models() -> Vec<AgentModel> {
+    vec![
+        AgentModel { id: "kimi-for-coding".into(), name: "K2.8 Preview (kimi-for-coding)".into(), efforts: vec!["low".into(), "high".into(), "max".into()], vision: true },
+        AgentModel { id: "k3".into(), name: "Kimi K3".into(), efforts: vec!["low".into(), "high".into(), "max".into()], vision: true },
+        AgentModel { id: "k3-256k".into(), name: "Kimi K3-256K".into(), efforts: vec!["low".into(), "high".into(), "max".into()], vision: true },
+        AgentModel { id: "kimi-for-coding-highspeed".into(), name: "K2.7 Code Highspeed".into(), efforts: vec![], vision: true },
+    ]
+}
+fn parse_kimi_token_response(json: &Value) -> Result<KimiStoredToken, ProviderError> {
+    let access_token = json["access_token"].as_str().filter(|s| !s.is_empty()).ok_or(ProviderError::AgentFailed)?.to_owned();
+    let refresh_token = json["refresh_token"].as_str().filter(|s| !s.is_empty()).ok_or(ProviderError::AgentFailed)?.to_owned();
+    let expires_in = json["expires_in"].as_u64().or_else(|| json["expires_in"].as_f64().filter(|v| *v > 0.0).map(|v| v as u64)).filter(|v| *v > 0).unwrap_or(3600);
+    Ok(KimiStoredToken {
+        access_token,
+        refresh_token,
+        expires_at: now_unix_secs().saturating_add(expires_in),
+        scope: json["scope"].as_str().unwrap_or("kimi-code-oauth").to_owned(),
+        token_type: json["token_type"].as_str().unwrap_or("Bearer").to_owned(),
+        expires_in,
+    })
+}
+fn read_kimi_token(dir: &Path) -> Option<KimiStoredToken> {
+    let raw = std::fs::read_to_string(dir.join("credentials/kimi-code.json")).ok()?;
+    let token: KimiStoredToken = serde_json::from_str(&raw).ok()?;
+    if token.access_token.is_empty() && token.refresh_token.is_empty() { return None; }
+    Some(token)
+}
+fn save_kimi_token(dir: &Path, token: &KimiStoredToken) -> Result<(), ProviderError> {
+    let cred_dir = dir.join("credentials");
+    std::fs::create_dir_all(&cred_dir).map_err(|_| ProviderError::Unavailable)?;
+    let data = serde_json::to_vec_pretty(token).map_err(|_| ProviderError::Unavailable)?;
+    std::fs::write(cred_dir.join("kimi-code.json"), data).map_err(|_| ProviderError::Unavailable)?;
+    let _ = std::fs::remove_file(dir.join(".logged-out"));
+    Ok(())
+}
+async fn response_json(res: reqwest::Response) -> Value {
+    res.bytes().await.ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null)
+}
+async fn refresh_kimi_token(dir: &Path, refresh_tok: &str) -> Result<KimiStoredToken, ProviderError> {
+    if refresh_tok.is_empty() { return Err(ProviderError::AgentSignedOut); }
+    let body = url_encode_form(&[
+        ("client_id", KIMI_OAUTH_CLIENT_ID),
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh_tok),
+    ]);
+    let mut req = crate::client()?
+        .post(format!("{KIMI_OAUTH_HOST}/api/oauth/token"))
+        .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(reqwest::header::ACCEPT, "application/json");
+    for (k, v) in kimi_headers(dir) { req = req.header(k, v); }
+    let res = req.body(body).send().await.map_err(|e| if e.is_timeout() { ProviderError::Timeout } else { ProviderError::Unavailable })?;
+    let status = res.status().as_u16();
+    let json = response_json(res).await;
+    if status == 200 {
+        let token = parse_kimi_token_response(&json)?;
+        save_kimi_token(dir, &token)?;
+        return Ok(token);
+    }
+    if matches!(status, 400 | 401 | 403) {
+        let _ = std::fs::remove_file(dir.join("credentials/kimi-code.json"));
+        return Err(ProviderError::AgentSignedOut);
+    }
+    Err(ProviderError::Unavailable)
+}
+async fn ensure_fresh_kimi_token(app_id: &str, force_refresh: bool) -> Result<(PathBuf, KimiStoredToken), ProviderError> {
+    let dir = home(app_id, "kimi")?;
+    let token = read_kimi_token(&dir).ok_or(ProviderError::AgentSignedOut)?;
+    let now = now_unix_secs();
+    let threshold = (token.expires_in / 5).clamp(60, 300);
+    if force_refresh || token.access_token.is_empty() || (token.expires_at > 0 && now.saturating_add(threshold) >= token.expires_at) {
+        let refreshed = refresh_kimi_token(&dir, &token.refresh_token).await?;
+        return Ok((dir, refreshed));
+    }
+    Ok((dir, token))
+}
+fn parse_kimi_catalog_models(json: &Value) -> Vec<AgentModel> {
+    let Some(items) = json["data"].as_array() else { return vec![]; };
+    let mut models = Vec::new();
+    for item in items {
+        let raw_id = string(&item["id"]);
+        let id = raw_id.strip_prefix("kimi-code/").unwrap_or(&raw_id).to_owned();
+        if !crate::connections::valid_model(&id) { continue; }
+        let name = item["display_name"].as_str().filter(|s| !s.is_empty()).unwrap_or(&id).to_owned();
+        let efforts = item["reasoning"]["effort"]["valid"].as_array()
+            .into_iter().flatten().filter_map(|v| v.as_str())
+            .filter(|s| crate::connections::valid_effort(s))
+            .map(str::to_owned).collect::<Vec<_>>();
+        let vision = item["modalities"]["input"].as_array()
+            .is_some_and(|arr| arr.iter().any(|v| v == "image"))
+            || item["capabilities"].as_array().is_some_and(|arr| arr.iter().any(|v| v == "image_in"));
+        models.push(AgentModel { id, name, efforts, vision });
+    }
+    models
+}
+async fn fetch_kimi_models(dir: &Path, access_token: &str) -> Result<Vec<AgentModel>, ProviderError> {
+    let mut req = crate::client()?
+        .get(format!("{KIMI_API_BASE_URL}/models"))
+        .header(reqwest::header::AUTHORIZATION, format!("Bearer {access_token}"))
+        .header(reqwest::header::ACCEPT, "application/json");
+    for (k, v) in kimi_headers(dir) { req = req.header(k, v); }
+    let res = req.send().await.map_err(|e| if e.is_timeout() { ProviderError::Timeout } else { ProviderError::Unavailable })?;
+    let status = res.status().as_u16();
+    if matches!(status, 401 | 403) { return Err(ProviderError::AgentSignedOut); }
+    if !res.status().is_success() { return Ok(default_kimi_models()); }
+    let json = response_json(res).await;
+    let models = parse_kimi_catalog_models(&json);
+    Ok(if models.is_empty() { default_kimi_models() } else { models })
+}
+async fn kimi_status_direct(app_id: &str) -> Result<AgentStatus, ProviderError> {
+    let (dir, token) = match ensure_fresh_kimi_token(app_id, false).await {
+        Ok(pair) => pair,
+        Err(ProviderError::AgentSignedOut) => return Ok(AgentStatus { installed: true, authenticated: false, models: vec![] }),
+        Err(_) => {
+            let dir = home(app_id, "kimi")?;
+            if read_kimi_token(&dir).is_some() {
+                return Ok(AgentStatus { installed: true, authenticated: true, models: default_kimi_models() });
+            }
+            return Ok(AgentStatus { installed: true, authenticated: false, models: vec![] });
+        }
+    };
+    match fetch_kimi_models(&dir, &token.access_token).await {
+        Ok(models) => Ok(AgentStatus { installed: true, authenticated: true, models }),
+        Err(ProviderError::AgentSignedOut) => {
+            match ensure_fresh_kimi_token(app_id, true).await {
+                Ok((dir, refreshed)) => {
+                    let models = fetch_kimi_models(&dir, &refreshed.access_token).await.unwrap_or_else(|_| default_kimi_models());
+                    Ok(AgentStatus { installed: true, authenticated: true, models })
+                }
+                Err(_) => Ok(AgentStatus { installed: true, authenticated: false, models: vec![] }),
+            }
+        }
+        Err(_) => Ok(AgentStatus { installed: true, authenticated: true, models: default_kimi_models() }),
+    }
+}
+async fn kimi_login_direct(app_id: &str, emit: &impl Fn(LoginEvent) -> Result<(), ProviderError>) -> Result<(), ProviderError> {
+    let dir = home(app_id, "kimi")?;
+    let _ = std::fs::remove_file(dir.join(".logged-out"));
+    let body = url_encode_form(&[("client_id", KIMI_OAUTH_CLIENT_ID)]);
+    let mut req = crate::client()?
+        .post(format!("{KIMI_OAUTH_HOST}/api/oauth/device_authorization"))
+        .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(reqwest::header::ACCEPT, "application/json");
+    for (k, v) in kimi_headers(&dir) { req = req.header(k, v); }
+    let res = req.body(body).send().await.map_err(|e| if e.is_timeout() { ProviderError::Timeout } else { ProviderError::Unavailable })?;
+    if !res.status().is_success() { return Err(ProviderError::AgentFailed); }
+    let json = response_json(res).await;
+    let device_code = json["device_code"].as_str().filter(|s| !s.is_empty()).ok_or(ProviderError::AgentFailed)?.to_owned();
+    let user_code = json["user_code"].as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')).ok_or(ProviderError::AgentFailed)?.to_owned();
+    let url = json["verification_uri_complete"].as_str().or_else(|| json["verification_uri"].as_str()).filter(|u| valid_login_url("kimi", u)).ok_or(ProviderError::AgentFailed)?.to_owned();
+    let mut interval_secs = json["interval"].as_u64().filter(|v| *v > 0).unwrap_or(5).max(1);
+    let expires_in = json["expires_in"].as_u64().filter(|v| *v > 0).unwrap_or(600);
+    let deadline = std::time::Instant::now() + Duration::from_secs(expires_in);
+    emit(LoginEvent::Link { url, code: Some(user_code) })?;
+    loop {
+        tokio::time::sleep(Duration::from_secs(interval_secs)).await;
+        if std::time::Instant::now() >= deadline { return Err(ProviderError::Timeout); }
+        let poll_body = url_encode_form(&[
+            ("client_id", KIMI_OAUTH_CLIENT_ID),
+            ("device_code", &device_code),
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+        ]);
+        let mut poll_req = crate::client()?
+            .post(format!("{KIMI_OAUTH_HOST}/api/oauth/token"))
+            .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .header(reqwest::header::ACCEPT, "application/json");
+        for (k, v) in kimi_headers(&dir) { poll_req = poll_req.header(k, v); }
+        let poll_res = match poll_req.body(poll_body).send().await {
+            Ok(r) => r,
+            Err(_) => continue,
+        };
+        let status = poll_res.status().as_u16();
+        let data = response_json(poll_res).await;
+        if status == 200 && data["access_token"].as_str().is_some_and(|s| !s.is_empty()) {
+            let token = parse_kimi_token_response(&data)?;
+            save_kimi_token(&dir, &token)?;
+            return Ok(());
+        }
+        match data["error"].as_str().unwrap_or("") {
+            "authorization_pending" => continue,
+            "slow_down" => {
+                interval_secs = data["interval"].as_u64().filter(|v| *v > 0).unwrap_or(interval_secs + 5).max(1);
+                continue;
+            }
+            "expired_token" => return Err(ProviderError::Timeout),
+            "access_denied" => return Err(ProviderError::AgentSignedOut),
+            _ if status >= 500 => continue,
+            _ => return Err(ProviderError::AgentFailed),
+        }
+    }
+}
+async fn kimi_run_direct(
+    app_id: &str,
+    connection: &Connection,
+    system: &str,
+    prompt: &str,
+    images: &[crate::Image],
+    emit: &impl Fn(ProviderEvent) -> Result<(), ProviderError>,
+) -> Result<(), ProviderError> {
+    let (dir, mut token) = ensure_fresh_kimi_token(app_id, false).await?;
+    let model = match connection.model.as_str() {
+        "" | "default" => "kimi-for-coding",
+        m => m.strip_prefix("kimi-code/").unwrap_or(m),
+    };
+    let user = if images.is_empty() {
+        Value::String(prompt.to_owned())
+    } else {
+        let mut parts = vec![json!({ "type": "text", "text": prompt })];
+        for image in images {
+            parts.push(json!({ "type": "text", "text": image.context }));
+            parts.push(json!({ "type": "image_url", "image_url": { "url": image.data_url } }));
+        }
+        Value::Array(parts)
+    };
+    let mut body = json!({
+        "model": model,
+        "messages": [
+            { "role": "system", "content": system },
+            { "role": "user", "content": user }
+        ],
+        "stream": true,
+        "stream_options": { "include_usage": true },
+    });
+    match connection.reasoning_effort.as_str() {
+        "off" | "none" => {
+            if model != "kimi-for-coding-highspeed" {
+                body["thinking"] = json!({ "type": "disabled" });
+            }
+        }
+        "default" | "on" => {
+            body["thinking"] = json!({ "type": "enabled" });
+        }
+        effort => {
+            if model == "kimi-for-coding-highspeed" {
+                body["thinking"] = json!({ "type": "enabled" });
+            } else {
+                body["thinking"] = json!({ "type": "enabled" });
+                body["reasoning_effort"] = json!(effort);
+            }
+        }
+    }
+    let payload_bytes = serde_json::to_vec(&body).map_err(|_| ProviderError::InvalidRequest)?;
+    emit(ProviderEvent::Started)?;
+    stage("connection", "正在连接模型", emit)?;
+
+    let mut retried_auth = false;
+    let mut response = loop {
+        let mut req = crate::client()?
+            .post(format!("{KIMI_API_BASE_URL}/chat/completions"))
+            .header(reqwest::header::AUTHORIZATION, format!("Bearer {}", token.access_token))
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .header(reqwest::header::ACCEPT, "text/event-stream");
+        for (k, v) in kimi_headers(&dir) { req = req.header(k, v); }
+        let res = req.body(payload_bytes.clone()).send().await.map_err(|e| {
+            if e.is_timeout() { ProviderError::Timeout } else { ProviderError::Unavailable }
+        })?;
+        if res.status().as_u16() == 401 && !retried_auth {
+            retried_auth = true;
+            token = ensure_fresh_kimi_token(app_id, true).await?.1;
+            continue;
+        }
+        break res;
+    };
+
+    let status = response.status().as_u16();
+    if status == 401 || status == 403 { return Err(ProviderError::AgentSignedOut); }
+    if status == 429 { return Err(ProviderError::RateLimited); }
+    if status == 413 { return Err(ProviderError::ContextTooLong); }
+    if status >= 500 { return Err(ProviderError::ServiceBusy); }
+    if !response.status().is_success() { return Err(ProviderError::AgentFailed); }
+
+    let header_text = |name: &str, max: usize| {
+        response.headers().get(name)?.to_str().ok().filter(|v| v.len() <= max).map(str::to_owned)
+    };
+    let content_type = if header_text("content-type", 120)
+        .is_some_and(|v| v.to_ascii_lowercase().starts_with("text/event-stream"))
+    {
+        "text/event-stream"
+    } else {
+        "application/json"
+    };
+    emit(ProviderEvent::Headers {
+        status,
+        content_type: content_type.into(),
+        retry_after: header_text("retry-after", 100),
+        request_id: header_text("x-trace-id", 120).or_else(|| header_text("x-request-id", 120)),
+    })?;
+    stage("thinking", "模型正在处理请求", emit)?;
+    let mut size = 0;
+    let mut announced_answer = false;
+    while let Some(chunk) = response.chunk().await.map_err(|_| ProviderError::Interrupted)? {
+        size += chunk.len();
+        if size > MAX_WIRE_BYTES { return Err(ProviderError::ResponseTooLarge); }
+        if !announced_answer && !chunk.is_empty() {
+            announced_answer = true;
+            let _ = stage("answer", "正在生成回答", emit);
+        }
+        for bytes in chunk.chunks(32768) {
+            emit(ProviderEvent::Chunk { bytes: bytes.to_vec() })?;
+        }
+    }
+    if size == 0 { return Err(ProviderError::Interrupted); }
+    Ok(())
+}
+
 fn codex_install_candidates()->Vec<PathBuf> {
     let mut files=Vec::new();
     if let Some(local)=std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
@@ -94,10 +482,29 @@ fn home(app_id:&str,kind:&str)->Result<PathBuf,ProviderError> {
             }
         }
     }
-    if kind=="kimi" {match std::fs::OpenOptions::new().write(true).create_new(true).open(path.join("config.toml")) {
-        Ok(mut file)=>file.write_all(b"auto_session_title = false\ntelemetry = false\n").map_err(|_|ProviderError::Unavailable)?,
-        Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists=>{},Err(_)=>return Err(ProviderError::Unavailable),
-    }}
+    if kind=="kimi" {
+        let target=path.join("credentials/kimi-code.json");
+        let logged_out=path.join(".logged-out");
+        if !target.is_file() && !logged_out.exists() {
+            if let Some(profile)=std::env::var_os("USERPROFILE").map(PathBuf::from) {
+                let source_home=profile.join(".kimi-code");
+                let source=source_home.join("credentials/kimi-code.json");
+                if source.is_file() {
+                    if let Some(parent)=target.parent() {let _=std::fs::create_dir_all(parent);}
+                    let _=std::fs::copy(&source,&target);
+                }
+                let source_dev=source_home.join("device_id");
+                let target_dev=path.join("device_id");
+                if source_dev.is_file() && !target_dev.is_file() {
+                    let _=std::fs::copy(&source_dev,&target_dev);
+                }
+            }
+        }
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(path.join("config.toml")) {
+            Ok(mut file)=>file.write_all(b"auto_session_title = false\ntelemetry = false\n").map_err(|_|ProviderError::Unavailable)?,
+            Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists=>{},Err(_)=>return Err(ProviderError::Unavailable),
+        }
+    }
     Ok(path)
 }
 fn command(app_id:&str,kind:&str,cwd:&Path)->Result<Command,ProviderError> {
@@ -188,6 +595,9 @@ fn kimi_models(value:&Value)->Vec<AgentModel>{let configs=value["configOptions"]
 pub async fn status(app_id:&str,kind:&str,model:Option<&str>)->Result<AgentStatus,ProviderError>{
     if !cfg!(windows){return Err(ProviderError::UnsupportedPlatform)}
     if !matches!(kind,"codex"|"kimi"){return Err(ProviderError::InvalidRequest)}
+    if kind=="kimi" && executable(kind).is_none() {
+        return tokio::time::timeout(Duration::from_secs(20), kimi_status_direct(app_id)).await.map_err(|_|ProviderError::Timeout)?;
+    }
     if executable(kind).is_none(){return Ok(AgentStatus{installed:false,authenticated:false,models:vec![]})}
     tokio::time::timeout(Duration::from_secs(20),async{
         let mut rpc=Rpc::start(app_id,kind).await?;
@@ -196,16 +606,18 @@ pub async fn status(app_id:&str,kind:&str,model:Option<&str>)->Result<AgentStatu
     }).await.map_err(|_|ProviderError::Timeout)?
 }
 pub async fn logout(app_id:&str,kind:&str)->Result<(),ProviderError>{
-    if kind=="codex" {
-        if let Ok(dir)=home(app_id,kind) {
-            let _=std::fs::write(dir.join(".logged-out"),b"1");
+    if let Ok(dir)=home(app_id,kind) {
+        let _=std::fs::write(dir.join(".logged-out"),b"1");
+        if kind=="kimi" {
+            let _=std::fs::remove_file(dir.join("credentials/kimi-code.json"));
+            if executable(kind).is_none() { return Ok(()); }
         }
     }
     tokio::time::timeout(Duration::from_secs(15),async{let mut rpc=Rpc::start(app_id,kind).await?;rpc.call(if kind=="codex"{"account/logout"}else{"logout"},json!({})).await?;Ok(())}).await.map_err(|_|ProviderError::Timeout)?
 }
 pub fn valid_login_url(kind:&str,url:&str)->bool {
     let Ok(url)=reqwest::Url::parse(url)else{return false};
-    url.scheme()=="https"&&url.username().is_empty()&&url.password().is_none()&&match kind {"codex"=>matches!(url.host_str(),Some("auth.openai.com"|"chatgpt.com")),"kimi"=>matches!(url.host_str(),Some("auth.kimi.com"|"auth.kimi.ai"|"www.kimi.com"|"www.kimi.ai")),_=>false}
+    url.scheme()=="https"&&url.username().is_empty()&&url.password().is_none()&&match kind {"codex"=>matches!(url.host_str(),Some("auth.openai.com"|"chatgpt.com")),"kimi"=>matches!(url.host_str(),Some("auth.kimi.com"|"auth.kimi.ai"|"www.kimi.com"|"www.kimi.ai"|"kimi.com"|"kimi.ai")),_=>false}
 }
 pub async fn login(app_id:&str,kind:&str,request_id:String,emit:impl Fn(LoginEvent)->Result<(),ProviderError>)->Result<(),ProviderError>{
     if !crate::valid_request_id(&request_id){return Err(ProviderError::InvalidRequest)}
@@ -221,6 +633,10 @@ pub async fn login(app_id:&str,kind:&str,request_id:String,emit:impl Fn(LoginEve
             emit(LoginEvent::Link{url,code:None})?;
             loop{let v=rpc.read().await?;if v["method"]=="account/login/completed"{return if v["params"]["success"]==true{Ok(())}else{Err(ProviderError::AgentFailed)}}}
         }else if kind=="kimi"{
+            if executable(kind).is_none() {
+                return kimi_login_direct(app_id,&emit).await;
+            }
+            if let Ok(dir)=home(app_id,kind) {let _=std::fs::remove_file(dir.join(".logged-out"));}
             let folder=tempfile::tempdir().map_err(|_|ProviderError::Unavailable)?;
             let mut cmd=command(app_id,kind,folder.path())?;cmd.arg("login").stderr(Stdio::piped()).stdout(Stdio::null());
             let mut child=cmd.spawn().map_err(|_|ProviderError::AgentUnavailable)?;drop(child.stdin.take());
@@ -260,7 +676,11 @@ impl PublicSummaries{
     }
 }
 pub async fn run(app_id:&str,connection:&Connection,system:&str,prompt:&str,images:&[crate::Image],emit:&impl Fn(ProviderEvent)->Result<(),ProviderError>)->Result<(),ProviderError>{
-    let kind=&connection.kind;let mut rpc=Rpc::start(app_id,kind).await?;
+    let kind=&connection.kind;
+    if kind=="kimi" && executable(kind).is_none() {
+        return kimi_run_direct(app_id,connection,system,prompt,images,emit).await;
+    }
+    let mut rpc=Rpc::start(app_id,kind).await?;
     run_rpc(&mut rpc,connection,system,prompt,images,emit).await
 }
 async fn run_rpc(rpc:&mut Rpc,connection:&Connection,system:&str,prompt:&str,images:&[crate::Image],emit:&impl Fn(ProviderEvent)->Result<(),ProviderError>)->Result<(),ProviderError>{

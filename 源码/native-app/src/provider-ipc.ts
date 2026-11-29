@@ -90,7 +90,7 @@ export async function providerAgentOpenUrl(kind:string,url:string){
   if(isTauri())return invoke<void>('provider_agent_open_url',{kind,url});
   const target=new URL(url);
   const install=kind==='codex'&&url==='https://developers.openai.com/codex/cli/'||kind==='kimi'&&url==='https://www.kimi.com/code/docs/en/kimi-code-cli/guides/getting-started.html';
-  const hosts=kind==='codex'?['auth.openai.com','chatgpt.com']:kind==='kimi'?['auth.kimi.com','auth.kimi.ai','www.kimi.com','www.kimi.ai']:[];
+  const hosts=kind==='codex'?['auth.openai.com','chatgpt.com']:kind==='kimi'?['auth.kimi.com','auth.kimi.ai','www.kimi.com','www.kimi.ai','kimi.com','kimi.ai']:[];
   if(!supportsPreviewAgent(kind)||target.protocol!=='https:'||target.username||target.password||(!install&&!hosts.includes(target.hostname)))throw 'invalid-request';
   window.open(url,'_blank','noopener,noreferrer');
 }

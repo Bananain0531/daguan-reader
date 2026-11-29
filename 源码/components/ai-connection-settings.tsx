@@ -144,7 +144,7 @@ function ConnectionForm({owner}:{owner:string}) {
     };
     void providerAgentLogin(connection.kind,id,event=>{
       if(loginId.current!==id)return;
-      if(event.type==='link') {setLink(event);if(connection.kind==='codex')void providerAgentOpenUrl(connection.kind,event.url).catch(()=>{});}
+      if(event.type==='link') {setLink(event);if(connection.kind==='codex'||connection.kind==='kimi')void providerAgentOpenUrl(connection.kind,event.url).catch(()=>{});}
       else void finish(event.error);
     }).catch(problem=>void finish(typeof problem==='string'?problem:'agent-failed'));
   }
